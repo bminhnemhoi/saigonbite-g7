@@ -1,4 +1,12 @@
 // UI/UX stages: ?mode=sketch (stage 1), ?mode=wire (stage 2), default = high-fidelity mock-up (stage 3).
+// Clicking an element with data-goto="NN-screen" opens that screen, like the Figma prototype links.
+document.addEventListener("click", function (e) {
+  var el = e.target.closest && e.target.closest("[data-goto]");
+  if (!el) return;
+  e.preventDefault();
+  var mode = new URLSearchParams(location.search).get("mode");
+  location.href = el.getAttribute("data-goto") + ".html" + (mode ? "?mode=" + mode : "");
+});
 (function () {
   var m = new URLSearchParams(location.search).get("mode");
   if (!m) return;
