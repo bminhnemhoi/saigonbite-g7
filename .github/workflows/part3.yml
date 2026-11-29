@@ -1,0 +1,86 @@
+name: Part 3 verification
+
+on:
+  push:
+    branches: [main, integration/part3-uc1]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'SaigonBite.sln'
+      - '.github/workflows/part3.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and run unit tests
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet build SaigonBite.sln -c Release --nologo -warnaserror
+          dotnet test tests/SaigonBite.Tests -c Release --no-build --nologo `
+            --logger "trx;LogFileName=unit.trx" --results-directory "$env:RUNNER_TEMP/saigonbite-results"
+      - name: Playwright on SQL Server LocalDB (simulated PayPal)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $localDb = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+          if (-not $localDb) {
+            $localDb = Get-ChildItem "${env:ProgramFiles}\Microsoft SQL Server" -Filter SqlLocalDB.exe -Recurse |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $localDb) { throw 'SQL Server LocalDB is unavailable on the runner.' }
+          & $localDb start MSSQLLocalDB
+
+          $env:ASPNETCORE_ENVIRONMENT = 'Production'
+          $database = "SaigonBite_${env:GITHUB_RUN_ID}_${env:GITHUB_RUN_ATTEMPT}"
+          $env:ConnectionStrings__SaigonBite = "Server=(localdb)\MSSQLLocalDB;Database=$database;Integrated Security=true;TrustServerCertificate=true;MultipleActiveResultSets=true"
+          $date = [DateTime]::UtcNow.AddHours(7).ToString('yyyy-MM-dd')
+          $env:Clock__StartVietnamTime = "${date}T15:00:00"
+          $env:Seed__HistoryDays = '14'
+          $env:SAIGONBITE_URL = 'http://127.0.0.1:5090'
+          $env:E2E_BROWSER_CHANNEL = 'chrome'
+          $env:E2E_ARTIFACTS = Join-Path $env:RUNNER_TEMP 'saigonbite-results'
+          $web = (Resolve-Path 'src/SaigonBite.Web').Path
+          $stdout = Join-Path $env:E2E_ARTIFACTS 'app.log'
+          $stderr = Join-Path $env:E2E_ARTIFACTS 'app.err.log'
+          $server = Start-Process dotnet -PassThru -WorkingDirectory $web `
+            -ArgumentList @('bin/Release/net8.0/SaigonBite.Web.dll', '--urls', $env:SAIGONBITE_URL) `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            $ready = $false
+            $deadline = [DateTime]::UtcNow.AddSeconds(90)
+            while (-not $ready -and -not $server.HasExited -and [DateTime]::UtcNow -lt $deadline) {
+              try {
+                $ready = (Invoke-WebRequest "$env:SAIGONBITE_URL/account/login" -TimeoutSec 2).StatusCode -eq 200
+              } catch {
+                Start-Sleep -Seconds 2
+              }
+            }
+            if (-not $ready) { throw 'SaigonBite did not start on SQL Server LocalDB.' }
+            dotnet test tests/SaigonBite.E2E -c Release --no-build --nologo `
+              --logger "trx;LogFileName=e2e.trx" --logger "html;LogFileName=e2e.html" `
+              --results-directory $env:E2E_ARTIFACTS
+          } catch {
+            Get-Content $stdout, $stderr -Tail 60
+            throw
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id }
+          }
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: saigonbite-part3-verification
+          path: ${{ runner.temp }}/saigonbite-results/
