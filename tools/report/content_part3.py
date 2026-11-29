@@ -10,7 +10,7 @@ ABSTRACT = (
     "interface in English and Vietnamese, and the three Tier 4 extensions – a PayPal Orders v2 sandbox integration, an interactive admin "
     "dashboard and a Playwright end-to-end suite. Lê Xuân Khánh (524H0055) built UC1 Place and Manage Orders together with the shared "
     "pricing and payment module and report R1; Ngô Bình Minh (524H0169) built UC2 Manage Hubs & Capacity, the dashboard and report R2. "
-    "Every pricing rule lives in one business-layer service. 151 xUnit tests pass, among them the 60 cases of the Team Workbook "
+    "Every pricing rule lives in one business-layer service. {UNIT} xUnit tests pass, among them the 60 cases of the Team Workbook "
     "(51 boundary-value cases) and 15 invalid order-state transitions; 8 Playwright tests and 4 browser checks pass as well. The Change "
     "Request (a new payment method) was absorbed by adding one class and one registration line; no existing payment class was edited.")
 
@@ -167,7 +167,7 @@ CR_ROWS = [
     ("Evidence that existing payment classes were not edited",
      "The Change Request is one commit, \"Change Request: add ZaloPay as a new payment strategy\". Its file list (git show --stat) is reproduced "
      "below: SimulatedStrategies.cs (MoMo, VNPay, Apple Pay, COD), PayPalSandboxStrategy.cs, PaymentContracts.cs and PaymentStrategyResolver.cs "
-     "do not appear in it. CR-04 checks that the five existing strategies still resolve exactly as before, and the full suite (151 tests) passes."),
+     "do not appear in it. CR-04 checks that the five existing strategies still resolve exactly as before, and the full suite ({UNIT} tests) passes."),
     ("Effort and lessons",
      "One commit: 2 new files (the 17-line strategy and its 4 tests) and 5 one-line or few-line edits, 68 lines added in "
      "total. The only edits outside the payment code were the method label and the checkout logo, because both live in the "
@@ -246,7 +246,7 @@ RTM = [
     ("FR22", "Cancel while Placed or Confirmed; kitchen rejects with a reason", "UC1, F", "State diagram 2.7", "OrderService.CancelAsync; OrderStateMachine", "OS-05, OS-06, S-03, S-13, S-15, E2E-05"),
     ("FR23", "Full refund of a cancelled online payment", "UC1", "Strategy RefundAsync", "OrderService.SettleAfterStopAsync; strategies", "OS-05, PS-05"),
     ("FR24", "Soft-delete of data referenced by orders", "UC2, A, C, E", "Database notes 2.4.3", "IsActive flags; HubService.DeactivateAsync", "H-08, H-09, E2E-08, M-03"),
-    ("FR25", "Report R1 Revenue", "UC1", "ReportService (CRC)", "RevenueReportService; RevenueReportController", "E2E-06"),
+    ("FR25", "Report R1 Revenue", "UC1", "ReportService (CRC)", "RevenueReportService; RevenueReportController", "R1-01, E2E-06"),
     ("FR26", "Report R2 Hub Utilization", "UC2", "ReportService (CRC)", "HubUtilizationReportService; UtilizationReportController", "E2E-07"),
     ("FR27", "Customer lists and tracks own orders", "UC1", "Tracking screen 2.23", "OrdersController.Index, Details", "T-56, E2E-01, E2E-03, E2E-04"),
     ("FR28", "Brands and their assignment to hubs", "A, UC2", "CatalogService; HubService", "CatalogService.SetBrandActiveAsync; HubInput.BrandIds", "H-06, PR-05"),
@@ -294,21 +294,23 @@ AI_ROWS = [
      "Generate the services, controllers, views and EF Core model from our class diagrams, CRC cards, BR1–BR18 and assumptions A-01…A-08",
      "Kept the structure of the design; fixed what our tests found: unpaid PayPal orders on the kitchen board, an EF query of the menu, "
      "the refused-voucher message shown only in English (browser check M-02)",
-     "151 unit tests, 8 Playwright tests and 4 browser checks; each use case committed by its owner after a local test run"],
+     "{UNIT} unit tests, {E2E} Playwright tests and 4 browser checks; each use case committed by its owner after a local test run"],
     ["Claude Code (Anthropic), 29 Nov 2026", "Test cases",
      "Turn the Team Workbook test cases T-01…T-60 and S-01…S-15 into xUnit tests; write the Playwright suite",
      "Kept the workbook IDs; added tests for UC2, accounts and the Change Request, each with its own ID",
      "Boundary values checked by hand against BR1–BR14; worked examples recalculated (205,000 and 269,000)"],
-    ["Claude Code (Anthropic), 29 Nov 2026", "Report, diagrams and slides",
-     "Draft section texts, RTM rows and diagrams of the system as built; read the ER diagram from the database",
-     "Used as a draft; decisions and wording checked by both members",
+    ["Claude Code (Anthropic), 29 Nov 2026", "Report, diagrams, slides and demo video",
+     "Draft section texts, RTM rows and diagrams of the system as built; read the ER diagram from the database; propose a Change Request "
+     "scenario from the example in the specification (ZaloPay); script the captioned screen recording of the demo",
+     "Used as drafts; decisions and wording checked by both members; the video shows the real app, not mock-ups",
      "Checked against the rubric, the Part 3 instructions and the code; verdicts generated from the test result files"],
 ]
 
 RUN_DATE = "29 November 2026"
 
 CR_TEXT = ("Add one new payment method for Local Customers – the ZaloPay e-wallet – next to MoMo, VNPay and COD, without changing how "
-           "the existing methods work (Week 5 Change Request; the specification names \"a new payment method\" as the example).")
+           "the existing methods work. The team set this Change Request in Week 5 from the example the specification gives "
+           "(\"a new payment method\") and treated it as a request from the client.")
 
 QA_TEXT = [
     ("Scope and levels. ",

@@ -62,7 +62,7 @@ body = doc.element.body
 def ids_in(text):
     """'T-07..T-13', 'S-01…S-15', 'SM-01' -> list of single IDs."""
     out = []
-    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
+    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
         p, lo, hi = m.group(1), int(m.group(2)), m.group(3)
         out += [f"{p}-{n:02d}" for n in (range(lo, int(hi) + 1) if hi else [lo])]
     return out
@@ -98,6 +98,19 @@ N_UNIT_PASS = sum(o == "Passed" for _, o, _ in UNIT)
 N_E2E_PASS = sum(o == "Passed" for _, o, _ in E2ERES)
 
 
+def fill_counts(v):
+    """The texts say {UNIT} and {E2E}; the numbers come from the TRX files of this run, never typed by hand."""
+    if isinstance(v, str):
+        return v.replace("{UNIT}", str(N_UNIT)).replace("{E2E}", str(N_E2E))
+    if isinstance(v, (list, tuple)):
+        return type(v)(fill_counts(x) for x in v)
+    return v
+
+
+for _name in [n for n in dir(C) if n.isupper()]:
+    setattr(C, _name, fill_counts(getattr(C, _name)))
+
+
 # ------------------------------------------------------------------ git facts
 def git(*args):
     r = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8")
@@ -108,6 +121,9 @@ REF = "origin/main" if git("rev-parse", "--verify", "-q", "origin/main") else "m
 AUTHORS = git("log", REF, "--format=%an").splitlines()
 M_COMMITS = sum(1 for x in AUTHORS if x.lower() in ("bminhnemhoi", "ngô bình minh", "ngo binh minh"))
 K_COMMITS = sum(1 for x in AUTHORS if "khanh" in x.lower() or "khánh" in x.lower())
+for _who, _n in (("524H0055", K_COMMITS), ("524H0169", M_COMMITS)):
+    if _n <= 10:
+        print(f"WARNING: {_who} has {_n} commits on {REF}; the specification asks for more than 10 per student", file=sys.stderr)
 CR_SHA = git("log", REF, "--format=%h", "--grep=^Change Request: add ZaloPay", "-n", "1")
 CR_STAT = git("show", CR_SHA, "--stat=72", "--format=commit %h%nAuthor: %an%nDate:   %ad%n%n    %s", "--date=format:%d %b %Y %H:%M") if CR_SHA else ""
 

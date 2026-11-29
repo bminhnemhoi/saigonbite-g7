@@ -20,6 +20,15 @@ import content_part3 as C  # noqa: E402
 TEMPLATE, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
 INK = RGBColor(0x1F, 0x29, 0x33)
 
+# test counts in the AI log come from facts.json, which build_part3.py writes next to these files
+_facts = OUT / "facts.json"
+if _facts.exists():
+    import json
+    _f = json.loads(_facts.read_text(encoding="utf-8"))
+    C.AI_ROWS = [[c.replace("{UNIT}", str(_f["unit_total"])).replace("{E2E}", str(_f["e2e_total"])) for c in row] for row in C.AI_ROWS]
+if any("{UNIT}" in c or "{E2E}" in c for row in C.AI_ROWS for c in row):
+    sys.exit("facts.json with the test counts is missing; run build_part3.py --facts first")
+
 
 def fresh():
     d = docx.Document(TEMPLATE)

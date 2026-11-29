@@ -5,10 +5,11 @@ const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 const { applyTheme } = require(process.env.SKILL_DIR + "/scripts/apply_theme.js");
-const NOTES = require("./notes_p3.js");
-
 const OUT = process.argv[2] || "deck.pptx";
 const F = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+// the counts in the speaker notes come from facts.json, like the numbers on the slides
+const FILL = { UNIT: F.unit_total, E2E: F.e2e_total, EPBVA: F.epbva, INVALID: F.invalid, RTM: F.rtm_total };
+const NOTES = require("./notes_p3.js").map(t => t.replace(/\{(UNIT|E2E|EPBVA|INVALID|RTM)\}/g, (_, k) => String(FILL[k])));
 const GITHUB = "https://github.com/bminhnemhoi/saigonbite-g7";
 const R = (...p) => path.resolve(__dirname, "../..", ...p);
 const BRAND = (f) => R("design/brand", f), P3 = (f) => R("design/part3", f), SHOT = (f) => R("design/part3/screens", f);

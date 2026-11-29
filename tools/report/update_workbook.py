@@ -23,14 +23,16 @@ import testplan_part3 as TP  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("root"); ap.add_argument("inp"); ap.add_argument("out")
 ap.add_argument("--evidence", required=True); ap.add_argument("--e2e", required=True)
+ap.add_argument("--paypal", choices=["simulated", "sandbox"], default="simulated")
 a = ap.parse_args()
+SIMULATED = a.paypal == "simulated"
 ROOT, EV, E2E = pathlib.Path(a.root), pathlib.Path(a.evidence), pathlib.Path(a.e2e)
 DATE = "29/11/2026"
 
 
 def ids_in(text):
     out = []
-    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
+    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
         p, lo, hi = m.group(1), int(m.group(2)), m.group(3)
         out += [f"{p}-{n:02d}" for n in (range(lo, int(hi) + 1) if hi else [lo])]
     return out
@@ -42,6 +44,8 @@ def read_trx(path):
 
 
 OUT = {}
+N_UNIT, N_E2E = len(read_trx(EV / "unit.trx")), len(read_trx(E2E / "e2e.trx"))
+C.AI_ROWS = [[c.replace("{UNIT}", str(N_UNIT)).replace("{E2E}", str(N_E2E)) for c in row] for row in C.AI_ROWS]
 for name, outcome in read_trx(EV / "unit.trx") + read_trx(E2E / "e2e.trx"):
     for i in set(ids_in(name)):
         OUT.setdefault(i, []).append(outcome)
@@ -112,11 +116,12 @@ for r in range(5, 50):
     rtm.cell(r, 5).value = code
     rtm.cell(r, 6).value = tests
     rtm.cell(r, 7).value = v
-    rtm.cell(r, 9).value = f"Part 3: verdict from unit.trx / e2e.trx of {DATE}" + (" (PayPal approval simulated)" if rid == "FR36" else "")
+    rtm.cell(r, 9).value = f"Part 3: verdict from unit.trx / e2e.trx of {DATE}" + (
+        (" (PayPal approval simulated)" if SIMULATED else " (also checked by hand on the PayPal sandbox)") if rid == "FR36" else "")
 
 # ---- Change Request
 ws = wb["Change Request"]
-answers = {5: C.CR_TEXT, 6: "Week 5 (announced in class)", 7: "FR18, BR13 (methods by customer group), NFR2 (Strategy pattern)",
+answers = {5: C.CR_TEXT, 6: "Week 5 – set by the team from the specification's example \"a new payment method\"",7: "FR18, BR13 (methods by customer group), NFR2 (Strategy pattern)",
            8: "New ZaloPayStrategy (Group = Local) registered in DI; the resolver offers it to Local Customers only. "
               "PaymentMethod enum +1 value (stored as text, no migration); label and checkout logo.",
            9: "524H0055; one commit of 7 files, 68 lines added",
@@ -146,7 +151,8 @@ evidence = {6: "Delivered: ASP.NET Core MVC .NET 8, EF Core 8 Code First, SQL Se
             11: "OrderStateMachine in the business layer; S-01…S-15, SM-01…SM-07, E2E-05",
             12: "R1 and R2 pages with CSV export; E2E-06, E2E-07",
             13: f"Tag {C.RELEASE} on {C.REPO}",
-            15: "PayPal Orders v2 client and strategy (FR36); approval simulated until sandbox keys are set",
+            15: "PayPal Orders v2 client and strategy (FR36); " + (
+                "approval simulated until sandbox keys are set" if SIMULATED else "create, approve, capture and refund checked on the PayPal sandbox"),
             16: "DashboardService + live endpoint, filters, heavy-rain switch (FR37); E2E-06, E2E-07",
             17: "tests/SaigonBite.E2E: 8 Playwright tests, all passed; GitHub Actions on every push"}
 for r, e in evidence.items():

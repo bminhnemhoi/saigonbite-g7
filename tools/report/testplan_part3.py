@@ -136,6 +136,11 @@ UNIT_UC1 = [
     ("OS-06", "Cancel after cooking started", "Preparing; customer cancels", "Rejected", rej("BR16"), "FR22 / BR16"),
     ("OS-07", "Full COD delivery (supporting use case F)", "Placed → … → Delivered with cash confirmed", "Delivered, payment Paid, 6 history rows",
      "Delivered, Paid, 6 rows", "FR19, FR20, FR33 / BR14, BR15"),
+    # ---- R1 revenue report (regression found in Part 3) ----
+    ("R1-01", "R1 category totals add up to the revenue (one order spans three categories)",
+     "COD order of Phở bò ×2, Gỏi cuốn ×1 or ×3, Poke ×3; R1 for that day and hub",
+     "Category sum = KPI revenue = payment-method sum, in whole đồng",
+     "419,000 = 117,140 + 31,538 + 270,322; 482,000 = 117,122 + 94,598 + 270,280", "FR25"),
 ]
 
 UNIT_UC2 = [

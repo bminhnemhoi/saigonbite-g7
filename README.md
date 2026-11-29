@@ -59,7 +59,7 @@ Without keys, PayPal falls back to a clearly labelled simulated approval page.
 **Tests.**
 
 ```powershell
-dotnet test tests/SaigonBite.Tests                                   # 151 unit tests (EP/BVA, state machine, payments, UC1, UC2)
+dotnet test tests/SaigonBite.Tests                                   # unit tests (EP/BVA, state machine, payments, UC1, UC2)
 powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1           # 8 Playwright tests on a fresh SaigonBite_E2E database
 ```
 
