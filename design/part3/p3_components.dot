@@ -15,9 +15,9 @@ subgraph cluster_bus { label="SaigonBite.Business  (business rules BR1-BR18)"; l
 subgraph cluster_data { label="SaigonBite.Data  (data access)"; labeljust=l;
 "SaigonBiteDbContext\n(EF Core 8, Code First)"; "Entities + migrations"; }
 "SQL Server 2022" [shape=cylinder];
-"PayPal REST API\n(sandbox, Orders v2)" [shape=box3d];
+"Payment gateway sandboxes\nVNPay (pay page, IPN, refund)\nPayPal (Orders v2)" [shape=box3d];
 "Razor views\n(Bootstrap 5, EN / VI)" -> "OrderService\n(UC1)" [lhead=cluster_bus, ltail=cluster_web];
 "Report services R1, R2\n+ DashboardService" -> "SaigonBiteDbContext\n(EF Core 8, Code First)" [ltail=cluster_bus, lhead=cluster_data];
 "SaigonBiteDbContext\n(EF Core 8, Code First)" -> "SQL Server 2022";
-"AccountService, Catalog,\nSettings" -> "PayPal REST API\n(sandbox, Orders v2)" [ltail=cluster_bus, style=dashed, xlabel="HTTPS (PayPal strategy only)  "];
+"AccountService, Catalog,\nSettings" -> "Payment gateway sandboxes\nVNPay (pay page, IPN, refund)\nPayPal (Orders v2)" [ltail=cluster_bus, style=dashed, xlabel="HTTPS (VNPay and PayPal strategies only)  "];
 }

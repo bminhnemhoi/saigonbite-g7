@@ -1,11 +1,14 @@
 digraph G {
-graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.55, splines=ortho];
+graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=1.1, splines=spline];
 node [fontname="Arial", fontsize=11, color="black", fontcolor="black"];
 edge [fontname="Arial", fontsize=10, color="black", fontcolor="black", arrowsize=0.8];
 rankdir=LR;
 node [shape=box3d];
-"Browser\n(Edge / Chrome, desktop and 390 px)" -> "Web server\nKestrel / IIS (ASP.NET Core Module)\nSaigonBite.Web .NET 8" [label="  HTTPS"];
-"Web server\nKestrel / IIS (ASP.NET Core Module)\nSaigonBite.Web .NET 8" -> "SQL Server\ndatabase SaigonBite" [label="  EF Core (TDS)"];
-"Web server\nKestrel / IIS (ASP.NET Core Module)\nSaigonBite.Web .NET 8" -> "PayPal sandbox\napi-m.sandbox.paypal.com" [label="  HTTPS, OAuth2"];
-"Playwright test runner\n(Microsoft Edge, headless)" -> "Web server\nKestrel / IIS (ASP.NET Core Module)\nSaigonBite.Web .NET 8" [style=dashed, label="  E2E-01..08"];
+"Browser\n(Edge / Chrome, desktop and 390 px)" -> "Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" [label="  HTTPS"];
+"Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" -> "SQL Server\ndatabase SaigonBite" [label="  EF Core (TDS)"];
+"Browser\n(Edge / Chrome, desktop and 390 px)" -> "VNPay Sandbox\nsandbox.vnpayment.vn" [label="  redirect to the pay page"];
+"VNPay Sandbox\nsandbox.vnpayment.vn" -> "Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" [label="  IPN, signed (HMAC-SHA512)"];
+"Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" -> "VNPay Sandbox\nsandbox.vnpayment.vn" [label="  refund API"];
+"Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" -> "PayPal sandbox\napi-m.sandbox.paypal.com" [style=dashed, label="  HTTPS, OAuth2 (only with keys)"];
+"Playwright test runner\n(Microsoft Edge, headless)" -> "Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8" [style=dashed, label="  E2E-01..08"];
 }

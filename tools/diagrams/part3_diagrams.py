@@ -60,7 +60,7 @@ def components():
     bus1 = ["PricingService\n(BR1-BR12)", "OrderService\n(UC1)", "OrderStateMachine\n(BR15)", "Payment strategies\n+ resolver (BR13, BR14)"]
     bus2 = ["HubService, HubLoadService\n(UC2)", "Report services R1, R2\n+ DashboardService", "AccountService, Catalog,\nSettings"]
     data = ["SaigonBiteDbContext\n(EF Core 8, Code First)", "Entities + migrations"]
-    paypal = "PayPal REST API\n(sandbox, Orders v2)"
+    paypal = "Payment gateway sandboxes\nVNPay (pay page, IPN, refund)\nPayPal (Orders v2)"
     dot = "digraph G {\n" + GRAPH.replace("nodesep=0.45", "nodesep=0.3").replace("ranksep=0.55", "ranksep=0.65")
     dot += "rankdir=TB; compound=true;\n"
     dot += 'node [shape=component, margin="0.12,0.06"];\n'
@@ -73,7 +73,7 @@ def components():
     dot += f'{q(web[1])} -> {q(bus1[1])} [lhead=cluster_bus, ltail=cluster_web];\n'
     dot += f"{q(bus2[1])} -> {q(data[0])} [ltail=cluster_bus, lhead=cluster_data];\n"
     dot += f'{q(data[0])} -> "SQL Server 2022";\n'
-    dot += f'{q(bus2[2])} -> {q(paypal)} [ltail=cluster_bus, style=dashed, xlabel="HTTPS (PayPal strategy only)  "];\n'
+    dot += f'{q(bus2[2])} -> {q(paypal)} [ltail=cluster_bus, style=dashed, xlabel="HTTPS (VNPay and PayPal strategies only)  "];\n'
     dot += "}\n"
     render("p3_components", dot)
 
@@ -92,6 +92,9 @@ def strategy():
                  ("ApplePayStrategy", "Group = Tourist")):
         dot += uml_class(n, None, [g], None)
     dot += uml_class("ZaloPayStrategy", "Change Request", ["Group = Local"], None, dashed=True)
+    dot += uml_class("VnPayCheckoutStrategy", None, ["Group = Local", "- sandbox : VnPaySandbox"], None)
+    dot += uml_class("VnPaySandbox", None, ["- options : TmnCode, HashSecret"],
+                     ["+ Start(order, clientIp)", "+ ReadNotification(query)", "+ RefundAsync(payment)"])
     dot += uml_class("PayPalSandboxStrategy", None, ["Group = Tourist", "- client : IPayPalClient"], None)
     dot += uml_class("IPayPalClient", "interface", [], ["+ CreateOrderAsync(...)", "+ CaptureOrderAsync(id)", "+ RefundCaptureAsync(id)"])
     real = "arrowhead=empty, style=dashed"
@@ -99,12 +102,15 @@ def strategy():
     dot += '"IPaymentStrategyResolver" -> "OrderService" [dir=back, arrowtail=vee, style=dashed, xlabel="uses "];\n'
     dot += '"PaymentStrategyResolver" -> "IPaymentStrategy" [arrowhead=vee, arrowtail=odiamond, dir=both, xlabel="1..* "];\n'
     dot += '"IApprovalPaymentStrategy" -> "IPaymentStrategy" [arrowhead=empty];\n'
-    for n in ("MoMoStrategy", "VnPayStrategy", "CashOnDeliveryStrategy", "ApplePayStrategy", "ZaloPayStrategy"):
+    for n in ("MoMoStrategy", "VnPayStrategy", "CashOnDeliveryStrategy", "ApplePayStrategy", "ZaloPayStrategy", "VnPayCheckoutStrategy"):
         dot += f'"{n}" -> "IPaymentStrategy" [{real}];\n'
     dot += f'"PayPalSandboxStrategy" -> "IApprovalPaymentStrategy" [{real}];\n'
     dot += '"IPayPalClient" -> "PayPalSandboxStrategy" [dir=back, arrowtail=vee, style=dashed];\n'
+    dot += '"VnPaySandbox" -> "VnPayCheckoutStrategy" [dir=back, arrowtail=vee, style=dashed, xlabel="keys set "];\n'
+    dot += '"VnPayStrategy" -> "VnPayCheckoutStrategy" [dir=back, arrowtail=vee, style=dashed, xlabel="no keys "];\n'
     dot += ('{rank=same; "MoMoStrategy"; "VnPayStrategy"; "CashOnDeliveryStrategy"; "ApplePayStrategy"; "ZaloPayStrategy"; '
-            '"PayPalSandboxStrategy"; "PaymentStrategyResolver"}\n')
+            '"PaymentStrategyResolver"}\n')
+    dot += '{rank=same; "VnPayCheckoutStrategy"; "PayPalSandboxStrategy"}\n'
     dot += '{rank=same; "IPaymentStrategy"; "IPaymentStrategyResolver"}\n'
     dot += "}\n"
     render("p3_strategy", dot)
@@ -182,12 +188,17 @@ def sql(query):
 
 # ------------------------------------------------------------------ 4. deployment
 def deployment():
-    dot = "digraph G {\n" + GRAPH + "rankdir=LR;\n"
+    # ortho splines place edge labels badly when edges cross; plain splines keep each label on its edge
+    dot = "digraph G {\n" + GRAPH.replace("splines=ortho", "splines=spline").replace("ranksep=0.55", "ranksep=1.1") + "rankdir=LR;\n"
     dot += 'node [shape=box3d];\n'
-    dot += ('"Browser\\n(Edge / Chrome, desktop and 390 px)" -> "Web server\\nKestrel / IIS (ASP.NET Core Module)\\nSaigonBite.Web .NET 8" [label="  HTTPS"];\n'
-            '"Web server\\nKestrel / IIS (ASP.NET Core Module)\\nSaigonBite.Web .NET 8" -> "SQL Server\\ndatabase SaigonBite" [label="  EF Core (TDS)"];\n'
-            '"Web server\\nKestrel / IIS (ASP.NET Core Module)\\nSaigonBite.Web .NET 8" -> "PayPal sandbox\\napi-m.sandbox.paypal.com" [label="  HTTPS, OAuth2"];\n'
-            '"Playwright test runner\\n(Microsoft Edge, headless)" -> "Web server\\nKestrel / IIS (ASP.NET Core Module)\\nSaigonBite.Web .NET 8" [style=dashed, label="  E2E-01..08"];\n')
+    web = '"Web server: Somee (IIS, ASP.NET Core Module)\\nor Kestrel on a dev machine\\nSaigonBite.Web .NET 8"'
+    dot += (f'"Browser\\n(Edge / Chrome, desktop and 390 px)" -> {web} [label="  HTTPS"];\n'
+            f'{web} -> "SQL Server\\ndatabase SaigonBite" [label="  EF Core (TDS)"];\n'
+            f'"Browser\\n(Edge / Chrome, desktop and 390 px)" -> "VNPay Sandbox\\nsandbox.vnpayment.vn" [label="  redirect to the pay page"];\n'
+            f'"VNPay Sandbox\\nsandbox.vnpayment.vn" -> {web} [label="  IPN, signed (HMAC-SHA512)"];\n'
+            f'{web} -> "VNPay Sandbox\\nsandbox.vnpayment.vn" [label="  refund API"];\n'
+            f'{web} -> "PayPal sandbox\\napi-m.sandbox.paypal.com" [style=dashed, label="  HTTPS, OAuth2 (only with keys)"];\n'
+            f'"Playwright test runner\\n(Microsoft Edge, headless)" -> {web} [style=dashed, label="  E2E-01..08"];\n')
     dot += "}\n"
     render("p3_deployment", dot)
 
