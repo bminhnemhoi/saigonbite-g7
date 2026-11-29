@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SaigonBite.Business.Hubs;
 using SaigonBite.Data.Entities;
 using SaigonBite.Web.Infrastructure;
 
@@ -6,12 +7,17 @@ namespace SaigonBite.Web.Controllers;
 
 public class HomeController : AppController
 {
+    private readonly IHubLoadService _load;
     private readonly AreaSelection _area;
 
-    public HomeController(AreaSelection area) => _area = area;
+    public HomeController(IHubLoadService load, AreaSelection area)
+    {
+        _load = load;
+        _area = area;
+    }
 
     [HttpGet("/")]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         if (User.Identity?.IsAuthenticated == true)
         {
@@ -20,7 +26,7 @@ public class HomeController : AppController
             if (role == UserRole.KitchenStaff) return Redirect("/kitchen");
             if (role == UserRole.Shipper) return Redirect("/shipper");
         }
-        return View();
+        return View(await _load.HubsForAreaAsync(await _area.CurrentIdAsync()));
     }
 
     // EN / VI toggle (NFR3).
