@@ -84,11 +84,13 @@ python tools\report\evidence_shots.py $ev
 python tools\report\github_shot.py "$ev\github-commits.png" HEAD 40
 
 Step "6/8 Report"
-$ci = (gh run list -R bminhnemhoi/saigonbite-g7 --branch main --limit 1 --json url,conclusion | ConvertFrom-Json)[0]
-$ciUrl = if ($ci.conclusion -eq "success") { $ci.url } else { "" }
+# the newest finished, successful CI run of main (a run of the last push may still be in progress)
+$ci = @(gh run list -R bminhnemhoi/saigonbite-g7 --branch main --status success --limit 1 --json url | ConvertFrom-Json)
+$ciArgs = if ($ci.Count -gt 0 -and $ci[0].url) { @("--ci-run", $ci[0].url) } else { @() }
 $docx = "$Out\_source\TeamG7_Part3_Report.docx"; New-Item -ItemType Directory -Force "$Out\_source" | Out-Null
 python tools\report\build_part3.py . $Part2Docx $Template $docx --evidence $ev --e2e "$ev\e2e" --shots design\part3\screens `
-  --deploy $Deploy --paypal $PayPal --git-shot "$ev\github-commits.png" --ci-run $ciUrl --facts "$Out\_source\facts.json"
+  --deploy $Deploy --paypal $PayPal --git-shot "$ev\github-commits.png" --facts "$Out\_source\facts.json" @ciArgs
+if ($LASTEXITCODE -ne 0) { throw "build_part3.py failed" }
 cscript //nologo tools\report\docx2pdf.vbs $docx "$Out\TeamG7_Part3_Report.pdf"
 
 Step "7/8 Slides, Contribution Statement, Appendix, Team Workbook"
