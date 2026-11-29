@@ -69,6 +69,13 @@ and keeps `e2e.trx`, `e2e.html`, Playwright traces and screenshots in `tests/e2e
 **Deployment.** `tools/deploy/publish.ps1 -ConnectionString "..."` builds a package for Windows/IIS hosting
 (MonsterASP.NET, Somee, Azure App Service) with the connection string and PayPal keys set as environment variables in `web.config`.
 
+The Part 3 demo runs at [saigonbite-g7.somee.com](https://saigonbite-g7.somee.com/) on Somee Free
+(ASP.NET Core 8 / IIS and SQL Server 2022 Express). Create an empty SQL Server database for a new deployment
+and set `ConnectionStrings__SaigonBite` to its connection string in the hosting configuration.
+The first startup applies the EF Core migrations and seeds the demo data.
+Set `Seed__AdminPassword`, `Seed__StaffPassword`, and `Seed__CustomerPassword` in the host configuration before the first startup
+to give the seeded demo accounts private credentials. Keep the configured `web.config` outside Git.
+
 ## Repository layout
 
 ```

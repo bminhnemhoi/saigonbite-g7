@@ -15,7 +15,10 @@ public static class DatabaseSetup
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
         await db.Database.MigrateAsync();
         if (!config.GetValue("Seed:DemoData", true)) return;
-        await CatalogSeeder.SeedAsync(db, clock);
+        await CatalogSeeder.SeedAsync(db, clock,
+            adminPassword: config["Seed:AdminPassword"],
+            staffPassword: config["Seed:StaffPassword"],
+            customerPassword: config["Seed:CustomerPassword"]);
         await OrderHistorySeeder.SeedAsync(db, clock, config.GetValue("Seed:HistoryDays", 30));
     }
 }

@@ -14,11 +14,15 @@ public static class CatalogSeeder
     public const string StaffPassword = "Staff@2026";
     public const string CustomerPassword = "Customer@2026";
 
-    public static async Task SeedAsync(SaigonBiteDbContext db, IClock clock, CancellationToken ct = default)
+    public static async Task SeedAsync(SaigonBiteDbContext db, IClock clock, CancellationToken ct = default,
+        string? adminPassword = null, string? staffPassword = null, string? customerPassword = null)
     {
         if (await db.Hubs.AnyAsync(ct)) return;
         var now = clock.UtcNow;
         var hasher = new PasswordHasher<User>();
+        adminPassword ??= AdminPassword;
+        staffPassword ??= StaffPassword;
+        customerPassword ??= CustomerPassword;
 
         // ---- brands and menu ----
         var pho = new Brand { Code = "PE", Name = "Pho Express", Category = "Noodles & soups", Tagline = "Phở, bún bò Huế, bún chả" };
@@ -67,30 +71,30 @@ public static class CatalogSeeder
         Area(db, "Đường Đồng Khởi · Quận 1", "Đồng Khởi, Bến Nghé, Quận 1", (d1, 1.2m), (bt, 2.9m), (td, 7.1m), (q7, 7.6m), (gv, 6.9m));
 
         // ---- accounts ----
-        Staff(db, hasher, now, "Nguyễn Hoàng Phúc", "admin@saigonbite.vn", UserRole.Admin, null, AdminPassword);
-        Staff(db, hasher, now, "Lê Thị Thu", "kitchen.td@saigonbite.vn", UserRole.KitchenStaff, td, StaffPassword);
-        Staff(db, hasher, now, "Võ Minh Khoa", "kitchen.d1@saigonbite.vn", UserRole.KitchenStaff, d1, StaffPassword);
-        Staff(db, hasher, now, "Đặng Ngọc Hân", "kitchen.bt@saigonbite.vn", UserRole.KitchenStaff, bt, StaffPassword);
-        Staff(db, hasher, now, "Hồ Gia Bảo", "kitchen.q7@saigonbite.vn", UserRole.KitchenStaff, q7, StaffPassword);
-        Staff(db, hasher, now, "Phạm Văn An", "shipper.an@saigonbite.vn", UserRole.Shipper, null, StaffPassword);
-        Staff(db, hasher, now, "Trần Quốc Bình", "shipper.binh@saigonbite.vn", UserRole.Shipper, null, StaffPassword);
-        Staff(db, hasher, now, "Lý Thanh Cường", "shipper.cuong@saigonbite.vn", UserRole.Shipper, null, StaffPassword);
+        Staff(db, hasher, now, "Nguyễn Hoàng Phúc", "admin@saigonbite.vn", UserRole.Admin, null, adminPassword);
+        Staff(db, hasher, now, "Lê Thị Thu", "kitchen.td@saigonbite.vn", UserRole.KitchenStaff, td, staffPassword);
+        Staff(db, hasher, now, "Võ Minh Khoa", "kitchen.d1@saigonbite.vn", UserRole.KitchenStaff, d1, staffPassword);
+        Staff(db, hasher, now, "Đặng Ngọc Hân", "kitchen.bt@saigonbite.vn", UserRole.KitchenStaff, bt, staffPassword);
+        Staff(db, hasher, now, "Hồ Gia Bảo", "kitchen.q7@saigonbite.vn", UserRole.KitchenStaff, q7, staffPassword);
+        Staff(db, hasher, now, "Phạm Văn An", "shipper.an@saigonbite.vn", UserRole.Shipper, null, staffPassword);
+        Staff(db, hasher, now, "Trần Quốc Bình", "shipper.binh@saigonbite.vn", UserRole.Shipper, null, staffPassword);
+        Staff(db, hasher, now, "Lý Thanh Cường", "shipper.cuong@saigonbite.vn", UserRole.Shipper, null, staffPassword);
 
-        Local(db, hasher, now, "Trần Minh Anh", "0912345678");
-        Tourist(db, hasher, now, "Emma Wilson", "GB4827193", "United Kingdom", "emma.wilson@example.com");
+        Local(db, hasher, now, "Trần Minh Anh", "0912345678", customerPassword);
+        Tourist(db, hasher, now, "Emma Wilson", "GB4827193", "United Kingdom", "emma.wilson@example.com", customerPassword);
         foreach (var (name, phone) in new[]
         {
             ("Nguyễn Thảo Vy", "0901234561"), ("Lê Quang Huy", "0934567812"), ("Phan Bảo Ngọc", "0778123456"),
             ("Đỗ Đức Thịnh", "0356789012"), ("Bùi Khánh Linh", "0587654321"), ("Huỳnh Tấn Phát", "0812345670"),
             ("Mai Anh Thư", "0923456781"), ("Trương Gia Hưng", "0398765432")
-        }) Local(db, hasher, now, name, phone);
+        }) Local(db, hasher, now, name, phone, customerPassword);
         foreach (var (name, passport, nat, email) in new[]
         {
             ("Lucas Martin", "FR8812345", "France", "lucas.martin@example.com"),
             ("Mia Schneider", "DE5531902", "Germany", "mia.schneider@example.com"),
             ("Kenji Sato", "TK2284711", "Japan", "kenji.sato@example.com"),
             ("Olivia Brown", "US7740218", "United States", "olivia.brown@example.com")
-        }) Tourist(db, hasher, now, name, passport, nat, email);
+        }) Tourist(db, hasher, now, name, passport, nat, email, customerPassword);
 
         // ---- vouchers and settings ----
         var today = DateOnly.FromDateTime(clock.VietnamNow);
@@ -132,21 +136,21 @@ public static class CatalogSeeder
         db.Users.Add(u);
     }
 
-    private static void Local(SaigonBiteDbContext db, PasswordHasher<User> hasher, DateTime now, string name, string phone)
+    private static void Local(SaigonBiteDbContext db, PasswordHasher<User> hasher, DateTime now, string name, string phone, string password)
     {
         var u = new LocalCustomer { FullName = name, PhoneNumber = phone, Role = UserRole.Customer, IsVerified = true, PreferredLanguage = "vi", CreatedAtUtc = now };
-        u.PasswordHash = hasher.HashPassword(u, CustomerPassword);
+        u.PasswordHash = hasher.HashPassword(u, password);
         db.LocalCustomers.Add(u);
     }
 
-    private static void Tourist(SaigonBiteDbContext db, PasswordHasher<User> hasher, DateTime now, string name, string passport, string nationality, string email)
+    private static void Tourist(SaigonBiteDbContext db, PasswordHasher<User> hasher, DateTime now, string name, string passport, string nationality, string email, string password)
     {
         var u = new ForeignTourist
         {
             FullName = name, PassportNumber = passport, Nationality = nationality, Email = email,
             Role = UserRole.Customer, IsVerified = true, PreferredLanguage = "en", CreatedAtUtc = now
         };
-        u.PasswordHash = hasher.HashPassword(u, CustomerPassword);
+        u.PasswordHash = hasher.HashPassword(u, password);
         db.ForeignTourists.Add(u);
     }
 }
