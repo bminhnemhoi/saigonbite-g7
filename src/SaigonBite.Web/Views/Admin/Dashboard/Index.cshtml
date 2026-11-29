@@ -1,0 +1,136 @@
+@model DashboardData
+@{
+    ViewData["Title"] = "Dashboard";
+    var now = (DateTime)ViewBag.Now;
+    var hubs = (List<Hub>)ViewBag.Hubs;
+    var f = Model.Filter;
+    ViewData["Subtitle"] = L[$"Cập nhật lúc {L.Time(now)} (giờ Việt Nam) · số liệu khớp R1 và R2 với cùng bộ lọc", $"Live at {L.Time(now)} (Vietnam time) · numbers match R1 and R2 for the same filter"];
+    var q = $"from={f.From:yyyy-MM-dd}&to={f.To:yyyy-MM-dd}" + (f.HubId is null ? "" : $"&hubId={f.HubId}");
+    var stateOrder = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery };
+}
+<form class="cardx p-3 mb-4 d-flex flex-wrap align-items-end gap-3" method="get" action="/admin" data-testid="dash-filter">
+    <div><label class="form-label small mb-1">@L["Từ ngày", "From"]</label><input class="form-control form-control-sm" type="date" name="from" value="@f.From.ToString("yyyy-MM-dd")"></div>
+    <div><label class="form-label small mb-1">@L["Đến ngày", "To"]</label><input class="form-control form-control-sm" type="date" name="to" value="@f.To.ToString("yyyy-MM-dd")"></div>
+    <div><label class="form-label small mb-1">Hub</label>
+        <select class="form-select form-select-sm" name="hubId"><option value="">@L["Tất cả bếp", "All hubs"]</option>
+            @foreach (var h in hubs) { <option value="@h.Id" selected="@(f.HubId == h.Id)">@h.Name</option> }
+        </select></div>
+    <button class="btn btn-navy btn-sm">@L["Lọc", "Apply"]</button>
+    <a class="btn btn-soft btn-sm" href="/admin">@L["Hôm nay", "Today"]</a>
+    <a class="btn btn-soft btn-sm" href="/admin?from=@DateOnly.FromDateTime(now).AddDays(-6).ToString("yyyy-MM-dd")&to=@DateOnly.FromDateTime(now).ToString("yyyy-MM-dd")">@L["7 ngày", "7 days"]</a>
+    <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-soft btn-sm" href="/admin/reports/revenue?@q"><i class="bi bi-graph-up-arrow me-1"></i>R1</a>
+        <a class="btn btn-soft btn-sm" href="/admin/reports/utilization?@q"><i class="bi bi-bar-chart-line me-1"></i>R2</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="d-flex justify-content-between"><div><div class="lbl">@L["Đơn (trừ hủy, thất bại)", "Orders (excl. cancelled, failed)"]</div><div class="val" data-testid="kpi-orders">@Model.Revenue.OrdersCounted.ToString("N0", L.Culture)</div></div><div class="ic" style="background:var(--sb-chili-50);color:var(--sb-chili)"><i class="bi bi-receipt"></i></div></div><div class="dl text-slate">@L[$"{Model.Revenue.CancelledExcluded} hủy · {Model.Revenue.FailedExcluded} thất bại", $"{Model.Revenue.CancelledExcluded} cancelled · {Model.Revenue.FailedExcluded} failed"]</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="d-flex justify-content-between"><div><div class="lbl">@L["Doanh thu", "Revenue"]</div><div class="val" data-testid="kpi-revenue">@L.Money(Model.Revenue.Revenue)</div></div><div class="ic" style="background:var(--sb-green-50);color:var(--sb-green)"><i class="bi bi-cash-stack"></i></div></div><div class="dl text-slate">@L["TB", "Avg"] @L.Money(Math.Round(Model.Revenue.AverageOrder)) / @L["đơn", "order"]</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="d-flex justify-content-between"><div><div class="lbl">@L["Thời gian chuẩn bị TB", "Avg prep time"]</div><div class="val" data-testid="kpi-prep">@(Model.Utilization.AvgPrepMinutes is { } m ? m.ToString("0.0", L.Culture) : "–") <span class="fs-6 text-slate">@L["phút", "min"]</span></div></div><div class="ic" style="background:var(--sb-blue-50);color:var(--sb-blue)"><i class="bi bi-stopwatch"></i></div></div><div class="dl text-slate">Confirmed → Ready</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="d-flex justify-content-between"><div><div class="lbl">@L["Đơn được giảm bếp vắng", "Quiet-kitchen orders"]</div><div class="val" data-testid="kpi-quiet">@L.Percent(Math.Round(Model.QuietKitchenShare, 3))</div></div><div class="ic" style="background:var(--sb-amber-50);color:#9A6412"><i class="bi bi-tag"></i></div></div><div class="dl text-slate">@Model.QuietKitchenOrders @L["đơn", "orders"] · BR7</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-xl-8">
+        <div class="cardx p-4 h-100">
+            <div class="d-flex justify-content-between mb-2"><h2 class="section-title mb-0" style="font-size:17px">@L["Doanh thu 14 ngày", "Revenue, last 14 days"]</h2><span class="small text-slate">@L["triệu đồng · không tính đơn hủy, thất bại", "million ₫ · cancelled and failed excluded"]</span></div>
+            <div class="chart-box"><canvas id="trend"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="cardx p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="section-title mb-0" style="font-size:17px">@L["Tải bếp trực tiếp", "Live hub load"]</h2><span class="small text-slate" id="liveAt">@L.Time(now)</span></div>
+            <div id="live" data-testid="live-load">
+                @foreach (var t in Model.Loads)
+                {
+                    var b = t.Load.Band;
+                    <div class="mb-3" data-hub="@t.Code">
+                        <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">@t.Name @(t.IsActive ? "" : L["(đã tắt)", "(inactive)"])</span><b>@L.Percent(t.Load.Load)@(b == LoadBand.Full ? L[" · đầy", " · full"] : b == LoadBand.Quiet ? L[" · vắng", " · quiet"] : "")</b></div>
+                        <div class="loadbar"><i class="@(b == LoadBand.Full ? "lb-red" : b == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(t.Load.Load * 100)))%"></i></div>
+                    </div>
+                }
+            </div>
+            <a class="btn btn-soft btn-sm" href="/admin/hubs">@L["Quản lý bếp", "Manage hubs"]</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6 col-xl-4">
+        <div class="cardx p-4 h-100">
+            <h2 class="section-title" style="font-size:17px">@L["Đơn đang chạy theo trạng thái", "Orders by state now"]</h2>
+            <div class="chart-box" style="height:220px"><canvas id="states"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="cardx p-4 h-100">
+            <h2 class="section-title" style="font-size:17px">@L["Cơ cấu thanh toán", "Payment mix"]</h2>
+            <div class="chart-box" style="height:220px"><canvas id="mix"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="cardx p-4 h-100">
+            <h2 class="section-title" style="font-size:17px">@L["Cờ mưa lớn", "Heavy-rain flag"]</h2>
+            <form method="post" action="/admin/rain" class="d-flex align-items-center gap-3 my-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="on" value="@((!Model.HeavyRain).ToString().ToLowerInvariant())"><input type="hidden" name="back" value="/admin?@q">
+                <button class="btn p-0 border-0 bg-transparent d-inline-flex flex-none" title="@L["Bật/tắt", "Toggle"]" data-testid="rain-toggle"><span class="switch d-block @(Model.HeavyRain ? "on" : "")"></span></button>
+                <div><b data-testid="rain-state">@(Model.HeavyRain ? L["Đang bật", "On"] : L["Đang tắt", "Off"])</b><div class="small text-slate">@L["Đơn mới cộng 10.000đ khi bật (BR5)", "New orders add 10,000 ₫ while on (BR5)"]</div></div>
+            </form>
+            <div class="small text-slate">@L["Đổi cờ chỉ ảnh hưởng đơn mới; đơn đã đặt giữ snapshot (BR17).", "Changing the flag only affects new orders; placed orders keep their snapshot (BR17)."]</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  Chart.defaults.font.family = '"Be Vietnam Pro","Segoe UI",Arial,sans-serif';
+  Chart.defaults.color = '#5B6B7A';
+  const days = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => d.Day.ToString("dd/MM"))));
+  const rev = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => Math.Round(d.Revenue / 1_000_000m, 2))));
+  new Chart(document.getElementById('trend'), {
+    type: 'line',
+    data: { labels: days, datasets: [{ data: rev, borderColor: '#E4572E', backgroundColor: 'rgba(228,87,46,.10)', fill: true, tension: .3, pointRadius: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#EEF1F4' } }, x: { grid: { display: false } } } }
+  });
+  const stateLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => L.Status(s))));
+  const stateData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => Model.OrdersByState.GetValueOrDefault(s))));
+  new Chart(document.getElementById('states'), {
+    type: 'doughnut',
+    data: { labels: stateLabels, datasets: [{ data: stateData, backgroundColor: ['#2E7DAF', '#E4572E', '#E9A23B', '#1E8A5F', '#12263A'], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } } }
+  });
+  const mixLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => L.Method(m.Method))));
+  const mixData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => Math.Round(m.Revenue / 1_000_000m, 2))));
+  new Chart(document.getElementById('mix'), {
+    type: 'bar',
+    data: { labels: mixLabels, datasets: [{ data: mixData, backgroundColor: '#12263A', borderRadius: 6 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: '#EEF1F4' } }, y: { grid: { display: false } } } }
+  });
+
+  // Live load: refresh every 15 s without reloading the page.
+  const vi = '@L.Code' === 'vi';
+  async function refresh() {
+    try {
+      const r = await fetch('/admin/dashboard/live', { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) return;
+      const d = await r.json();
+      document.getElementById('liveAt').textContent = d.at;
+      for (const h of d.hubs) {
+        const row = document.querySelector(`#live [data-hub="${h.code}"]`);
+        if (!row) continue;
+        const cls = h.band === 'Full' ? 'lb-red' : h.band === 'Quiet' ? 'lb-green' : 'lb-amber';
+        const tag = h.band === 'Full' ? (vi ? ' · đầy' : ' · full') : h.band === 'Quiet' ? (vi ? ' · vắng' : ' · quiet') : '';
+        row.querySelector('b').textContent = `${h.load.toLocaleString(vi ? 'vi-VN' : 'en-US')}%${tag}`;
+        const bar = row.querySelector('.loadbar i');
+        bar.className = cls; bar.style.width = Math.min(100, h.load) + '%';
+      }
+    } catch { }
+  }
+  setInterval(refresh, 15000);
+})();
+</script>
+}
