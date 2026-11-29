@@ -1,0 +1,57 @@
+@model CheckoutPreview
+@using SaigonBite.Web.Models
+@{
+    var order = (Order)ViewBag.Order;
+    ViewData["Title"] = L["Sửa đơn", "Edit order"] + " " + order.Code;
+    var lines = Model.Lines.ToDictionary(l => l.Item.Id, l => l.Quantity);
+    var codNeedsChange = order.PaymentMethod == PaymentMethod.CashOnDelivery && !Model.CashOnDeliveryAllowed;
+    string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
+}
+<div class="d-flex align-items-center gap-3 mb-3">
+    <a class="btn btn-soft btn-sm" href="/orders/@order.Id"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="section-title mb-0" style="font-size:24px">@ViewData["Title"]</h1>
+        <div class="small text-slate">@L["Chỉ sửa được khi đơn còn Đã đặt. Giá tính lại theo snapshot lúc đặt, không theo tải bếp hay thời tiết hiện tại (BR17).",
+                                         "Items can change only while the order is Placed. The price is recomputed with the placement snapshot, not today's load or weather (BR17)."]</div>
+    </div>
+</div>
+<form method="post" action="/orders/@order.Id/edit">
+@Html.AntiForgeryToken()
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="cardx p-4">
+            <div class="eyebrow mb-2">@L["Món trong đơn", "Items"]</div>
+            @foreach (var l in Model.Lines)
+            {
+                <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+                    <div class="flex-grow-1"><div class="fw-semibold">@Name(l.Item)</div><div class="small text-slate">@L.Money(l.Item.Price)</div></div>
+                    <input type="hidden" name="itemId" value="@l.Item.Id">
+                    <input class="form-control qty-input" type="number" name="quantity" min="0" max="20" value="@l.Quantity" aria-label="Quantity" data-testid="qty-@l.Item.Id">
+                </div>
+            }
+            <div class="small text-slate mt-2">@L["Đặt số lượng 0 để bỏ món. Mỗi dòng 1–20 phần (BR12).", "Set 0 to remove an item. Each line holds 1–20 portions (BR12)."]</div>
+            @if (codNeedsChange)
+            {
+                <div class="flash flash-err mt-3 mb-2"><i class="bi bi-cash-coin"></i><span>@L["Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt (BR14, A-08). Hãy chọn phương thức khác:", "The new total is above 1,000,000 ₫, so cash is no longer possible (BR14, A-08). Choose another method:"]</span></div>
+                <select class="form-select" name="newMethod">
+                    @foreach (var m in Model.Methods.Where(m => m.Method is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal)))
+                    {
+                        <option value="@m.Method">@L.Method(m.Method)</option>
+                    }
+                </select>
+            }
+            <div class="d-flex gap-2 mt-4">
+                <button class="btn btn-soft" name="action" value="preview">@L["Tính lại giá", "Recalculate"]</button>
+                <button class="btn btn-primary" name="action" value="save" data-testid="save-edit">@L["Lưu thay đổi", "Save changes"]</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="cardx p-4">
+            <div class="eyebrow mb-2">@L["Giá sau khi sửa", "Price after the change"]</div>
+            <partial name="_Breakdown" model="new BreakdownVm(Model.Quote.Breakdown, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason, IsSnapshot: true)" />
+            <div class="small text-slate mt-3">@L["Trước khi sửa:", "Before the change:"] <b>@L.Money(order.Price.Total)</b></div>
+        </div>
+    </div>
+</div>
+</form>

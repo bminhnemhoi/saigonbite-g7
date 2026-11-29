@@ -1,0 +1,84 @@
+@model Order
+@using SaigonBite.Web.Models
+@{
+    ViewData["Title"] = L["Đơn", "Order"] + " " + Model.Code;
+    var flow = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered };
+    var reached = Model.History.Select(h => h.ToStatus).ToHashSet();
+    var stopped = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed;
+    var canCancel = Model.Status is OrderStatus.Placed or OrderStatus.Confirmed;
+    var canEdit = Model.Status == OrderStatus.Placed && !(Model.Payment?.Status == PaymentStatus.Paid && Model.PaymentMethod != PaymentMethod.CashOnDelivery);
+    string Note(OrderStatus s) => s switch
+    {
+        OrderStatus.Placed => L["Bạn đặt đơn", "You placed the order"],
+        OrderStatus.Confirmed => L["Bếp nhận đơn", "The kitchen accepted it"],
+        OrderStatus.Preparing => L["Các món đang được nấu", "Your food is being cooked"],
+        OrderStatus.Ready => L["Chờ shipper đến lấy", "Waiting for the rider"],
+        OrderStatus.OutForDelivery => L["Shipper được Admin phân công đang giao", "The assigned rider is on the way"],
+        OrderStatus.Delivered => L["Đã giao", "Delivered"],
+        _ => ""
+    };
+}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <a class="btn btn-soft btn-sm" href="/orders"><i class="bi bi-arrow-left"></i></a>
+    <div class="flex-grow-1">
+        <h1 class="section-title mb-0" style="font-size:24px"><span class="mono">@Model.Code</span> <span class="pill @L.StatusPill(Model.Status) align-middle" data-testid="status">@L.Status(Model.Status)</span></h1>
+        <div class="small text-slate">@L["Đặt lúc", "Placed"] @L.DateTimeShort(Model.Snapshot.PlacedAtLocal) · @Model.Hub.Name</div>
+    </div>
+    @if (canEdit)
+    {
+        <a class="btn btn-soft" href="/orders/@Model.Id/edit" data-testid="edit-order"><i class="bi bi-pencil me-1"></i>@L["Sửa món", "Edit items"]</a>
+    }
+    @if (canCancel)
+    {
+        <form method="post" action="/orders/@Model.Id/cancel" onsubmit="return confirm('@L["Hủy đơn này?", "Cancel this order?"]')">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-ghost text-danger" data-testid="cancel-order"><i class="bi bi-x-circle me-1"></i>@L["Hủy đơn", "Cancel order"]</button>
+        </form>
+    }
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cardx p-4 h-100">
+            <div class="eyebrow mb-3">@L["Trạng thái đơn", "Order status"]</div>
+            <div class="tl" data-testid="timeline">
+                @foreach (var s in flow)
+                {
+                    var h = Model.History.LastOrDefault(x => x.ToStatus == s);
+                    var cls = h is not null ? (Model.Status == s ? "now" : "done") : "todo";
+                    if (stopped && h is null) { continue; }
+                    <div class="it @cls">
+                        <div class="dot">@(h is not null ? Html.Raw("<i class='bi bi-check'></i>") : Html.Raw((Array.IndexOf(flow, s) + 1).ToString()))</div>
+                        <h6>@L.Status(s)</h6>
+                        <small>@(h is not null ? $"{L.Time(h.AtLocal)} · {Note(s)} · {h.ActorName}" : Note(s))</small>
+                    </div>
+                }
+                @if (stopped)
+                {
+                    var h = Model.History.Last();
+                    <div class="it now"><div class="dot" style="background:var(--sb-red);border-color:var(--sb-red)"><i class="bi bi-x"></i></div>
+                        <h6>@L.Status(Model.Status)</h6><small>@L.Time(h.AtLocal) · @h.ActorName @(h.Note is null ? "" : "· " + h.Note)</small></div>
+                }
+            </div>
+            <div class="small text-slate mt-2"><i class="bi bi-info-circle me-1"></i>@L["Chỉ hủy được khi đơn ở trạng thái Đã đặt hoặc Bếp đã nhận (BR16).", "You can cancel only while the order is Placed or Confirmed (BR16)."]</div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cardx p-4">
+            <div class="eyebrow mb-2">@L["Chi tiết đơn", "Order details"]</div>
+            @foreach (var l in Model.Lines)
+            {
+                <div class="d-flex justify-content-between py-1"><span>@l.ItemName <span class="text-slate">× @l.Quantity</span></span><span>@L.Money(l.LineTotal)</span></div>
+            }
+            <hr>
+            <partial name="_Breakdown" model="new BreakdownVm(Model.Price, Model.DistanceKm, Model.Snapshot.HubLoad, Model.Snapshot.HeavyRain, Model.Snapshot.PlacedAtLocal, Model.VoucherCode, IsSnapshot: true)" />
+            <hr>
+            <dl class="kv">
+                <dt>@L["Giao đến", "Deliver to"]</dt><dd>@Model.DeliveryAddress</dd>
+                <dt>@L["Thanh toán", "Payment"]</dt><dd>@L.Method(Model.PaymentMethod) · <span data-testid="payment-status">@L.PaymentStatus(Model.Payment!.Status)</span></dd>
+                @if (Model.Payment.CaptureId is not null) { <dt>PayPal capture</dt><dd class="mono">@Model.Payment.CaptureId</dd> }
+                @if (Model.Payment.RefundId is not null) { <dt>@L["Mã hoàn tiền", "Refund ID"]</dt><dd class="mono">@Model.Payment.RefundId</dd> }
+                @if (Model.Shipper is not null) { <dt>Shipper</dt><dd>@Model.Shipper.FullName</dd> }
+            </dl>
+        </div>
+    </div>
+</div>
