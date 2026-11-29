@@ -1,0 +1,85 @@
+@model HubInput
+@{
+    int? hubId = ViewBag.HubId;
+    var editing = hubId is not null;
+    var row = ViewBag.Row as HubRow;
+    var brands = (IReadOnlyList<Brand>)ViewBag.Brands;
+    var areas = (IReadOnlyList<DeliveryArea>)ViewBag.Areas;
+    ViewData["Title"] = editing ? L["Sửa bếp", "Edit hub"] + " · " + Model.Name : L["Thêm bếp", "New hub"];
+    ViewData["Subtitle"] = L["UC2 · sức chứa là số đơn nấu cùng lúc; đổi sức chứa áp dụng ngay cho luật giảm giá và chặn đơn", "UC2 · capacity = concurrent orders; a new capacity applies at once to the discount and protection rules"];
+}
+@section Actions { <a class="btn btn-soft btn-sm" href="/admin/hubs"><i class="bi bi-arrow-left me-1"></i>@L["Danh sách bếp", "All hubs"]</a> }
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form class="cardx p-4" method="post" action="@(editing ? $"/admin/hubs/{hubId}" : "/admin/hubs/new")" data-testid="hub-form">
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-sm-3"><label class="form-label">@L["Mã", "Code"]</label><input class="form-control" name="Code" value="@Model.Code" maxlength="10" required></div>
+                <div class="col-sm-9"><label class="form-label">@L["Tên bếp", "Hub name"]</label><input class="form-control" name="Name" value="@Model.Name" required></div>
+                <div class="col-sm-4"><label class="form-label">@L["Quận", "District"]</label><input class="form-control" name="District" value="@Model.District"></div>
+                <div class="col-sm-8"><label class="form-label">@L["Địa chỉ", "Address"]</label><input class="form-control" name="Address" value="@Model.Address" required></div>
+                <div class="col-sm-4">
+                    <label class="form-label">@L["Sức chứa", "Kitchen capacity"] <span class="text-slate">(@L["đơn cùng lúc", "concurrent orders"])</span></label>
+                    <input class="form-control" name="Capacity" type="number" step="1" value="@Model.Capacity" data-testid="capacity">
+                    <div class="form-text">@L["Số nguyên dương (FR5).", "A positive whole number (FR5)."]</div>
+                </div>
+                <div class="col-sm-8">
+                    <label class="form-label">@L["Thương hiệu", "Brands operated"]</label>
+                    <div class="d-flex flex-wrap gap-3 pt-1">
+                        @foreach (var b in brands)
+                        {
+                            <label class="form-check-label d-flex align-items-center gap-2"><input class="form-check-input mt-0" type="checkbox" name="BrandIds" value="@b.Id" checked="@Model.BrandIds.Contains(b.Id)" disabled="@(!b.IsActive)">@b.Name</label>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="eyebrow mt-4 mb-2">@L["Khoảng cách tới khu vực giao (km)", "Distance to delivery areas (km)"]</div>
+            <div class="row g-2">
+                @foreach (var a in areas)
+                {
+                    <div class="col-sm-6 d-flex align-items-center gap-2">
+                        <span class="small flex-grow-1">@a.Name</span>
+                        <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
+                    </div>
+                }
+            </div>
+            <div class="form-text">@L["Để trống nếu bếp không giao tới khu vực đó. Trên 8 km khách sẽ thấy “ngoài vùng giao” (BR2).", "Leave empty if the hub does not serve the area. Above 8 km customers see it as out of range (BR2)."]</div>
+            <div class="d-flex gap-2 mt-4">
+                <button class="btn btn-primary" data-testid="save-hub">@L["Lưu", "Save"]</button>
+                <a class="btn btn-soft" href="/admin/hubs">@L["Hủy", "Cancel"]</a>
+            </div>
+        </form>
+    </div>
+    @if (row is not null)
+    {
+        <div class="col-xl-4 d-flex flex-column gap-4">
+            <div class="cardx p-4">
+                <div class="eyebrow mb-2">@L["Tải hiện tại", "Live load"]</div>
+                <div class="fs-2 fw-800 text-navy" data-testid="hub-load">@L.Percent(Math.Round(row.Load.Load, 4))</div>
+                <div class="small text-slate mb-2">@row.Load.ActiveOrders @L["đơn (Confirmed + Preparing)", "orders (Confirmed + Preparing)"] ÷ @row.Load.Capacity</div>
+                <div class="loadbar"><i class="@(row.Load.Band == LoadBand.Full ? "lb-red" : row.Load.Band == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(row.Load.Load * 100)))%"></i></div>
+                <div class="d-flex justify-content-between small text-mute mt-1"><span>0</span><span>30% @L["vắng", "quiet"]</span><span>90% @L["đầy", "full"]</span><span>100%</span></div>
+            </div>
+            <div class="cardx p-4" style="border-color:#F3C4BE">
+                <div class="eyebrow mb-2 text-danger">@L["Vùng nguy hiểm", "Danger zone"]</div>
+                @if (row.Hub.IsActive)
+                {
+                    <p class="small text-slate">@L["Tắt bếp là soft-delete: bếp ngưng nhận đơn nhưng vẫn còn trong lịch sử đơn và báo cáo R2. Chỉ tắt được khi không còn đơn từ Placed đến Out for Delivery (A-07).",
+                                                   "Deactivation is a soft-delete: the hub stops taking orders but stays in order history and in R2. It is allowed only when no order is between Placed and Out for Delivery (A-07)."]</p>
+                    @if (row.ActiveOrders > 0)
+                    {
+                        <div class="small fw-semibold text-danger mb-2">@L[$"Hiện còn {row.ActiveOrders} đơn đang chạy.", $"{row.ActiveOrders} order(s) are still running."]</div>
+                    }
+                    <form method="post" action="/admin/hubs/@hubId/deactivate">@Html.AntiForgeryToken()
+                        <button class="btn btn-ghost text-danger w-100" data-testid="deactivate">@L["Tắt bếp", "Deactivate hub"]</button></form>
+                }
+                else
+                {
+                    <p class="small text-slate">@L["Bếp đang tắt.", "This hub is inactive."]</p>
+                    <form method="post" action="/admin/hubs/@hubId/reactivate">@Html.AntiForgeryToken()
+                        <button class="btn btn-primary w-100">@L["Mở lại bếp", "Reactivate hub"]</button></form>
+                }
+            </div>
+        </div>
+    }
+</div>
