@@ -86,3 +86,6 @@
 .chart-box{position:relative;height:260px}
 .empty{padding:28px;text-align:center;color:var(--sb-mute)}
 
+/* Week 5 Change Request: ZaloPay */
+.logo.zalopay{background:#0068FF;color:#fff;font-weight:700;font-size:12px;letter-spacing:-.01em}
+.logo.zalopay b{color:#7FD3FF;font-weight:800}

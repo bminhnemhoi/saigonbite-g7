@@ -22,6 +22,7 @@ public static class OrderingRegistration
         services.AddScoped<IPaymentStrategy, CashOnDeliveryStrategy>();
         services.AddScoped<IPaymentStrategy, ApplePayStrategy>();
         services.AddScoped<IPaymentStrategy, PayPalSandboxStrategy>();
+        services.AddScoped<IPaymentStrategy, ZaloPayStrategy>();          // Week 5 Change Request
         services.AddScoped<IPaymentStrategyResolver, PaymentStrategyResolver>();
 
         // PayPal sandbox: client id and secret come from user secrets or environment variables, never from Git.

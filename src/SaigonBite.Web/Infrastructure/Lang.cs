@@ -67,6 +67,7 @@ public sealed class Lang
         PaymentMethod.VnPay => "VNPay QR",
         PaymentMethod.ApplePay => "Apple Pay",
         PaymentMethod.PayPal => "PayPal",
+        PaymentMethod.ZaloPay => this["Ví ZaloPay", "ZaloPay e-wallet"],
         _ => m.ToString()
     };
 

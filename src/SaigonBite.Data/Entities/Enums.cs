@@ -33,7 +33,10 @@ public enum PaymentMethod
     VnPay = 2,
     CashOnDelivery = 3,
     ApplePay = 4,
-    PayPal = 5
+    PayPal = 5,
+
+    // Week 5 Change Request: new payment method for Local Customers. Stored as text, so no migration is needed.
+    ZaloPay = 6
 }
 
 public enum PaymentStatus
