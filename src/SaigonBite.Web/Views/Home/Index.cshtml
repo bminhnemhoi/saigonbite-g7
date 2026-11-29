@@ -4,12 +4,15 @@
     ViewData["Wide"] = true;
     ViewData["BodyClass"] = "sb-home-v5";
     var start = User.IsInRole("Customer") ? "/hubs" : "/account/login?returnUrl=%2Fhubs";
+    var tourist = "/account/register?type=tourist";
+    var touristStart = L.IsVi ? $"/lang/en?back={Uri.EscapeDataString(tourist)}" : tourist;
     var icons = Url.Content("~/img/landing-v5/icons.svg");
 }
 
 @section Head {
     <meta name="description" content="@L["Chọn bếp gần bạn và kết hợp món từ Pho Express, Banh Mi Corner và Green Bowl.", "Choose a kitchen and order from Pho Express, Banh Mi Corner and Green Bowl."]">
-    <link rel="preload" as="image" href="~/img/landing-v5/hero-saigon.webp">
+    <link rel="preload" as="image" href="~/img/landing-v5/hero-saigon-wide.webp" media="(min-width: 801px)">
+    <link rel="preload" as="image" href="~/img/landing-v5/hero-saigon.webp" media="(max-width: 800px)">
     <link rel="stylesheet" href="~/css/landing-v5.css" asp-append-version="true">
 }
 
@@ -19,7 +22,7 @@
             <h1 id="v5-title">
                 <span>@L["Món ngon", "Food from"]</span>
                 <strong>@L["Sài Gòn", "Saigon"]</strong>
-                <span>@L["từ bếp gần bạn.", "cooked nearby."]</span>
+                <span>@L["từ bếp gần bạn", "cooked nearby"]</span>
             </h1>
             <ul class="v5-features list-unstyled">
                 <li><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-cloud"/></svg><span>@L["Bếp gần bạn", "Nearby kitchens"]</span></li>
@@ -39,6 +42,14 @@
                 </a>
             </div>
         </div>
+        <aside class="v5-hero-note">
+            <h2>@L["Bếp cloud gần bạn", "Nearby cloud kitchens"]</h2>
+            <ul class="list-unstyled mb-0">
+                <li><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>@L["Giao đến 8 km", "Delivery up to 8 km"]</li>
+                <li><i class="bi bi-speedometer2" aria-hidden="true"></i>@L["Xem mức tải bếp", "See kitchen load"]</li>
+                <li><i class="bi bi-tag-fill" aria-hidden="true"></i>@L["Bếp vắng giảm 10%", "Quiet kitchens: 10% off"]</li>
+            </ul>
+        </aside>
         <svg class="v5-wave" viewBox="0 0 1440 45" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 20 Q180 -12 360 19T720 24T1080 22T1440 4V45H0Z" fill="#fff5e6"/>
         </svg>
@@ -48,7 +59,7 @@
         <div class="v5-wrap v5-how-layout">
             <img class="v5-person" src="~/img/landing-v5/customer-phone.webp" width="253" height="187" alt="" loading="lazy">
             <div>
-                <h2 id="v5-how-title">@L["Đặt món chỉ với 3 bước", "Order in 3 simple steps"]</h2>
+                <h2 id="v5-how-title">@L["Đặt món chỉ với 3 bước đơn giản", "Order in 3 simple steps"]</h2>
                 <ol class="v5-steps list-unstyled">
                     <li class="v5-step">
                         <span class="v5-number" aria-hidden="true">1</span>
@@ -123,7 +134,7 @@
             }
             <aside class="v5-smart">
                 <svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-chef"/></svg>
-                <h3>@L["Chọn bếp phù hợp", "Find the right kitchen"]</h3>
+                <h3>@L["Bếp cloud thông minh", "Smart cloud kitchens"]</h3>
                 <p><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-check"/></svg>@L["Giao trong bán kính 8 km", "Delivery within 8 km"]</p>
                 <p><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-check"/></svg>@L["Bếp đầy tạm ngưng nhận đơn", "Full kitchens pause new orders"]</p>
                 <p><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-check"/></svg>@L["Giảm 10% khi tải dưới 30%", "10% off below 30% load"]</p>
@@ -161,12 +172,34 @@
                     <img src="~/img/landing-v5/green-bowl-art.webp" width="326" height="187" alt="" loading="lazy">
                 </a>
             </div>
+            <ul class="v5-benefits list-unstyled mb-0">
+                <li><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-layers"/></svg>@L["Gộp 3 thương hiệu trong một đơn", "Mix up to 3 brands in one order"]</li>
+                <li><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-bike"/></svg>@L["Một lần giao, nhận đủ món", "Get every dish in one delivery"]</li>
+                <li><svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-tag"/></svg>@L["Tiết kiệm khi bếp vắng", "Save when the kitchen is quiet"]</li>
+            </ul>
         </div>
 
         <aside class="v5-receipt" id="offers" aria-labelledby="v5-offers-title">
-            <h3 id="v5-offers-title">@L["Ví dụ một đơn hàng", "Example order"]</h3>
+            <h3 id="v5-offers-title">@L["Ví dụ một đơn hàng tại SaigonBite", "Example SaigonBite order"]</h3>
             <div class="v5-receipt-body">
-                <p class="v5-order-description">@L["2 phở bò tái, 1 gỏi cuốn, 1 bánh mì · Hub TD · tải 20% · 3,2 km · 15:00", "2 rare beef phở, 1 spring roll, 1 bánh mì · Hub TD · 20% load · 3.2 km · 3 pm"]</p>
+                <ul class="v5-order-items list-unstyled">
+                    <li>
+                        <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                        <span><b>@L["Phở bò tái", "Rare beef phở"]</b><small>Pho Express</small></span>
+                        <span>×2</span><strong>@L.Money(130000)</strong>
+                    </li>
+                    <li>
+                        <i class="bi bi-egg-fried" aria-hidden="true"></i>
+                        <span><b>@L["Gỏi cuốn tôm thịt", "Fresh spring roll"]</b><small>Banh Mi Corner</small></span>
+                        <span>×1</span><strong>@L.Money(35000)</strong>
+                    </li>
+                    <li>
+                        <i class="bi bi-basket" aria-hidden="true"></i>
+                        <span><b>@L["Bánh mì thịt nướng", "Grilled pork bánh mì"]</b><small>Banh Mi Corner</small></span>
+                        <span>×1</span><strong>@L.Money(35000)</strong>
+                    </li>
+                </ul>
+                <p class="v5-order-description">@L["Hub TD · tải 20% · 3,2 km · 15:00", "Hub TD · 20% load · 3.2 km · 3 pm"]</p>
                 <dl class="mb-0">
                     <div class="v5-line"><dt>@L["Tạm tính", "Subtotal"] <small>BR1</small></dt><dd>@L.Money(200000)</dd></div>
                     <div class="v5-line v5-saving"><dt>@L["Bếp vắng −10%", "Quiet kitchen −10%"] <small>BR7</small></dt><dd>−@L.Money(20000)</dd></div>
@@ -185,16 +218,21 @@
             <img class="v5-tourists" src="~/img/landing-v5/tourists.webp" width="343" height="208" alt="" loading="lazy">
             <div class="v5-footer-copy">
                 <h2 id="v5-footer-title">@L["Đặt món ngay tại SaigonBite!", "Order from SaigonBite today!"]</h2>
-                <p>@L["Giao món từ các bếp tại TP.HCM.", "Delivery from kitchens in Ho Chi Minh City."]</p>
+                <ul class="v5-footer-points list-unstyled">
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>@L["Món ngon Sài Gòn", "Saigon favourites"]</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>@L["Bếp gần bạn", "Nearby kitchens"]</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>@L["Tối đa 3 thương hiệu", "Up to 3 brands"]</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>@L["Bếp vắng giảm 10%", "10% off at quiet kitchens"]</li>
+                </ul>
                 <div class="v5-actions">
                     <a class="btn v5-btn v5-primary" href="@start">
                         <svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-bike"/></svg>
                         @L["Đặt món ngay", "Order now"]
                         <svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-arrow"/></svg>
                     </a>
-                    <a class="btn v5-btn v5-white" href="/account/register?type=tourist">
+                    <a class="btn v5-btn v5-white" href="@touristStart">
                         <svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-globe"/></svg>
-                        @L["Dành cho du khách", "For foreign tourists"]
+                        @L["Order in English", "For foreign tourists"]
                     </a>
                 </div>
             </div>
