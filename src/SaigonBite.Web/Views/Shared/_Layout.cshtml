@@ -6,8 +6,9 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isCustomer = User.IsInRole("Customer");
     var cart = isCustomer ? Carts.Get() : null;
-    var areas = isCustomer ? await Catalog.AreasAsync() : Array.Empty<DeliveryArea>();
-    var areaId = isCustomer ? await Areas.CurrentIdAsync() : 0;
+    var hasAreaPicker = isCustomer || isLanding;
+    var areas = hasAreaPicker ? await Catalog.AreasAsync() : Array.Empty<DeliveryArea>();
+    var areaId = hasAreaPicker ? await Areas.CurrentIdAsync() : 0;
     var path = Context.Request.Path + Context.Request.QueryString;
 }
 <!doctype html>
@@ -32,7 +33,7 @@
                 <a href="/#about">@L["Về SaigonBite", "About"]</a>
             </div>
         }
-        @if (isCustomer)
+        @if (hasAreaPicker)
         {
             <form class="sb-addr d-none d-md-flex" method="post" action="/area">
                 @Html.AntiForgeryToken()
