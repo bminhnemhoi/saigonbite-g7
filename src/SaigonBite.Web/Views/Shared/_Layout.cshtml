@@ -1,0 +1,89 @@
+﻿@inject CartStore Carts
+@inject AreaSelection Areas
+@inject ICatalogService Catalog
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isCustomer = User.IsInRole("Customer");
+    var cart = isCustomer ? Carts.Get() : null;
+    var areas = isCustomer ? await Catalog.AreasAsync() : Array.Empty<DeliveryArea>();
+    var areaId = isCustomer ? await Areas.CurrentIdAsync() : 0;
+    var path = Context.Request.Path + Context.Request.QueryString;
+}
+<!doctype html>
+<html lang="@L.Code">
+<head>
+    <partial name="_Head" />
+    <title>@(ViewData["Title"] is string t ? t + " · SaigonBite" : "SaigonBite")</title>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="@(ViewData["BodyClass"] ?? "")">
+@if (ViewData["Bare"] is not true)
+{
+    <nav class="sb-nav">
+        <a class="sb-logo" href="/"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
+        @if (isCustomer)
+        {
+            <form class="sb-addr d-none d-md-flex" method="post" action="/area">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="back" value="@path">
+                <i class="bi bi-geo-alt-fill"></i><small>@L["Giao đến", "Deliver to"]</small>
+                <select name="areaId" class="addr-select" onchange="this.form.submit()" aria-label="@L["Địa chỉ giao", "Delivery address"]">
+                    @foreach (var a in areas)
+                    {
+                        <option value="@a.Id" selected="@(a.Id == areaId)">@a.Name</option>
+                    }
+                </select>
+            </form>
+        }
+        <div class="ms-auto d-flex align-items-center gap-3">
+            <partial name="_LangSwitch" />
+            @if (isCustomer)
+            {
+                <a class="sb-icon-btn" href="/checkout" title="@L["Giỏ hàng", "Cart"]" data-testid="cart-link">
+                    <i class="bi bi-bag"></i>@if (cart!.Count > 0) {<span class="sb-badge">@cart.Count</span>}
+                </a>
+            }
+            @if (signedIn)
+            {
+                <div class="dropdown">
+                    <button class="sb-user btn btn-link p-0 text-decoration-none text-reset" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="sb-avatar">@User.Initials()</div>
+                        <div class="text-start d-none d-sm-block">@User.Identity!.Name<br>
+                            <small>@(User.CustomerType() == CustomerType.Tourist ? L["Khách du lịch", "Foreign tourist"] : L["Khách nội địa", "Local customer"])</small>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><a class="dropdown-item" href="/hubs"><i class="bi bi-shop me-2"></i>@L["Chọn bếp", "Choose a hub"]</a></li>
+                        <li><a class="dropdown-item" href="/orders"><i class="bi bi-receipt me-2"></i>@L["Đơn của tôi", "My orders"]</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="/account/logout">@Html.AntiForgeryToken()
+                                <button class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>@L["Đăng xuất", "Sign out"]</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <a class="btn btn-soft btn-sm" href="/account/login">@L["Đăng nhập", "Sign in"]</a>
+                <a class="btn btn-primary btn-sm d-none d-sm-inline-block" href="/account/register">@L["Tạo tài khoản", "Sign up"]</a>
+            }
+        </div>
+    </nav>
+}
+<main class="@(ViewData["Wide"] is true ? "" : "page")">
+    @if (ViewData["NoFlash"] is not true) { <partial name="_Flash" /> }
+    @RenderBody()
+</main>
+@if (ViewData["Bare"] is not true)
+{
+    <footer class="sb-foot">
+        <div><b>SaigonBite</b> · @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
+        <div class="text-mute">Team G7 · Software Engineering Sem01_2627 · TDTU</div>
+    </footer>
+}
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

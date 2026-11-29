@@ -1,0 +1,75 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string On(string prefix, bool exact = false) => (exact ? path == prefix : path.StartsWith(prefix)) ? "on" : "";
+    var isAdmin = User.IsInRole("Admin");
+    var isKitchen = User.IsInRole("KitchenStaff");
+}
+<!doctype html>
+<html lang="@L.Code">
+<head>
+    <partial name="_Head" />
+    <title>@(ViewData["Title"] is string t ? t + " · SaigonBite" : "SaigonBite")</title>
+    <script src="~/lib/chart/chart.umd.min.js"></script>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="staff">
+<aside class="side" id="side">
+    <a class="sb-logo" href="/"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
+    @if (isAdmin)
+    {
+        <div class="grp">@L["Vận hành", "Operations"]</div>
+        <a class="@On("/admin", true)" href="/admin"><i class="bi bi-speedometer2"></i>Dashboard<span class="t4">TIER 4</span></a>
+        <a class="@On("/admin/hubs")" href="/admin/hubs"><i class="bi bi-shop"></i>@L["Bếp & sức chứa", "Hubs & capacity"]</a>
+        <a class="@On("/admin/orders")" href="/admin/orders"><i class="bi bi-receipt"></i>@L["Đơn hàng", "Orders"]</a>
+        <a class="@(path == "/admin/orders" && Context.Request.Query["status"] == "Ready" ? "on" : "")" href="/admin/orders?status=Ready"><i class="bi bi-bicycle"></i>@L["Phân công shipper", "Shipper assignment"]</a>
+        <div class="grp">@L["Danh mục", "Catalogue"]</div>
+        <a class="@On("/admin/menu")" href="/admin/menu"><i class="bi bi-collection"></i>@L["Thương hiệu & món", "Brands & menu"]</a>
+        <a class="@On("/admin/vouchers")" href="/admin/vouchers"><i class="bi bi-ticket-perforated"></i>@L["Mã giảm giá", "Vouchers"]</a>
+        <div class="grp">@L["Báo cáo", "Reports"]</div>
+        <a class="@On("/admin/reports/revenue")" href="/admin/reports/revenue"><i class="bi bi-graph-up-arrow"></i>@L["Doanh thu (R1)", "Revenue (R1)"]</a>
+        <a class="@On("/admin/reports/utilization")" href="/admin/reports/utilization"><i class="bi bi-bar-chart-line"></i>@L["Hiệu suất bếp (R2)", "Hub utilization (R2)"]</a>
+        <div class="grp">@L["Hệ thống", "System"]</div>
+        <a class="@On("/admin/users")" href="/admin/users"><i class="bi bi-people"></i>@L["Tài khoản", "Users"]</a>
+    }
+    else if (isKitchen)
+    {
+        <div class="grp">@L["Bếp", "Kitchen"]</div>
+        <a class="on" href="/kitchen"><i class="bi bi-fire"></i>@L["Bảng đơn của bếp", "Kitchen board"]</a>
+    }
+    else
+    {
+        <div class="grp">@L["Giao hàng", "Delivery"]</div>
+        <a class="on" href="/shipper"><i class="bi bi-bicycle"></i>@L["Đơn được giao", "My deliveries"]</a>
+    }
+    <div class="side-user">
+        <div class="sb-avatar">@User.Initials()</div>
+        <div class="flex-grow-1" style="line-height:1.2">
+            <div class="text-white fw-semibold small">@User.Identity?.Name</div>
+            <div class="small" style="color:#8FA3B7">@L.Role(Enum.Parse<UserRole>(User.FindFirst(System.Security.Claims.ClaimTypes.Role)!.Value))</div>
+        </div>
+        <form method="post" action="/account/logout">@Html.AntiForgeryToken()
+            <button class="btn btn-link p-0 text-white-50" title="@L["Đăng xuất", "Sign out"]"><i class="bi bi-box-arrow-right fs-5"></i></button>
+        </form>
+    </div>
+</aside>
+<div class="main">
+    <div class="topbar">
+        <button class="btn btn-soft btn-sm d-lg-none" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu"><i class="bi bi-list"></i></button>
+        <div class="min-w-0">
+            <h1>@ViewData["Title"]</h1>
+            @if (ViewData["Subtitle"] is string sub) { <div class="small text-slate text-truncate">@sub</div> }
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-3">
+            @await RenderSectionAsync("Actions", required: false)
+            <partial name="_LangSwitch" />
+        </div>
+    </div>
+    <div class="p-3 p-lg-4">
+        <partial name="_Flash" />
+        @RenderBody()
+    </div>
+</div>
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,23 @@
+@{
+    var code = Context.Response.StatusCode;
+    ViewData["Title"] = code == 403 ? L["Không có quyền", "Access denied"] : code == 404 ? L["Không tìm thấy", "Not found"] : L["Có lỗi xảy ra", "Something went wrong"];
+}
+<div class="cardx p-5 text-center mx-auto my-4" style="max-width:560px">
+    <div class="display-5 fw-800 text-chili">@code</div>
+    <h2 class="section-title mt-2">@ViewData["Title"]</h2>
+    <p class="text-slate mb-4">
+        @if (code == 403)
+        {
+            @L["Bạn không có quyền xem trang hoặc đơn hàng này (FR35).", "You do not have access to this page or order (FR35)."]
+        }
+        else if (code == 404)
+        {
+            @L["Trang hoặc dữ liệu bạn tìm không tồn tại.", "The page or record you are looking for does not exist."]
+        }
+        else
+        {
+            @L["Hệ thống gặp lỗi khi xử lý yêu cầu. Dữ liệu của bạn không bị thay đổi.", "The request failed. Nothing was changed."]
+        }
+    </p>
+    <a class="btn btn-primary" href="/">@L["Về trang chủ", "Back to home"]</a>
+</div>

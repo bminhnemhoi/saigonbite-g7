@@ -1,0 +1,3 @@
+﻿@{
+    Layout = User.IsInRole("Admin") || User.IsInRole("KitchenStaff") || User.IsInRole("Shipper") ? "_StaffLayout" : "_Layout";
+}

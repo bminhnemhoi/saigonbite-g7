@@ -1,0 +1,8 @@
+@if (TempData["ok"] is string ok)
+{
+    <div class="flash flash-ok" role="status"><i class="bi bi-check-circle-fill"></i><span>@ok</span></div>
+}
+@if (TempData["err"] is string err)
+{
+    <div class="flash flash-err" role="alert" data-testid="error"><i class="bi bi-exclamation-octagon-fill"></i><span>@err</span></div>
+}
