@@ -1,9 +1,15 @@
 @model string?
+@using SaigonBite.Business.Setup
+@inject IConfiguration Configuration
 @{
     ViewData["Title"] = L["Đăng nhập", "Sign in"];
     ViewData["Wide"] = true;
     ViewData["NoFlash"] = true;
     ViewData["BodyClass"] = "login-page";
+    var showDemoAccounts = Configuration.GetValue("Seed:DemoData", true)
+        && Configuration["Seed:AdminPassword"] is null
+        && Configuration["Seed:StaffPassword"] is null
+        && Configuration["Seed:CustomerPassword"] is null;
     var tourist = Context.Request.Query["type"] == "tourist";
     var loginAction = tourist ? "/account/login?type=tourist" : "/account/login";
     var registerUrl = tourist ? "/account/register?type=tourist" : "/account/register";
@@ -43,31 +49,37 @@
             </form>
             <div class="login-links">
                 <a class="text-chili fw-semibold" href="@registerUrl">@L["Tạo tài khoản", "Create an account"]</a>
-                <button type="button" class="btn btn-link text-slate" data-bs-toggle="modal" data-bs-target="#demo-accounts">
-                    @L["Tài khoản demo", "Demo accounts"]
-                </button>
+                @if (showDemoAccounts)
+                {
+                    <button type="button" class="btn btn-link text-slate" data-bs-toggle="modal" data-bs-target="#demo-accounts">
+                        @L["Tài khoản demo", "Demo accounts"]
+                    </button>
+                }
             </div>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="demo-accounts" tabindex="-1" aria-labelledby="demo-accounts-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title section-title" id="demo-accounts-title">@L["Tài khoản demo", "Demo accounts"]</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Đóng", "Close"]"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-slate small mb-2">@L["Nhân viên và quản trị viên dùng e-mail.", "Staff and administrators use their e-mail."]</p>
-                <table class="table table-sm mt-2 mb-0 small" aria-labelledby="demo-accounts-title">
-                    <tr><td>@L["Khách nội địa", "Local customer"]</td><td class="mono">0912345678</td><td class="mono">Customer@@2026</td></tr>
-                    <tr><td>@L["Khách du lịch", "Tourist"]</td><td class="mono">emma.wilson@@example.com</td><td class="mono">Customer@@2026</td></tr>
-                    <tr><td>Admin</td><td class="mono">admin@@saigonbite.vn</td><td class="mono">Admin@@2026</td></tr>
-                    <tr><td>@L["Bếp Hub TD", "Kitchen, Hub TD"]</td><td class="mono">kitchen.td@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
-                    <tr><td>Shipper</td><td class="mono">shipper.an@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
-                </table>
+@if (showDemoAccounts)
+{
+    <div class="modal fade" id="demo-accounts" tabindex="-1" aria-labelledby="demo-accounts-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title section-title" id="demo-accounts-title">@L["Tài khoản demo", "Demo accounts"]</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Đóng", "Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-slate small mb-2">@L["Nhân viên và quản trị viên dùng e-mail.", "Staff and administrators use their e-mail."]</p>
+                    <table class="table table-sm mt-2 mb-0 small" aria-labelledby="demo-accounts-title">
+                        <tr><td>@L["Khách nội địa", "Local customer"]</td><td class="mono">0912345678</td><td class="mono">@CatalogSeeder.CustomerPassword</td></tr>
+                        <tr><td>@L["Khách du lịch", "Tourist"]</td><td class="mono">emma.wilson@@example.com</td><td class="mono">@CatalogSeeder.CustomerPassword</td></tr>
+                        <tr><td>Admin</td><td class="mono">admin@@saigonbite.vn</td><td class="mono">@CatalogSeeder.AdminPassword</td></tr>
+                        <tr><td>@L["Bếp Hub TD", "Kitchen, Hub TD"]</td><td class="mono">kitchen.td@@saigonbite.vn</td><td class="mono">@CatalogSeeder.StaffPassword</td></tr>
+                        <tr><td>Shipper</td><td class="mono">shipper.an@@saigonbite.vn</td><td class="mono">@CatalogSeeder.StaffPassword</td></tr>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-</div>
+}
