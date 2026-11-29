@@ -125,6 +125,7 @@ public class PricingServiceTests
         var q = _pricing.Quote(Request(99_999, vouchers: new[] { TenPercent() }));
         Assert.Equal(0, q.Breakdown.VoucherDiscount);
         Assert.NotNull(q.VoucherRejectedReason);
+        Assert.NotNull(q.VoucherRejectedReasonVi);
     }
 
     [Theory(DisplayName = "T-33..T-37 BR9 BVA: V = 10% of (S - Q), capped at 30,000, no intermediate rounding")]

@@ -38,10 +38,10 @@ public sealed class PricingService : IPricingService
 
         var voucher = request.Vouchers.FirstOrDefault();                    // BR10 (3), BR9
         decimal v = 0;
-        string? rejected = null;
+        (string En, string Vi)? rejected = null;
         if (voucher is not null)
         {
-            rejected = VoucherProblem(voucher, s, DateOnly.FromDateTime(request.PlacedAtLocal));
+            rejected = VoucherProblemText(voucher, s, DateOnly.FromDateTime(request.PlacedAtLocal));
             if (rejected is null) v = VoucherDiscount(voucher, s, q);
         }
 
@@ -61,7 +61,8 @@ public sealed class PricingService : IPricingService
                 DeliveryFee = d, RushHourSurcharge = r, RainSurcharge = r2, RawTotal = raw, Total = total
             },
             AppliedVoucherCode = voucher is not null && rejected is null ? voucher.Code : null,
-            VoucherRejectedReason = rejected
+            VoucherRejectedReason = rejected?.En,
+            VoucherRejectedReasonVi = rejected?.Vi
         };
     }
 
@@ -114,11 +115,22 @@ public sealed class PricingService : IPricingService
         hubLoad < QuietKitchenThreshold ? subtotal * QuietKitchenRate : 0m;
 
     // Null when the voucher can be used; otherwise the reason it is refused (A2).
-    public static string? VoucherProblem(VoucherInfo voucher, decimal subtotal, DateOnly placedOn)
+    public static string? VoucherProblem(VoucherInfo voucher, decimal subtotal, DateOnly placedOn) =>
+        VoucherProblemText(voucher, subtotal, placedOn)?.En;
+
+    // The same reason in English and Vietnamese for the checkout screen (NFR3).
+    public static (string En, string Vi)? VoucherProblemText(VoucherInfo voucher, decimal subtotal, DateOnly placedOn)
     {
-        if (!voucher.IsActive) return $"Voucher {voucher.Code} is not active.";
-        if (placedOn < voucher.ValidFrom || placedOn > voucher.ValidTo) return $"Voucher {voucher.Code} is outside its validity dates.";
-        if (subtotal < voucher.MinSubtotal) return $"Voucher {voucher.Code} needs an item subtotal of at least {voucher.MinSubtotal:N0} VND.";
+        if (!voucher.IsActive)
+            return ($"Voucher {voucher.Code} is not active.", $"Mã {voucher.Code} đã ngừng áp dụng.");
+        if (placedOn < voucher.ValidFrom || placedOn > voucher.ValidTo)
+            return ($"Voucher {voucher.Code} is outside its validity dates.", $"Mã {voucher.Code} không còn trong thời hạn áp dụng.");
+        if (subtotal < voucher.MinSubtotal)
+        {
+            var min = voucher.MinSubtotal.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+            return ($"Voucher {voucher.Code} needs an item subtotal of at least {min} VND.",
+                    $"Mã {voucher.Code} cần tạm tính từ {min.Replace(',', '.')}đ trở lên.");
+        }
         return null;
     }
 

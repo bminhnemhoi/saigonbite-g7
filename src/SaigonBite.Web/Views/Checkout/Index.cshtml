@@ -103,7 +103,7 @@
                 <div class="d-flex justify-content-between small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
             }
             <hr>
-            <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason)" />
+            <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason is null ? null : L[Model.Quote.VoucherRejectedReasonVi!, Model.Quote.VoucherRejectedReason])" />
             <button class="btn btn-primary w-100 mt-3 py-3 fs-6" type="submit" data-testid="place-order">@L["Đặt đơn", "Place order"] · @L.Money(b.Total)</button>
             <div class="small text-slate mt-2 text-center">@L["Giá được chốt theo thời điểm đặt, tải bếp và thời tiết (BR17).", "The price is frozen with the time, kitchen load and weather at placement (BR17)."]</div>
         </div>
