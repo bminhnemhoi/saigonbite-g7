@@ -424,7 +424,7 @@ for i, (who, n, uc, comp) in enumerate(C.COMMIT_ROWS):
     for j, v in enumerate((who, n_val, uc, comp)):
         write_cell(t.rows[i + 1].cells[j], v, bold=(j == 0), size=9)
 if a.git_shot:
-    figure(a.git_shot, "Commit history of main on GitHub: each use case is committed by its owner.", 6.5, 4.6)
+    figure(a.git_shot, "Commit history of main (git shortlog and git log): each use case is committed by its owner.", 6.5, 5.6)
 else:
     COUNT["fig"] += 1   # keeps the numbering of the next figures stable
 para()
