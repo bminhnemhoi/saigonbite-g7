@@ -49,10 +49,11 @@
 </div>
 @section Scripts {
 <script>
+const themeColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 new Chart(document.getElementById('cat'), {
   type: 'doughnut',
   data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => c.Category))),
-          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => Math.Round(c.Revenue / 1_000_000m, 2)))), backgroundColor: ['#E4572E', '#1E8A5F', '#12263A', '#E9A23B'], borderWidth: 0 }] },
+          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => Math.Round(c.Revenue / 1_000_000m, 2)))), backgroundColor: [themeColor('--sb-chili'), themeColor('--sb-green'), themeColor('--sb-forest'), themeColor('--sb-amber')], borderWidth: 0 }] },
   options: { maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
 });
 </script>

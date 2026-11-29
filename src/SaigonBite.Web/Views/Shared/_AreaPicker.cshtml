@@ -1,0 +1,18 @@
+@model (string CssClass, string Back)
+@inject AreaSelection Areas
+@inject ICatalogService Catalog
+@{
+    var options = await Catalog.AreasAsync();
+    var selectedId = await Areas.CurrentIdAsync();
+}
+<form class="@Model.CssClass" method="post" action="/area">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="back" value="@Model.Back">
+    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i><small>@L["Giao đến", "Deliver to"]</small>
+    <select name="areaId" class="addr-select" onchange="this.form.submit()" aria-label="@L["Khu vực giao", "Delivery area"]">
+        @foreach (var area in options)
+        {
+            <option value="@area.Id" selected="@(area.Id == selectedId)">@area.Name</option>
+        }
+    </select>
+</form>

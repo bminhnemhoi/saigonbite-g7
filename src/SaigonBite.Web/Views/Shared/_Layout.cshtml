@@ -1,14 +1,10 @@
 ﻿@inject CartStore Carts
-@inject AreaSelection Areas
-@inject ICatalogService Catalog
 @{
     var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isCustomer = User.IsInRole("Customer");
     var cart = isCustomer ? Carts.Get() : null;
     var hasAreaPicker = isCustomer || isLanding;
-    var areas = hasAreaPicker ? await Catalog.AreasAsync() : Array.Empty<DeliveryArea>();
-    var areaId = hasAreaPicker ? await Areas.CurrentIdAsync() : 0;
     var path = Context.Request.Path + Context.Request.QueryString;
 }
 <!doctype html>
@@ -29,23 +25,12 @@
                 <a href="/#top" aria-current="page">@L["Trang chủ", "Home"]</a>
                 <a href="/#brands">@L["Thương hiệu", "Brands"]</a>
                 <a href="/#hubs">@L["Bếp gần bạn", "Nearby kitchens"]</a>
-                <a href="/#offers">@L["Ưu đãi", "Offers"]</a>
-                <a href="/#about">@L["Về SaigonBite", "About"]</a>
+                <a href="/#offers">@L["Ví dụ giá", "Price example"]</a>
             </div>
         }
         @if (hasAreaPicker)
         {
-            <form class="sb-addr d-none d-md-flex" method="post" action="/area">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="back" value="@path">
-                <i class="bi bi-geo-alt-fill"></i><small>@L["Giao đến", "Deliver to"]</small>
-                <select name="areaId" class="addr-select" onchange="this.form.submit()" aria-label="@L["Địa chỉ giao", "Delivery address"]">
-                    @foreach (var a in areas)
-                    {
-                        <option value="@a.Id" selected="@(a.Id == areaId)">@a.Name</option>
-                    }
-                </select>
-            </form>
+            <partial name="_AreaPicker" model='("sb-addr d-none d-md-flex", path)' />
         }
         <div class="sb-nav-actions ms-auto d-flex align-items-center gap-3">
             <partial name="_LangSwitch" />
