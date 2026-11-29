@@ -1,13 +1,24 @@
 node_modules/
 __pycache__/
 *.pyc
-.vs/
-bin/
-obj/
-*.user
 *.tmp
 ~$*
 .DS_Store
 Thumbs.db
+
+# .NET build output and IDE files
+.vs/
+bin/
+obj/
+*.user
+publish/
+
+# test output (tests/run-e2e.ps1 writes here)
+TestResults/
+tests/e2e-results/
+*.trx
+
+# local settings and secrets: PayPal keys go to dotnet user-secrets, never to Git
 appsettings.Development.json
+appsettings.*.local.json
 secrets.json
