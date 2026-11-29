@@ -1036,15 +1036,18 @@
   }
 
   .v5-hero-content {
+    --v5-hero-art-height: calc(62.5vw + 48px);
     width: calc(100% - 36px);
     display: grid;
-    gap: 16px;
-    padding-block: 18px 16px;
+    grid-template-rows: minmax(var(--v5-hero-art-height), auto) auto;
+    align-items: start;
+    padding-block: 0 16px;
   }
 
   .v5-hero h1 {
     font-size: clamp(24px, 7vw, 39px);
     line-height: 1.08;
+    padding-top: 18px;
   }
 
   .v5-hero h1 span:first-child,
@@ -1059,11 +1062,22 @@
 
   .v5-hero-art {
     display: block;
-    aspect-ratio: 8 / 5;
-    border: 1px solid #dcab75;
-    border-radius: 17px 32px 17px 32px;
-    background: #f6d48d url("../img/landing-v5/hero-saigon-postcard.webp")
-      center / cover no-repeat;
+    position: absolute;
+    inset: 0 -18px auto;
+    z-index: -1;
+    height: var(--v5-hero-art-height);
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        #fff0d5 0 47px,
+        #fff0d5cc 73px,
+        #fff0d570 115px,
+        #fff0d500 151px calc(100% - 27px),
+        #fff0d5
+      ),
+      url("../img/landing-v5/hero-saigon-postcard.webp") center bottom / 100%
+        auto no-repeat;
   }
 
   .v5-hero-content > .v5-actions {
