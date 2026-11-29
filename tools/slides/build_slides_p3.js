@@ -158,7 +158,7 @@ pres.addSection({ title: "Overview" });
     ["8:20", "Khánh · Minh", "Reports live: R1 Revenue and R2 Hub Utilization", "admin"],
     ["9:20", "Khánh · Minh", "Change Request, tests and delivery", "–"],
   ], 0.5, 1.5, 12.35, [0.8, 1.45, 6.6, 3.5], 12.5);
-  s.addText("Staff accounts end in @saigonbite.vn. Passwords for the hosted copy are in readme.txt, not in the repository.", { x: 0.5, y: 6.45, w: 12.3, h: 0.4, fontSize: 12, color: C.accent5, isTextBox: true });
+  s.addText("Staff accounts end in @saigonbite.vn. The hosted sign-in page lists two public customer accounts; staff passwords of the hosted copy stay private.", { x: 0.5, y: 6.45, w: 12.3, h: 0.4, fontSize: 12, color: C.accent5, isTextBox: true });
 }
 
 // ---------------------------------------------------------------- 4 UC1 live
