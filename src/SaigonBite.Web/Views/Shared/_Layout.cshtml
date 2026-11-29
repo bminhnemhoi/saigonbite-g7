@@ -2,7 +2,7 @@
 @inject AreaSelection Areas
 @inject ICatalogService Catalog
 @{
-    var isLanding = ViewData["BodyClass"] as string == "landing";
+    var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isCustomer = User.IsInRole("Customer");
     var cart = isCustomer ? Carts.Get() : null;
@@ -22,6 +22,16 @@
 {
     <nav class="sb-nav" aria-label="@L["Điều hướng chính", "Main navigation"]">
         <a class="sb-logo" href="/"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
+        @if (isLanding)
+        {
+            <div class="v5-layout-links">
+                <a href="/#top" aria-current="page">@L["Trang chủ", "Home"]</a>
+                <a href="/#brands">@L["Thương hiệu", "Brands"]</a>
+                <a href="/#hubs">@L["Bếp gần bạn", "Nearby kitchens"]</a>
+                <a href="/#offers">@L["Ưu đãi", "Offers"]</a>
+                <a href="/#about">@L["Về SaigonBite", "About"]</a>
+            </div>
+        }
         @if (isCustomer)
         {
             <form class="sb-addr d-none d-md-flex" method="post" action="/area">
@@ -36,11 +46,7 @@
                 </select>
             </form>
         }
-        @if (isLanding)
-        {
-            <a class="landing-nav-menu d-none d-md-inline-block" href="#menu">@L["Thực đơn", "Menu"]</a>
-        }
-        <div class="ms-auto d-flex align-items-center gap-3">
+        <div class="sb-nav-actions ms-auto d-flex align-items-center gap-3">
             <partial name="_LangSwitch" />
             @if (isCustomer)
             {
@@ -81,18 +87,11 @@
     @if (ViewData["NoFlash"] is not true) { <partial name="_Flash" /> }
     @RenderBody()
 </main>
-@if (ViewData["Bare"] is not true)
+@if (ViewData["Bare"] is not true && !isLanding)
 {
     <footer class="sb-foot">
         <div><b>SaigonBite</b> · @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
-        @if (isLanding)
-        {
-            <a class="landing-credit" href="https://github.com/bminhnemhoi/saigonbite-g7/blob/main/design/credits/IMAGE_CREDITS.md">@L["Nguồn ảnh", "Image credits"]</a>
-        }
-        else
-        {
-            <div class="text-mute">Team G7 · Software Engineering Sem01_2627 · TDTU</div>
-        }
+        <div class="text-mute">Team G7 · Software Engineering Sem01_2627 · TDTU</div>
     </footer>
 }
 <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
