@@ -42,11 +42,26 @@ public sealed class RevenueReportService : IRevenueReportService
             });
         }).ToList();
 
-        var byCategory = categoryShares.GroupBy(x => x.Category)
-            .Select(g => new CategoryRevenue(g.Key, string.Join(", ", g.SelectMany(x => x.Brands).Distinct().OrderBy(b => b)),
-                                             g.Select(x => x.OrderId).Distinct().Count(), Math.Round(g.Sum(x => x.Amount)),
-                                             revenue == 0 ? 0 : g.Sum(x => x.Amount) / revenue))
-            .OrderByDescending(c => c.Revenue).ToList();
+        var categoryTotals = categoryShares.GroupBy(x => x.Category)
+            .Select(g => new
+            {
+                Category = g.Key,
+                Brands = string.Join(", ", g.SelectMany(x => x.Brands).Distinct().OrderBy(b => b)),
+                Orders = g.Select(x => x.OrderId).Distinct().Count(),
+                Amount = g.Sum(x => x.Amount)
+            })
+            .ToList();
+
+        // Round down first, then give one dong to each of the largest fractional shares until the total balances.
+        var remainingDong = revenue - categoryTotals.Sum(c => decimal.Floor(c.Amount));
+        var byCategory = categoryTotals
+            .OrderByDescending(c => c.Amount - decimal.Floor(c.Amount))
+            .ThenBy(c => c.Category, StringComparer.Ordinal)
+            .Select((c, index) => new CategoryRevenue(c.Category, c.Brands, c.Orders,
+                decimal.Floor(c.Amount) + (index < remainingDong ? 1m : 0m),
+                revenue == 0 ? 0 : c.Amount / revenue))
+            .OrderByDescending(c => c.Revenue)
+            .ToList();
 
         var byMethod = counted.GroupBy(o => o.PaymentMethod)
             .Select(g => new MethodRevenue(g.Key, g.Count(), g.Sum(x => x.Total), revenue == 0 ? 0 : g.Sum(x => x.Total) / revenue))

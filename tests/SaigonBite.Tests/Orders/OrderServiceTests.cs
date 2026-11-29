@@ -5,6 +5,7 @@ using SaigonBite.Business.Hubs;
 using SaigonBite.Business.Orders;
 using SaigonBite.Business.Payments;
 using SaigonBite.Business.Pricing;
+using SaigonBite.Business.Reports;
 using SaigonBite.Data.Entities;
 using SaigonBite.Tests.Payments;
 using SaigonBite.Tests.Support;
@@ -68,6 +69,40 @@ public class OrderServiceTests
         Assert.Single(order.History);
         Assert.Equal($"SB-26-{order.Id:00000}", result.Code);
         Assert.Null(result.RedirectUrl);
+    }
+
+    [Theory(DisplayName = "R1-01 FR25: whole-dong category allocations add up to the order total")]
+    [InlineData(1, 419_000, 117_140, 31_538, 270_322)]
+    [InlineData(3, 482_000, 117_122, 94_598, 270_280)]
+    public async Task RevenueCategoryTotalsMatch(int rolls, int total, int noodles, int streetFood, int bowls)
+    {
+        var (svc, t, _) = Create();
+        using var db = t;
+        var hub = t.Hub("TD");
+        var request = new CheckoutRequest
+        {
+            CustomerId = t.Local.Id,
+            HubId = hub.Id,
+            DeliveryAreaId = t.Area("Landmark 81").Id,
+            Lines = new[]
+            {
+                new CartLineInput(t.Item("Phở bò tái").Id, 2),
+                new CartLineInput(t.Item("Gỏi cuốn tôm thịt").Id, rolls),
+                new CartLineInput(t.Item("Poke cá hồi").Id, 3)
+            }
+        };
+        await svc.PlaceAsync(request, PaymentMethod.CashOnDelivery, Ctx);
+
+        var day = DateOnly.FromDateTime(Afternoon);
+        var report = await new RevenueReportService(t.Db).BuildAsync(new ReportFilter(day, day, hub.Id));
+
+        Assert.Equal(total, report.Revenue);
+        Assert.Equal(report.Revenue, report.ByCategory.Sum(c => c.Revenue));
+        Assert.Equal(report.Revenue, Assert.Single(report.ByMethod).Revenue);
+        var categories = report.ByCategory.ToDictionary(c => c.Category, c => c.Revenue);
+        Assert.Equal(noodles, categories["Noodles & soups"]);
+        Assert.Equal(streetFood, categories["Street food"]);
+        Assert.Equal(bowls, categories["Healthy bowls"]);
     }
 
     [Fact(DisplayName = "OS-01 BR8 / A1: a full hub (92%) refuses the order and nothing is stored")]
