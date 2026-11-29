@@ -84,6 +84,7 @@ cscript //nologo tools\report\recalc.vbs "$Out\G7_SE_Sem01_2627_Team_Workbook.xl
 
 Step "8/8 Source zip"
 $name = if ($Tag) { $Tag } else { $sha }
-git archive --format=zip --prefix="saigonbite-g7-$name/" -o "$Out\G7_PART3_SOURCE_$name.zip" HEAD
+# application source only (the design assets of Parts 1 and 2 stay on GitHub); the tag is the official copy
+git archive --format=zip --prefix="saigonbite-g7-$name/" -o "$Out\G7_PART3_SOURCE_$name.zip" HEAD SaigonBite.sln src tests .github README.md .gitignore .gitattributes docs/part3 tools
 Write-Host ""; Write-Host "Done: $Out (commit $sha)" -ForegroundColor Green
 Get-ChildItem $Out | Select-Object Name, Length | Format-Table -AutoSize
