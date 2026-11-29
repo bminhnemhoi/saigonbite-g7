@@ -1,0 +1,59 @@
+@model RevenueReport
+@{
+    ViewData["Title"] = L["Báo cáo doanh thu (R1)", "Revenue report (R1)"];
+    ViewData["Subtitle"] = L["Doanh thu theo danh mục thương hiệu và theo phương thức thanh toán · không tính đơn Cancelled và Failed.", "Revenue by brand category and by payment method · Cancelled and Failed orders excluded."];
+    ViewData["Action"] = "/admin/reports/revenue";
+}
+<partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Doanh thu", "Revenue"]</div><div class="val" data-testid="r1-revenue">@L.Money(Model.Revenue)</div><div class="dl text-slate">@L.Date(Model.Filter.From) – @L.Date(Model.Filter.To) (UTC+7)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Đơn được tính", "Orders counted"]</div><div class="val" data-testid="r1-orders">@Model.OrdersCounted.ToString("N0", L.Culture)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Giá trị TB", "Average order"]</div><div class="val">@L.Money(Math.Round(Model.AverageOrder))</div><div class="dl text-slate">@L["sau giảm giá và phí", "after discounts and fees"]</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Không tính", "Excluded"]</div><div class="val">@(Model.CancelledExcluded + Model.FailedExcluded)</div><div class="dl text-slate">@L[$"{Model.CancelledExcluded} hủy · {Model.FailedExcluded} thất bại", $"{Model.CancelledExcluded} cancelled · {Model.FailedExcluded} failed"]</div></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="cardx overflow-auto mb-4">
+            <div class="p-3 border-bottom fw-bold">@L["Theo danh mục thương hiệu", "By brand category"]</div>
+            <table class="sb" data-testid="r1-category">
+                <thead><tr><th>@L["Danh mục", "Category"]</th><th>@L["Thương hiệu", "Brand"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.ByCategory)
+                {
+                    <tr><td><b>@c.Category</b></td><td>@c.Brands</td><td>@c.Orders.ToString("N0", L.Culture)</td><td>@L.Money(c.Revenue)</td><td>@L.Percent(Math.Round(c.Share, 3))</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="cardx overflow-auto">
+            <div class="p-3 border-bottom fw-bold">@L["Theo phương thức thanh toán", "By payment method"]</div>
+            <table class="sb" data-testid="r1-method">
+                <thead><tr><th>@L["Phương thức", "Method"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.ByMethod)
+                {
+                    <tr data-method="@m.Method"><td><b>@L.Method(m.Method)</b></td><td>@m.Orders.ToString("N0", L.Culture)</td><td>@L.Money(m.Revenue)</td><td>@L.Percent(Math.Round(m.Share, 3))</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="cardx p-4">
+            <h2 class="section-title" style="font-size:16px">@L["Tỷ trọng theo danh mục", "Share by category"]</h2>
+            <div class="chart-box" style="height:260px"><canvas id="cat"></canvas></div>
+            <div class="small text-slate mt-3">@L["Tổng của mỗi đơn được chia cho các danh mục theo tỷ lệ tiền món, nên cột danh mục và cột phương thức cộng lại bằng cùng một doanh thu.",
+                                                 "Each order's total is split across its categories in proportion to the item amounts, so the category and method tables add up to the same revenue."]</div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+new Chart(document.getElementById('cat'), {
+  type: 'doughnut',
+  data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => c.Category))),
+          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => Math.Round(c.Revenue / 1_000_000m, 2)))), backgroundColor: ['#E4572E', '#1E8A5F', '#12263A', '#E9A23B'], borderWidth: 0 }] },
+  options: { maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
+});
+</script>
+}
