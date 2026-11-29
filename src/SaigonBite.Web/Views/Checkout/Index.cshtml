@@ -1,0 +1,112 @@
+@model CheckoutPreview
+@using SaigonBite.Web.Models
+@using SaigonBite.Business.Payments.PayPal
+@{
+    ViewData["Title"] = L["Thanh toán", "Checkout"];
+    var cart = (Cart)ViewBag.Cart;
+    var b = Model.Quote.Breakdown;
+    var local = Model.CustomerType == CustomerType.Local;
+    // The customer's own methods first (COD first for locals), then the other group's methods shown locked (BR13).
+    var allMethods = Model.AllMethods.Select(s => s.Method)
+        .OrderBy(m => Model.Methods.Any(s => s.Method == m) ? 0 : 1)
+        .ThenBy(m => local && m == PaymentMethod.CashOnDelivery ? 0 : 1).ToList();
+    var allowed = Model.Methods.Select(m => m.Method).ToHashSet();
+    // Default choice as in the prototype: cash for local customers, PayPal for tourists.
+    var first = local && Model.CashOnDeliveryAllowed ? PaymentMethod.CashOnDelivery
+              : !local && allowed.Contains(PaymentMethod.PayPal) ? PaymentMethod.PayPal
+              : Model.Methods.Select(m => m.Method).First(m => m != PaymentMethod.CashOnDelivery);
+    var paypalLive = Model.Methods.OfType<PayPalSandboxStrategy>().FirstOrDefault()?.IsLive == true;
+    string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
+}
+<div class="stepper mb-4">
+    <div class="s done"><div class="d"><i class="bi bi-check"></i></div>@L["Giỏ hàng", "Cart"]</div><div class="bar"></div>
+    <div class="s now"><div class="d">2</div>@L["Thanh toán", "Checkout"]</div><div class="bar"></div>
+    <div class="s"><div class="d">3</div>@L["Theo dõi", "Track"]</div>
+</div>
+<form method="post" action="/checkout/place" id="placeForm">
+@Html.AntiForgeryToken()
+<div class="row g-4">
+    <div class="col-12 col-lg-7 d-flex flex-column gap-4">
+        <div class="cardx p-4">
+            <div class="eyebrow mb-1">@L["Giao đến", "Deliver to"]</div>
+            <div class="fw-bold fs-6">@Model.Area.Name</div>
+            <div class="small text-slate">@Model.Area.Address</div>
+            <div class="small text-slate mt-1">@L["Từ", "From"] @Model.Hub.Name · <b class="text-navy" data-testid="distance">@L.Km(Model.DistanceKm)</b> @L["(trong vùng giao 8 km)", "(within the 8 km area)"]</div>
+            <input class="form-control mt-3" name="addressNote" value="@cart.AddressNote" maxlength="120"
+                   placeholder="@(local ? "Số nhà, tầng, ghi chú cho shipper" : "Hotel name and room number, notes for the rider")">
+        </div>
+
+        <div class="cardx p-4">
+            <div class="eyebrow mb-2">@L["Mã giảm giá", "Voucher"]</div>
+            <div class="d-flex gap-2">
+                <input class="form-control" name="voucherCode" form="voucherForm" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
+                <button class="btn btn-navy px-4" form="voucherForm" data-testid="voucher-apply">@L["Áp dụng", "Apply"]</button>
+            </div>
+            @if (Model.Quote.AppliedVoucherCode is not null)
+            {
+                <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@L[$"Đã áp dụng {Model.Quote.AppliedVoucherCode}", $"{Model.Quote.AppliedVoucherCode} applied"]</div>
+            }
+        </div>
+
+        <div class="cardx p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="eyebrow">@L["Phương thức thanh toán", "Payment method"]</div>
+                <span class="pill pill-blue"><i class="bi bi-person-check"></i>@(local ? L["Dành cho khách nội địa", "For local customers"] : L["Dành cho khách du lịch", "Options for foreign tourists"])</span>
+            </div>
+            <div class="d-flex flex-column gap-2" data-testid="methods">
+            @foreach (var m in allMethods)
+            {
+                var ok = allowed.Contains(m);
+                var codBlocked = m == PaymentMethod.CashOnDelivery && !Model.CashOnDeliveryAllowed;
+                var disabled = !ok || codBlocked;
+                <div class="pay @(disabled ? "dis" : "")" data-method="@m">
+                    <label>
+                        <input type="radio" name="method" value="@m" @(disabled ? "disabled" : "") @(m == first && !disabled ? "checked" : "")>
+                        <div class="radio"></div>
+                        @switch (m)
+                        {
+                            case PaymentMethod.CashOnDelivery: <div class="logo cash"><i class="bi bi-cash-coin"></i></div> break;
+                            case PaymentMethod.MoMo: <div class="logo momo">momo</div> break;
+                            case PaymentMethod.VnPay: <div class="logo vnpay"><span><span class="r">VN</span><span class="b">PAY</span></span></div> break;
+                            case PaymentMethod.ApplePay: <div class="logo"><img src="~/img/pay/apple-pay.svg" alt="Apple Pay"></div> break;
+                            case PaymentMethod.PayPal: <div class="logo"><img src="~/img/pay/paypal.svg" alt="PayPal"></div> break;
+                            default: <div class="logo"><i class="bi bi-wallet2"></i></div> break;
+                        }
+                        <div class="flex-grow-1">
+                            <div class="nm">@L.Method(m)
+                                @if (m == PaymentMethod.PayPal && ok) { <span class="pill @(paypalLive ? "pill-green" : "pill-amber") ms-1">@(paypalLive ? "Live sandbox · Tier 4" : L["Sandbox chưa cấu hình – mô phỏng", "Sandbox not configured – simulated"])</span> }
+                            </div>
+                            <div class="ds">
+                                @if (!ok) { @(Model.AllMethods.First(s => s.Method == m).Group == CustomerType.Tourist ? L["Dành cho khách du lịch", "Foreign tourists only"] : L["Dành cho khách nội địa", "Local customers only"]) }
+                                else if (codBlocked) { @L["Chỉ cho đơn đến 1.000.000đ (BR14)", "Orders up to 1,000,000 ₫ only (BR14)"] }
+                                else if (m == PaymentMethod.CashOnDelivery) { @L["Trả shipper khi nhận hàng · đơn đến 1.000.000đ", "Pay the rider in VND · orders up to 1,000,000 ₫"] }
+                                else if (m == PaymentMethod.PayPal) { @L["Duyệt trên PayPal rồi quay lại SaigonBite", "Approve on PayPal and come back here"] }
+                                else if (m == PaymentMethod.ApplePay) { @L["Face ID hoặc Touch ID (mô phỏng)", "Face ID or Touch ID (simulated)"] }
+                                else { @L["Thanh toán ngay (mô phỏng)", "Pay now (simulated)"] }
+                            </div>
+                        </div>
+                        @if (!ok) { <div class="lock"><i class="bi bi-lock"></i>BR13</div> }
+                        else if (codBlocked) { <div class="lock"><i class="bi bi-lock"></i>BR14</div> }
+                    </label>
+                </div>
+            }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="cardx p-4">
+            <h2 class="section-title mb-2" style="font-size:18px">@L["Đơn của bạn", "Your order"] · @Model.Hub.Name</h2>
+            @foreach (var line in Model.Lines)
+            {
+                <div class="d-flex justify-content-between small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
+            }
+            <hr>
+            <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason)" />
+            <button class="btn btn-primary w-100 mt-3 py-3 fs-6" type="submit" data-testid="place-order">@L["Đặt đơn", "Place order"] · @L.Money(b.Total)</button>
+            <div class="small text-slate mt-2 text-center">@L["Giá được chốt theo thời điểm đặt, tải bếp và thời tiết (BR17).", "The price is frozen with the time, kitchen load and weather at placement (BR17)."]</div>
+        </div>
+    </div>
+</div>
+</form>
+<form method="post" action="/checkout/details" id="voucherForm">@Html.AntiForgeryToken()<input type="hidden" name="addressNote" value="@cart.AddressNote"></form>

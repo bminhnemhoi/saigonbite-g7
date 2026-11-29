@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = L["Chọn bếp khác", "Choose another hub"];
+    var alternatives = (IReadOnlyList<HubOption>)ViewBag.Alternatives;
+    var rule = (string)ViewBag.RuleId;
+}
+<div class="cardx p-4 p-md-5 mx-auto" style="max-width:760px">
+    <span class="pill pill-red mb-2">@rule</span>
+    <h1 class="section-title" style="font-size:24px">@(rule == "BR8" ? L["Bếp này đang quá tải", "This kitchen is full right now"] : L["Bếp này không nhận đơn cho địa chỉ của bạn", "This hub cannot take your order"])</h1>
+    <p class="text-slate">@L["Giỏ hàng vẫn được giữ. Các bếp dưới đây đang dưới 90% tải và giao tới địa chỉ của bạn trong 8 km (A-04). Khi đổi bếp, giỏ chỉ giữ món mà bếp mới phục vụ.",
+                            "Your cart is kept. The hubs below are under 90% load and deliver to your address within 8 km (A-04). When you switch, the cart keeps only items the new hub serves."]</p>
+    @if (alternatives.Count == 0)
+    {
+        <div class="empty">@L["Hiện chưa có bếp thay thế. Bạn thử lại sau ít phút nhé.", "No other hub is available right now. Please try again in a few minutes."]</div>
+    }
+    <div class="d-flex flex-column gap-2">
+    @foreach (var o in alternatives)
+    {
+        <div class="hub">
+            <div class="flex-grow-1">
+                <div class="fw-bold">@o.Hub.Name</div>
+                <div class="small text-slate">@L.Km(o.DistanceKm) · @L["tải", "load"] @L.Percent(o.Load.Load) @(o.Load.Band == LoadBand.Quiet ? L[" · giảm 10%", " · 10% off"] : "")</div>
+            </div>
+            <a class="btn btn-primary btn-sm" href="/hubs/@o.Hub.Id/menu">@L["Xem thực đơn", "View menu"]</a>
+        </div>
+    }
+    </div>
+    <a class="btn btn-soft mt-4" href="/hubs">@L["Quay lại danh sách bếp", "Back to all hubs"]</a>
+</div>

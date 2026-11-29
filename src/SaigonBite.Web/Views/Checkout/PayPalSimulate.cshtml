@@ -1,0 +1,22 @@
+@model Order
+@{
+    ViewData["Title"] = "PayPal";
+    ViewData["Bare"] = true;
+}
+<div style="min-height:100vh;background:#F2F4F7;display:flex;align-items:center;justify-content:center;padding:24px">
+    <div class="cardx p-4" style="max-width:440px;width:100%">
+        <div class="sim-banner mb-3" data-testid="paypal-sim">
+            <b>Simulated approval.</b> PayPal sandbox keys are not set on this machine, so this page stands in for the PayPal window.
+            With keys in user secrets, SaigonBite redirects to sandbox.paypal.com instead (see README).
+        </div>
+        <img src="~/img/pay/paypal.svg" alt="PayPal" style="height:34px">
+        <h1 class="fs-5 fw-bold mt-3 mb-1">Pay SaigonBite</h1>
+        <div class="text-slate small mb-3">Order @Model.Code · @Model.Hub.Name</div>
+        <div class="d-flex justify-content-between align-items-baseline border-top border-bottom py-3 mb-3">
+            <span class="text-slate">Total</span>
+            <span><b class="fs-4">US$@(Model.Payment?.AmountUsd?.ToString("0.00"))</b> <span class="text-slate small">(@L.Money(Model.Price.Total))</span></span>
+        </div>
+        <a class="btn btn-primary w-100 mb-2" style="background:#0070BA;border-color:#0070BA" href="/checkout/paypal/return?orderId=@Model.Id" data-testid="paypal-approve">Approve payment</a>
+        <a class="btn btn-soft w-100" href="/checkout/paypal/cancel?orderId=@Model.Id">Cancel and return to SaigonBite</a>
+    </div>
+</div>
