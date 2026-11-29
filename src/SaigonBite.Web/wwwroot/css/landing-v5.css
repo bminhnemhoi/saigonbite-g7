@@ -81,6 +81,9 @@
   width: min(76%, 1210px);
   padding-block: 25px 53px;
 }
+.v5-hero-art {
+  display: none;
+}
 .v5-hero h1 {
   font: 800 clamp(37px, 4.65vw, 76px) / 0.87 var(--v5-display);
   font-style: italic;
@@ -1025,17 +1028,7 @@
   }
 
   .v5-hero {
-    background:
-      linear-gradient(
-        180deg,
-        #fff0d5 0 24%,
-        #fff0d500 47%,
-        #fff0d500 74%,
-        #fff0d5 96%
-      ),
-      url("../img/landing-v5/hero-saigon-mobile.webp") center 52% / auto 86%
-        no-repeat,
-      #fff0d5;
+    background: #fff0d5;
   }
 
   .v5-hero::after {
@@ -1044,46 +1037,64 @@
 
   .v5-hero-content {
     width: calc(100% - 36px);
-    min-height: clamp(424px, 114vw, 505px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 22px 0 30px;
-    text-align: center;
+    display: grid;
+    gap: 16px;
+    padding-block: 18px 16px;
   }
 
   .v5-hero h1 {
-    font-size: clamp(30px, 9vw, 45px);
-    line-height: 0.98;
+    font-size: clamp(24px, 7vw, 39px);
+    line-height: 1.08;
+  }
+
+  .v5-hero h1 span:first-child,
+  .v5-hero h1 strong {
+    display: inline;
   }
 
   .v5-hero h1 strong {
-    font-size: 1.46em;
+    font-size: 1.9em;
+    color: var(--v5-dark-orange);
+  }
+
+  .v5-hero-art {
+    display: block;
+    aspect-ratio: 8 / 5;
+    border: 1px solid #dcab75;
+    border-radius: 17px 32px 17px 32px;
+    background: #f6d48d url("../img/landing-v5/hero-saigon-postcard.webp")
+      center / cover no-repeat;
   }
 
   .v5-hero-content > .v5-actions {
     display: flex;
     align-items: stretch;
     flex-direction: column;
-    gap: 5px;
-    width: min(100%, 340px);
+    gap: 2px;
     margin: 0;
   }
 
   .v5-hero .v5-primary {
+    display: grid;
+    grid-template-columns: 22px 1fr 22px;
     min-height: 50px;
+    padding-inline: 18px;
     background: var(--v5-dark-orange);
-    box-shadow: 0 4px 12px #75441938;
+    box-shadow: 0 3px 0 #8e2d09;
   }
 
   .v5-hero .v5-outline {
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-bg: #f6e8cd;
+    --bs-btn-active-bg: #f2dfbc;
+    align-self: center;
     min-height: 44px;
     box-shadow: none;
   }
 
   .v5-hero .v5-wave {
-    height: 21px;
+    height: 13px;
   }
 
   .v5-how-layout {
