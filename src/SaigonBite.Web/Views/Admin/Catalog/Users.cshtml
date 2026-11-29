@@ -1,0 +1,34 @@
+@model IReadOnlyList<User>
+@{
+    ViewData["Title"] = L["Tài khoản", "Users"];
+    ViewData["Subtitle"] = L["Một schema cho mọi tài khoản (BR18). Tài khoản bị tắt, không xoá, vì đơn hàng tham chiếu tới (FR24).", "One schema for every account (BR18). Accounts are deactivated, never deleted, because orders refer to them (FR24)."];
+    var role = Context.Request.Query["role"].ToString();
+}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-sm @(role == "" ? "btn-navy" : "btn-soft")" href="/admin/users">@L["Tất cả", "All"]</a>
+    @foreach (var r in Enum.GetValues<UserRole>())
+    {
+        <a class="btn btn-sm @(role == r.ToString() ? "btn-navy" : "btn-soft")" href="/admin/users?role=@r">@L.Role(r)</a>
+    }
+</div>
+<div class="cardx overflow-auto">
+    <table class="sb">
+        <thead><tr><th>@L["Họ tên", "Name"]</th><th>@L["Vai trò", "Role"]</th><th>@L["Định danh", "Identifier"]</th><th>@L["Hồ sơ", "Profile"]</th><th>@L["Trạng thái", "Status"]</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td><b>@u.FullName</b></td>
+                <td>@L.Role(u.Role)@(u.Hub is null ? "" : $" · {u.Hub.Code}")</td>
+                <td class="mono small">@(u is LocalCustomer lc ? lc.PhoneNumber : u.Email)</td>
+                <td class="small">@(u switch { LocalCustomer => L["Khách nội địa", "Local customer"], ForeignTourist ft => $"{L["Khách du lịch", "Tourist"]} · {ft.Nationality} · {ft.PassportNumber}", _ => "–" })</td>
+                <td><span class="pill @(u.IsActive ? "pill-green" : "pill-gray")">@(u.IsActive ? L["Hoạt động", "Active"] : L["Đã khoá", "Inactive"])</span></td>
+                <td class="text-end">
+                    <form method="post" action="/admin/users/@u.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!u.IsActive).ToString().ToLowerInvariant())">
+                        <button class="btn btn-ghost btn-sm">@(u.IsActive ? L["Khoá", "Deactivate"] : L["Mở khoá", "Activate"])</button></form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,52 @@
+@model IReadOnlyList<Voucher>
+@{
+    ViewData["Title"] = L["Mã giảm giá", "Vouchers"];
+    ViewData["Subtitle"] = L["Tối đa 1 mã mỗi đơn. % tính trên (S − Q) có mức trần; số tiền cố định không vượt (S − Q) (BR9).", "One voucher per order. Percent applies to (S − Q) with a cap; a fixed amount never exceeds (S − Q) (BR9)."];
+    var e = (VoucherInput)ViewBag.Edit;
+}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="cardx overflow-auto">
+            <table class="sb">
+                <thead><tr><th>@L["Mã", "Code"]</th><th>@L["Loại", "Type"]</th><th>@L["Giá trị", "Value"]</th><th>@L["Đơn tối thiểu", "Min. subtotal"]</th><th>@L["Hiệu lực", "Valid"]</th><th>@L["Trạng thái", "Status"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td><b class="mono">@v.Code</b></td>
+                        <td>@(v.Type == VoucherType.Percent ? "PERCENT" : "FIXED")</td>
+                        <td>@(v.Type == VoucherType.Percent ? $"{v.Value:0.##}%" + (v.MaxDiscount is null ? "" : $" · max {L.Money(v.MaxDiscount.Value)}") : L.Money(v.Value))</td>
+                        <td>@L.Money(v.MinSubtotal)</td>
+                        <td class="small">@L.Date(v.ValidFrom) → @L.Date(v.ValidTo)</td>
+                        <td><span class="pill @(v.IsActive ? "pill-green" : "pill-gray")">@(v.IsActive ? L["Đang chạy", "Active"] : L["Đã tắt", "Inactive"])</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-soft btn-sm" href="/admin/vouchers?edit=@v.Id">@L["Sửa", "Edit"]</a>
+                            <form class="d-inline" method="post" action="/admin/vouchers/@v.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!v.IsActive).ToString().ToLowerInvariant())">
+                                <button class="btn btn-ghost btn-sm">@(v.IsActive ? L["Tắt", "Deactivate"] : L["Bật", "Activate"])</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <form class="cardx p-4" method="post" action="/admin/vouchers">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@e.Id">
+            <div class="eyebrow mb-3">@(e.Id is null ? L["Tạo mã mới", "New voucher"] : L["Sửa mã", "Edit voucher"])</div>
+            <div class="mb-2"><label class="form-label">@L["Mã", "Code"]</label><input class="form-control" name="Code" value="@e.Code" required></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label">@L["Loại", "Type"]</label><select class="form-select" name="Type"><option value="Percent" selected="@(e.Type == VoucherType.Percent)">PERCENT</option><option value="Fixed" selected="@(e.Type == VoucherType.Fixed)">FIXED</option></select></div>
+                <div class="col-6"><label class="form-label">@L["Giá trị", "Value"]</label><input class="form-control" type="number" step="0.01" name="Value" value="@e.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
+                <div class="col-6"><label class="form-label">@L["Trần (đ)", "Cap (₫)"]</label><input class="form-control" type="number" step="1000" name="MaxDiscount" value="@e.MaxDiscount?.ToString("0")"></div>
+                <div class="col-6"><label class="form-label">@L["Đơn tối thiểu", "Min. subtotal"]</label><input class="form-control" type="number" step="1000" name="MinSubtotal" value="@e.MinSubtotal.ToString("0")"></div>
+                <div class="col-6"><label class="form-label">@L["Từ ngày", "From"]</label><input class="form-control" type="date" name="ValidFrom" value="@e.ValidFrom.ToString("yyyy-MM-dd")"></div>
+                <div class="col-6"><label class="form-label">@L["Đến ngày", "To"]</label><input class="form-control" type="date" name="ValidTo" value="@e.ValidTo.ToString("yyyy-MM-dd")"></div>
+            </div>
+            <label class="form-check-label d-flex align-items-center gap-2 mb-3"><input class="form-check-input mt-0" type="checkbox" name="IsActive" value="true" checked="@e.IsActive">@L["Đang chạy", "Active"]</label>
+            <input type="hidden" name="IsActive" value="false">
+            <button class="btn btn-primary w-100">@L["Lưu", "Save"]</button>
+        </form>
+    </div>
+</div>

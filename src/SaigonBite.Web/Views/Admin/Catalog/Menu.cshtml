@@ -1,0 +1,35 @@
+@model IReadOnlyList<Brand>
+@{
+    ViewData["Title"] = L["Thương hiệu & món", "Brands & menu"];
+    ViewData["Subtitle"] = L["Món và thương hiệu đã có trong đơn chỉ được tắt, không xoá (FR24).", "Items and brands used by orders are deactivated, never deleted (FR24)."];
+}
+@foreach (var b in Model)
+{
+    <div class="cardx mb-4 overflow-auto">
+        <div class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
+            <div class="flex-grow-1"><b class="fs-6">@b.Name</b> <span class="pill pill-gray ms-1">@b.Code</span> <span class="small text-slate ms-2">@b.Category · @string.Join(", ", b.HubBrands.Select(h => h.Hub.Code))</span></div>
+            <form method="post" action="/admin/menu/brands/@b.Id">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!b.IsActive).ToString().ToLowerInvariant())">
+                <button class="btn btn-sm @(b.IsActive ? "btn-ghost" : "btn-primary")">@(b.IsActive ? L["Tắt thương hiệu", "Deactivate brand"] : L["Bật thương hiệu", "Activate brand"])</button></form>
+        </div>
+        <table class="sb">
+            <thead><tr><th>@L["Món", "Item"]</th><th style="width:170px">@L["Giá (đ)", "Price (₫)"]</th><th style="width:150px">@L["Còn món", "Available"]</th><th style="width:100px"></th></tr></thead>
+            <tbody>
+            @foreach (var i in b.Items)
+            {
+                <tr id="item-@i.Id">
+                    <td><div class="d-flex align-items-center gap-3"><img src="~/img/food/@i.ImageFile" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><div><b>@i.Name</b><div class="small text-slate">@i.NameEn</div></div></div></td>
+                    <td colspan="3">
+                        <form method="post" action="/admin/menu/items/@i.Id" class="d-flex align-items-center gap-3">
+                            @Html.AntiForgeryToken()
+                            <input class="form-control form-control-sm" style="width:140px" type="number" step="1000" name="price" value="@i.Price.ToString("0")">
+                            <label class="form-check-label d-flex align-items-center gap-2" style="width:130px"><input class="form-check-input mt-0" type="checkbox" name="available" value="true" checked="@i.IsAvailable">@L["Đang bán", "On sale"]</label>
+                            <input type="hidden" name="available" value="false">
+                            <button class="btn btn-soft btn-sm">@L["Lưu", "Save"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
