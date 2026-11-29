@@ -16,5 +16,6 @@ public static class DatabaseSetup
         await db.Database.MigrateAsync();
         if (!config.GetValue("Seed:DemoData", true)) return;
         await CatalogSeeder.SeedAsync(db, clock);
+        await OrderHistorySeeder.SeedAsync(db, clock, config.GetValue("Seed:HistoryDays", 30));
     }
 }
