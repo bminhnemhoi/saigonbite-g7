@@ -24,6 +24,7 @@ public sealed class Lang
     public CultureInfo Culture => IsVi ? Vi : En;
 
     public string this[string vi, string en] => IsVi ? vi : en;
+    public string DisplayName(string value) => value.Replace(" · ", ", ").Replace("·", " ");
 
     public string Money(decimal vnd) =>
         IsVi ? vnd.ToString("#,0", Vi) + "đ" : vnd.ToString("#,0", En) + " ₫";

@@ -1,8 +1,8 @@
 @model IReadOnlyList<Order>
 @{
     ViewData["Title"] = L["Đơn được giao", "My deliveries"];
-    ViewData["Subtitle"] = L["Chỉ shipper được Admin phân công mới thao tác được đơn (A-01). Đơn COD phải xác nhận đã thu tiền trước khi báo giao xong (BR14).",
-                             "Only the rider the admin assigned can move an order (A-01). Confirm the cash before marking a COD order delivered (BR14)."];
+    ViewData["Subtitle"] = L["Chỉ shipper được Admin phân công mới thao tác được đơn. Đơn COD phải xác nhận đã thu tiền trước khi báo giao xong.",
+                             "Only the rider the admin assigned can move an order. Confirm the cash before marking a COD order delivered."];
 }
 @if (Model.Count == 0)
 {
@@ -15,10 +15,10 @@
     <div class="col-12 col-lg-6">
         <div class="cardx p-4 h-100" data-order="@o.Code">
             <div class="d-flex justify-content-between align-items-start mb-2">
-                <div><div class="fw-bold mono">@o.Code</div><div class="small text-slate">@o.Hub.Name → @o.DeliveryAddress</div></div>
+                <div><div class="fw-bold mono">@o.Code</div><div class="small text-slate">@L.DisplayName(o.Hub.Name) → @o.DeliveryAddress</div></div>
                 <span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span>
             </div>
-            <div class="small mb-2">@o.Customer.FullName · @L.Km(o.DistanceKm)</div>
+            <div class="small mb-2">@o.Customer.FullName – @L.Km(o.DistanceKm)</div>
             <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3" style="background:@(cod ? "var(--sb-amber-50)" : "var(--sb-green-50)")">
                 <span class="fw-semibold">@(cod ? L["Thu tiền mặt", "Collect cash"] : L["Đã thanh toán online", "Paid online"])</span>
                 <span class="fs-5 fw-800">@L.Money(o.Price.Total)</span>

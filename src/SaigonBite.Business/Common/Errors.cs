@@ -1,7 +1,7 @@
 namespace SaigonBite.Business.Common;
 
 // Raised when a business rule rejects a request. RuleId is the rule from the specification (BR1, A-07 ...),
-// so the message on screen always names the rule that failed. Messages exist in English and Vietnamese (NFR3).
+// for callers and tests to distinguish failures. Messages exist in English and Vietnamese (NFR3).
 public class BusinessRuleException : Exception
 {
     public BusinessRuleException(string ruleId, string message, string? messageVi = null) : base(message)

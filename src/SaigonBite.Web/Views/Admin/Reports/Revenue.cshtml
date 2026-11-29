@@ -1,7 +1,7 @@
 @model RevenueReport
 @{
-    ViewData["Title"] = L["Báo cáo doanh thu (R1)", "Revenue report (R1)"];
-    ViewData["Subtitle"] = L["Doanh thu theo danh mục thương hiệu và theo phương thức thanh toán · không tính đơn Cancelled và Failed.", "Revenue by brand category and by payment method · Cancelled and Failed orders excluded."];
+    ViewData["Title"] = L["Báo cáo doanh thu", "Revenue report"];
+    ViewData["Subtitle"] = L["Doanh thu theo danh mục thương hiệu và theo phương thức thanh toán – không tính đơn Cancelled và Failed.", "Revenue by brand category and by payment method – Cancelled and Failed orders excluded."];
     ViewData["Action"] = "/admin/reports/revenue";
 }
 <partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
@@ -9,7 +9,7 @@
     <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Doanh thu", "Revenue"]</div><div class="val" data-testid="r1-revenue">@L.Money(Model.Revenue)</div><div class="dl text-slate">@L.Date(Model.Filter.From) – @L.Date(Model.Filter.To) (UTC+7)</div></div></div>
     <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Đơn được tính", "Orders counted"]</div><div class="val" data-testid="r1-orders">@Model.OrdersCounted.ToString("N0", L.Culture)</div></div></div>
     <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Giá trị TB", "Average order"]</div><div class="val">@L.Money(Math.Round(Model.AverageOrder))</div><div class="dl text-slate">@L["sau giảm giá và phí", "after discounts and fees"]</div></div></div>
-    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Không tính", "Excluded"]</div><div class="val">@(Model.CancelledExcluded + Model.FailedExcluded)</div><div class="dl text-slate">@L[$"{Model.CancelledExcluded} hủy · {Model.FailedExcluded} thất bại", $"{Model.CancelledExcluded} cancelled · {Model.FailedExcluded} failed"]</div></div></div>
+    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Không tính", "Excluded"]</div><div class="val">@(Model.CancelledExcluded + Model.FailedExcluded)</div><div class="dl text-slate">@L[$"{Model.CancelledExcluded} hủy – {Model.FailedExcluded} thất bại", $"{Model.CancelledExcluded} cancelled – {Model.FailedExcluded} failed"]</div></div></div>
 </div>
 <div class="row g-4">
     <div class="col-xl-7">

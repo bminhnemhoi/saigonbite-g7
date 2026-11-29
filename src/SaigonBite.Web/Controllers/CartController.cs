@@ -20,8 +20,8 @@ public class CartController : AppController
         var cart = _cart.Get();
         if (cart.HubId is not null && cart.HubId != hubId && cart.Items.Count > 0)
         {
-            TempData["err"] = L["BR12 · Giỏ hàng chỉ chứa món của một bếp. Hãy thanh toán hoặc xoá giỏ trước khi đổi bếp.",
-                                 "BR12 · A cart holds items of one hub. Check out or empty the cart before changing hub."];
+            TempData["err"] = L["Giỏ hàng chỉ chứa món của một bếp. Hãy thanh toán hoặc xoá giỏ trước khi đổi bếp.",
+                                 "A cart holds items of one hub. Check out or empty the cart before changing hub."];
             return Redirect($"/hubs/{hubId}/menu");
         }
         cart.HubId = hubId;
@@ -30,7 +30,7 @@ public class CartController : AppController
         {
             if (cart.Items.Count >= PricingService.MaxLines)
             {
-                TempData["err"] = L["BR12 · Một đơn có tối đa 30 dòng món.", "BR12 · An order can have at most 30 lines."];
+                TempData["err"] = L["Một đơn có tối đa 30 dòng món.", "An order can have at most 30 lines."];
                 return Redirect($"/hubs/{hubId}/menu");
             }
             cart.Items.Add(new CartItem { MenuItemId = menuItemId, Quantity = Math.Clamp(quantity, 1, PricingService.MaxQuantityPerLine) });

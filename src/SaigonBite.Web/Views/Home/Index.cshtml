@@ -103,7 +103,7 @@
                 <article class="v5-hub @tone" data-hub="@h.Hub.Code">
                     <div class="v5-hub-head">
                         <svg class="v5-icon" aria-hidden="true"><use href="@(icons)#sb-pin"/></svg>
-                        <div><h3>@h.Hub.Name</h3><p>@L.Km(h.DistanceKm)</p></div>
+                        <div><h3>@L.DisplayName(h.Hub.Name)</h3><p>@L.Km(h.DistanceKm)</p></div>
                     </div>
                     <span class="v5-status">@status</span>
                     @if (h.InRange)
@@ -128,7 +128,7 @@
                     @if (h.CanOrder)
                     {
                         <a class="btn v5-hub-menu" href="@OrderUrl($"/hubs/{h.Hub.Id}/menu")"
-                           aria-label="@L[$"Xem món tại {h.Hub.Name}", $"View menu at {h.Hub.Name}"]">
+                           aria-label="@L[$"Xem món tại {L.DisplayName(h.Hub.Name)}", $"View menu at {L.DisplayName(h.Hub.Name)}"]">
                             @L["Xem món", "View menu"] <i class="bi bi-arrow-right" aria-hidden="true"></i>
                         </a>
                     }

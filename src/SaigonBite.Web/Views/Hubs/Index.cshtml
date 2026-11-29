@@ -7,8 +7,8 @@
 }
 <div class="hero brand-hub-hero mb-4">
     <div>
-        <span class="pill pill-chili" style="background:#fff">@L["Bước 1 · Chọn bếp", "Step 1 · Choose a hub"]</span>
-        <h1 class="mt-2 mb-2">@L["Bếp gần", "Hubs near"] @area.Name</h1>
+        <span class="pill pill-chili" style="background:#fff">@L["Bước 1 – Chọn bếp", "Step 1 – Choose a hub"]</span>
+        <h1 class="mt-2 mb-2">@L["Bếp gần", "Hubs near"] @L.DisplayName(area.Name)</h1>
         <p class="mb-0">@L["Tải bếp = đơn đã xác nhận + đang nấu ÷ sức chứa. Dưới 30% giảm 10% tiền món; từ 90% bếp tạm ngưng nhận đơn.",
                                                 "Load = confirmed + preparing orders ÷ capacity. Below 30% you get 10% off the food; from 90% the hub pauses new orders."]</p>
     </div>
@@ -25,17 +25,17 @@
         <img src="~/img/scene/@Img(o.Hub)" alt="">
         <div class="flex-grow-1 min-w-0">
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <h3 class="fs-5 fw-bold mb-0">@o.Hub.Name</h3>
+                <h3 class="fs-5 fw-bold mb-0">@L.DisplayName(o.Hub.Name)</h3>
                 @if (!o.InRange) { <span class="pill pill-gray"><i class="bi bi-slash-circle"></i>@L["Ngoài vùng giao 8 km", "Beyond the 8 km delivery area"]</span> }
-                else if (band == LoadBand.Full) { <span class="pill pill-red"><i class="bi bi-pause-circle"></i>@L["Đầy · tạm ngưng nhận đơn", "Full · not taking orders"]</span> }
-                else if (band == LoadBand.Quiet) { <span class="pill pill-green"><i class="bi bi-tag"></i>@L["Bếp vắng · giảm 10%", "Quiet · 10% off"]</span> }
+                else if (band == LoadBand.Full) { <span class="pill pill-red"><i class="bi bi-pause-circle"></i>@L["Đầy – tạm ngưng nhận đơn", "Full – not taking orders"]</span> }
+                else if (band == LoadBand.Quiet) { <span class="pill pill-green"><i class="bi bi-tag"></i>@L["Bếp vắng – giảm 10%", "Quiet – 10% off"]</span> }
                 else { <span class="pill pill-amber">@L["Bình thường", "Normal"]</span> }
             </div>
-            <div class="small text-slate mt-1">@o.Hub.Address · @string.Join(", ", o.Hub.HubBrands.Select(b => b.Brand.Name))</div>
+            <div class="small text-slate mt-1">@o.Hub.Address – @string.Join(", ", o.Hub.HubBrands.Select(b => b.Brand.Name))</div>
             <div class="d-flex flex-wrap align-items-center gap-3 mt-2 small">
                 <div class="hub-load d-flex align-items-center gap-2">
                     <div class="loadbar flex-grow-1"><i class="@(band == LoadBand.Full ? "lb-red" : band == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(o.Load.Load * 100)))%"></i></div>
-                    <b data-testid="load">@L.Percent(o.Load.Load)</b><span class="text-mute">· @o.Load.ActiveOrders/@o.Load.Capacity @L["đơn", "orders"]</span>
+                    <b data-testid="load">@L.Percent(o.Load.Load)</b><span class="text-mute">@o.Load.ActiveOrders/@o.Load.Capacity @L["đơn", "orders"]</span>
                 </div>
                 <span><i class="bi bi-signpost-2 me-1 text-chili"></i>@L.Km(o.DistanceKm)</span>
             </div>

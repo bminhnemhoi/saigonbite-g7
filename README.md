@@ -75,6 +75,8 @@ and set `ConnectionStrings__SaigonBite` to its connection string in the hosting 
 The first startup applies the EF Core migrations and seeds the demo data.
 Set `Seed__AdminPassword`, `Seed__StaffPassword`, and `Seed__CustomerPassword` in the host configuration before the first startup
 to give the seeded demo accounts private credentials. Keep the configured `web.config` outside Git.
+To show the demo button on the hosted sign-in page, configure `Demo__PublicCustomerPassword` separately.
+This password is displayed publicly and applies only to the two shared customer demo accounts.
 
 ## Repository layout
 

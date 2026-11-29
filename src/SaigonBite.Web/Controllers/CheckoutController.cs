@@ -111,8 +111,8 @@ public class CheckoutController : AppController
     public async Task<IActionResult> PayPalCancel(int orderId)
     {
         await _orders.AbandonApprovalAsync(orderId, Me, "Buyer cancelled on PayPal");
-        TempData["err"] = L["FR36 · Bạn đã hủy thanh toán PayPal. Đơn đã được hủy và bạn không bị trừ tiền.",
-                             "FR36 · You cancelled the PayPal payment. The order was cancelled and nothing was charged."];
+        TempData["err"] = L["Bạn đã hủy thanh toán PayPal. Đơn đã được hủy và bạn không bị trừ tiền.",
+                             "You cancelled the PayPal payment. The order was cancelled and nothing was charged."];
         return Redirect($"/orders/{orderId}");
     }
 

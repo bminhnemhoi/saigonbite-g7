@@ -1,7 +1,7 @@
 @model IReadOnlyList<Voucher>
 @{
     ViewData["Title"] = L["Mã giảm giá", "Vouchers"];
-    ViewData["Subtitle"] = L["Tối đa 1 mã mỗi đơn. % tính trên (S − Q) có mức trần; số tiền cố định không vượt (S − Q) (BR9).", "One voucher per order. Percent applies to (S − Q) with a cap; a fixed amount never exceeds (S − Q) (BR9)."];
+    ViewData["Subtitle"] = L["Tối đa 1 mã mỗi đơn. Phần trăm tính trên tiền món sau giảm bếp vắng có mức trần; số tiền cố định không vượt số tiền đó.", "One voucher per order. Percent applies to the item subtotal after any quiet-kitchen discount with a cap; a fixed amount never exceeds that subtotal."];
     var e = (VoucherInput)ViewBag.Edit;
 }
 <div class="row g-4">
@@ -15,7 +15,7 @@
                     <tr>
                         <td><b class="mono">@v.Code</b></td>
                         <td>@(v.Type == VoucherType.Percent ? "PERCENT" : "FIXED")</td>
-                        <td>@(v.Type == VoucherType.Percent ? $"{v.Value:0.##}%" + (v.MaxDiscount is null ? "" : $" · max {L.Money(v.MaxDiscount.Value)}") : L.Money(v.Value))</td>
+                        <td>@(v.Type == VoucherType.Percent ? $"{v.Value:0.##}%" + (v.MaxDiscount is null ? "" : $" – max {L.Money(v.MaxDiscount.Value)}") : L.Money(v.Value))</td>
                         <td>@L.Money(v.MinSubtotal)</td>
                         <td class="small">@L.Date(v.ValidFrom) → @L.Date(v.ValidTo)</td>
                         <td><span class="pill @(v.IsActive ? "pill-green" : "pill-gray")">@(v.IsActive ? L["Đang chạy", "Active"] : L["Đã tắt", "Inactive"])</span></td>

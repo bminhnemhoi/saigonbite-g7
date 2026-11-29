@@ -1,6 +1,6 @@
 @model HubMenu
 @{
-    ViewData["Title"] = Model.Hub.Name;
+    ViewData["Title"] = L.DisplayName(Model.Hub.Name);
     var option = (HubOption)ViewBag.Option;
     var cart = (Cart)ViewBag.Cart;
     var items = Model.Brands.SelectMany(b => b.Items).ToDictionary(i => i.Id);
@@ -11,8 +11,8 @@
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <a class="btn btn-soft btn-sm" href="/hubs"><i class="bi bi-arrow-left"></i></a>
     <div>
-        <h1 class="section-title mb-0" style="font-size:24px">@Model.Hub.Name</h1>
-        <div class="small text-slate">@Model.Hub.Address · @L.Km(option.DistanceKm) · @L["tải", "load"] @L.Percent(option.Load.Load)
+        <h1 class="section-title mb-0" style="font-size:24px">@L.DisplayName(Model.Hub.Name)</h1>
+        <div class="small text-slate">@Model.Hub.Address – @L.Km(option.DistanceKm) – @L["tải", "load"] @L.Percent(option.Load.Load)
             @if (option.Load.Band == LoadBand.Quiet) { <span class="pill pill-green ms-1">@L["Bếp vắng −10%", "Quiet −10%"]</span> }
         </div>
     </div>
@@ -45,7 +45,7 @@
                                     }
                                     else
                                     {
-                                        <span class="pill pill-gray">@L["Hết món", "Sold out"] · BR12</span>
+                                        <span class="pill pill-gray">@L["Hết món", "Sold out"]</span>
                                     }
                                 </div>
                             </div>
@@ -60,7 +60,7 @@
             <h2 class="section-title mb-3" style="font-size:18px"><i class="bi bi-bag me-2"></i>@L["Giỏ hàng", "Your cart"]</h2>
             @if (inCart.Count == 0)
             {
-                <div class="text-slate small">@L["Chưa có món. Đơn tối thiểu 50.000đ tiền món (BR1).", "Nothing yet. The minimum order is 50,000 ₫ of items (BR1)."]</div>
+                <div class="text-slate small">@L["Chưa có món. Đơn tối thiểu 50.000đ tiền món.", "Nothing yet. The minimum order is 50,000 ₫ of items."]</div>
             }
             else
             {
@@ -77,7 +77,7 @@
                 <div class="sum-row mt-2"><span class="k">@L["Tạm tính", "Subtotal"]</span><span class="fw-bold">@L.Money(subtotal)</span></div>
                 @if (subtotal < 50000)
                 {
-                    <div class="small text-danger mb-2">@L["Thêm món để đạt tối thiểu 50.000đ (BR1).", "Add items to reach the 50,000 ₫ minimum (BR1)."]</div>
+                    <div class="small text-danger mb-2">@L["Thêm món để đạt tối thiểu 50.000đ.", "Add items to reach the 50,000 ₫ minimum."]</div>
                 }
                 <a class="btn btn-primary w-100 mt-2" href="/checkout" data-testid="go-checkout">@L["Thanh toán", "Checkout"]</a>
                 <form method="post" action="/cart/clear" class="mt-2">@Html.AntiForgeryToken()<button class="btn btn-link btn-sm text-slate p-0">@L["Xoá giỏ", "Empty the cart"]</button></form>

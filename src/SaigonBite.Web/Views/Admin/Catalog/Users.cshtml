@@ -1,7 +1,7 @@
 @model IReadOnlyList<User>
 @{
     ViewData["Title"] = L["Tài khoản", "Users"];
-    ViewData["Subtitle"] = L["Một schema cho mọi tài khoản (BR18). Tài khoản bị tắt, không xoá, vì đơn hàng tham chiếu tới (FR24).", "One schema for every account (BR18). Accounts are deactivated, never deleted, because orders refer to them (FR24)."];
+    ViewData["Subtitle"] = L["Tài khoản đã tắt vẫn được giữ trong lịch sử đơn hàng.", "Deactivated accounts remain in order history."];
     var role = Context.Request.Query["role"].ToString();
 }
 <div class="d-flex flex-wrap gap-2 mb-3">
@@ -19,9 +19,9 @@
         {
             <tr>
                 <td><b>@u.FullName</b></td>
-                <td>@L.Role(u.Role)@(u.Hub is null ? "" : $" · {u.Hub.Code}")</td>
+                <td>@L.Role(u.Role)@(u.Hub is null ? "" : $" – {u.Hub.Code}")</td>
                 <td class="mono small">@(u is LocalCustomer lc ? lc.PhoneNumber : u.Email)</td>
-                <td class="small">@(u switch { LocalCustomer => L["Khách nội địa", "Local customer"], ForeignTourist ft => $"{L["Khách du lịch", "Tourist"]} · {ft.Nationality} · {ft.PassportNumber}", _ => "–" })</td>
+                <td class="small">@(u switch { LocalCustomer => L["Khách nội địa", "Local customer"], ForeignTourist ft => $"{L["Khách du lịch", "Tourist"]} – {ft.Nationality} – {ft.PassportNumber}", _ => "–" })</td>
                 <td><span class="pill @(u.IsActive ? "pill-green" : "pill-gray")">@(u.IsActive ? L["Hoạt động", "Active"] : L["Đã khoá", "Inactive"])</span></td>
                 <td class="text-end">
                     <form method="post" action="/admin/users/@u.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!u.IsActive).ToString().ToLowerInvariant())">

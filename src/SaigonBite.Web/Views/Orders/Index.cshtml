@@ -19,8 +19,8 @@ else
             @foreach (var o in Model)
             {
                 <tr>
-                    <td><b class="mono">@o.Code</b><div class="small text-slate d-md-none">@o.Hub.Name</div></td>
-                    <td class="d-none d-md-table-cell">@o.Hub.Name</td>
+                    <td><b class="mono">@o.Code</b><div class="small text-slate d-md-none">@L.DisplayName(o.Hub.Name)</div></td>
+                    <td class="d-none d-md-table-cell">@L.DisplayName(o.Hub.Name)</td>
                     <td>@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
                     <td>@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
                     <td><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>

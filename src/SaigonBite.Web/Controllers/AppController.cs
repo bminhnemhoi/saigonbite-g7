@@ -12,8 +12,8 @@ public abstract class AppController : Controller
 
     protected void Ok(string vi, string en) => TempData["ok"] = L[vi, en];
 
-    // Shows the rule that rejected the request, e.g. "BR8 · This kitchen is full right now."
-    protected void Fail(BusinessRuleException ex) => TempData["err"] = $"{ex.RuleId} · {ex.For(L.Code)}";
+    // Shows the localized explanation for a rule that rejected the request.
+    protected void Fail(BusinessRuleException ex) => TempData["err"] = L.DisplayName(ex.For(L.Code));
 
     protected IActionResult BackOr(string fallback)
     {

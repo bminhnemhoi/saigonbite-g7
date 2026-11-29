@@ -11,8 +11,8 @@
     <a class="btn btn-soft btn-sm" href="/orders/@order.Id"><i class="bi bi-arrow-left"></i></a>
     <div>
         <h1 class="section-title mb-0" style="font-size:24px">@ViewData["Title"]</h1>
-        <div class="small text-slate">@L["Chỉ sửa được khi đơn còn Đã đặt. Giá tính lại theo snapshot lúc đặt, không theo tải bếp hay thời tiết hiện tại (BR17).",
-                                         "Items can change only while the order is Placed. The price is recomputed with the placement snapshot, not today's load or weather (BR17)."]</div>
+        <div class="small text-slate">@L["Chỉ sửa được khi đơn còn Đã đặt. Giá tính lại theo snapshot lúc đặt, không theo tải bếp hay thời tiết hiện tại.",
+                                         "Items can change only while the order is Placed. The price is recomputed with the placement snapshot, not today's load or weather."]</div>
     </div>
 </div>
 <form method="post" action="/orders/@order.Id/edit">
@@ -29,10 +29,10 @@
                     <input class="form-control qty-input" type="number" name="quantity" min="0" max="20" value="@l.Quantity" aria-label="Quantity" data-testid="qty-@l.Item.Id">
                 </div>
             }
-            <div class="small text-slate mt-2">@L["Đặt số lượng 0 để bỏ món. Mỗi dòng 1–20 phần (BR12).", "Set 0 to remove an item. Each line holds 1–20 portions (BR12)."]</div>
+            <div class="small text-slate mt-2">@L["Đặt số lượng 0 để bỏ món. Mỗi dòng 1–20 phần.", "Set 0 to remove an item. Each line holds 1–20 portions."]</div>
             @if (codNeedsChange)
             {
-                <div class="flash flash-err mt-3 mb-2"><i class="bi bi-cash-coin"></i><span>@L["Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt (BR14, A-08). Hãy chọn phương thức khác:", "The new total is above 1,000,000 ₫, so cash is no longer possible (BR14, A-08). Choose another method:"]</span></div>
+                <div class="flash flash-err mt-3 mb-2"><i class="bi bi-cash-coin"></i><span>@L["Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt. Hãy chọn phương thức khác:", "The new total is above 1,000,000 ₫, so cash is no longer possible. Choose another method:"]</span></div>
                 <select class="form-select" name="newMethod">
                     @foreach (var m in Model.Methods.Where(m => m.Method is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal)))
                     {

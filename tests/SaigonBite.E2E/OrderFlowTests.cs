@@ -120,7 +120,8 @@ public class OrderFlowTests
         c.Page.Dialog += async (_, d) => await d.AcceptAsync();
         await c.Page.ClickAsync("[data-testid=cancel-order]");   // stale button: the order is Preparing now
         await c.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await Expect(c.Page.Locator("[data-testid=error]")).ToContainTextAsync("BR15");
+        await Expect(c.Page.Locator("[data-testid=error]")).ToContainTextAsync("Không được chuyển đơn từ");
+        await Expect(c.Page.Locator("[data-testid=error]")).Not.ToContainTextAsync("BR15");
         await Expect(c.Page.Locator("[data-testid=status]")).ToHaveTextAsync("Đang nấu");
         await c.ShotAsync("rejected");
     }

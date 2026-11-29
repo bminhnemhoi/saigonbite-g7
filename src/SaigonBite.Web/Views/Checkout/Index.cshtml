@@ -7,7 +7,7 @@
     var cart = (Cart)ViewBag.Cart;
     var b = Model.Quote.Breakdown;
     var local = Model.CustomerType == CustomerType.Local;
-    // The customer's own methods first (COD first for locals), then the other group's methods shown locked (BR13).
+    // The customer's own methods first (COD first for locals), then the other group's methods shown locked.
     var allMethods = Model.AllMethods.Select(s => s.Method)
         .OrderBy(m => Model.Methods.Any(s => s.Method == m) ? 0 : 1)
         .ThenBy(m => local && m == PaymentMethod.CashOnDelivery ? 0 : 1).ToList();
@@ -30,9 +30,9 @@
     <div class="col-12 col-lg-7 d-flex flex-column gap-4">
         <div class="cardx p-4">
             <div class="eyebrow mb-1">@L["Giao đến", "Deliver to"]</div>
-            <div class="fw-bold fs-6">@Model.Area.Name</div>
+            <div class="fw-bold fs-6">@L.DisplayName(Model.Area.Name)</div>
             <div class="small text-slate">@Model.Area.Address</div>
-            <div class="small text-slate mt-1">@L["Từ", "From"] @Model.Hub.Name · <b class="text-navy" data-testid="distance">@L.Km(Model.DistanceKm)</b> @L["(trong vùng giao 8 km)", "(within the 8 km area)"]</div>
+            <div class="small text-slate mt-1">@L["Từ", "From"] @L.DisplayName(Model.Hub.Name) – <b class="text-navy" data-testid="distance">@L.Km(Model.DistanceKm)</b> @L["(trong vùng giao 8 km)", "(within the 8 km area)"]</div>
             <input class="form-control mt-3" name="addressNote" value="@cart.AddressNote" maxlength="120"
                    placeholder="@(local ? "Số nhà, tầng, ghi chú cho shipper" : "Hotel name and room number, notes for the rider")">
         </div>
@@ -76,19 +76,18 @@
                         }
                         <div class="flex-grow-1">
                             <div class="nm">@L.Method(m)
-                                @if (m == PaymentMethod.PayPal && ok) { <span class="pill @(paypalLive ? "pill-green" : "pill-amber") ms-1">@(paypalLive ? "Live sandbox · Tier 4" : L["Sandbox chưa cấu hình – mô phỏng", "Sandbox not configured – simulated"])</span> }
+                                @if (m == PaymentMethod.PayPal && ok) { <span class="pill @(paypalLive ? "pill-green" : "pill-amber") ms-1">@(paypalLive ? L["Thử nghiệm PayPal", "PayPal Sandbox"] : L["Sandbox chưa cấu hình – mô phỏng", "Sandbox not configured – simulated"])</span> }
                             </div>
                             <div class="ds">
                                 @if (!ok) { @(Model.AllMethods.First(s => s.Method == m).Group == CustomerType.Tourist ? L["Dành cho khách du lịch", "Foreign tourists only"] : L["Dành cho khách nội địa", "Local customers only"]) }
-                                else if (codBlocked) { @L["Chỉ cho đơn đến 1.000.000đ (BR14)", "Orders up to 1,000,000 ₫ only (BR14)"] }
-                                else if (m == PaymentMethod.CashOnDelivery) { @L["Trả shipper khi nhận hàng · đơn đến 1.000.000đ", "Pay the rider in VND · orders up to 1,000,000 ₫"] }
+                                else if (codBlocked) { @L["Chỉ cho đơn đến 1.000.000đ", "Orders up to 1,000,000 ₫ only"] }
+                                else if (m == PaymentMethod.CashOnDelivery) { @L["Trả shipper khi nhận hàng – đơn đến 1.000.000đ", "Pay the rider in VND – orders up to 1,000,000 ₫"] }
                                 else if (m == PaymentMethod.PayPal) { @L["Duyệt trên PayPal rồi quay lại SaigonBite", "Approve on PayPal and come back here"] }
                                 else if (m == PaymentMethod.ApplePay) { @L["Face ID hoặc Touch ID (mô phỏng)", "Face ID or Touch ID (simulated)"] }
                                 else { @L["Thanh toán ngay (mô phỏng)", "Pay now (simulated)"] }
                             </div>
                         </div>
-                        @if (!ok) { <div class="lock"><i class="bi bi-lock"></i>BR13</div> }
-                        else if (codBlocked) { <div class="lock"><i class="bi bi-lock"></i>BR14</div> }
+                        @if (!ok || codBlocked) { <div class="lock" aria-hidden="true"><i class="bi bi-lock"></i></div> }
                     </label>
                 </div>
             }
@@ -98,15 +97,15 @@
 
     <div class="col-12 col-lg-5">
         <div class="cardx p-4">
-            <h2 class="section-title mb-2" style="font-size:18px">@L["Đơn của bạn", "Your order"] · @Model.Hub.Name</h2>
+            <h2 class="section-title mb-2" style="font-size:18px">@L["Đơn của bạn", "Your order"] – @L.DisplayName(Model.Hub.Name)</h2>
             @foreach (var line in Model.Lines)
             {
                 <div class="d-flex justify-content-between small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
             }
             <hr>
             <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason is null ? null : L[Model.Quote.VoucherRejectedReasonVi!, Model.Quote.VoucherRejectedReason])" />
-            <button class="btn btn-primary w-100 mt-3 py-3 fs-6" type="submit" data-testid="place-order">@L["Đặt đơn", "Place order"] · @L.Money(b.Total)</button>
-            <div class="small text-slate mt-2 text-center">@L["Giá được chốt theo thời điểm đặt, tải bếp và thời tiết (BR17).", "The price is frozen with the time, kitchen load and weather at placement (BR17)."]</div>
+            <button class="btn btn-primary w-100 mt-3 py-3 fs-6" type="submit" data-testid="place-order">@L["Đặt đơn", "Place order"] – @L.Money(b.Total)</button>
+            <div class="small text-slate mt-2 text-center">@L["Giá được chốt theo thời điểm đặt, tải bếp và thời tiết.", "The price is frozen with the time, kitchen load and weather at placement."]</div>
         </div>
     </div>
 </div>

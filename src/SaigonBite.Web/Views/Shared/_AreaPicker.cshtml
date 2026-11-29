@@ -12,7 +12,7 @@
     <select name="areaId" class="addr-select" onchange="this.form.submit()" aria-label="@L["Khu vực giao", "Delivery area"]">
         @foreach (var area in options)
         {
-            <option value="@area.Id" selected="@(area.Id == selectedId)">@area.Name</option>
+            <option value="@area.Id" selected="@(area.Id == selectedId)">@L.DisplayName(area.Name)</option>
         }
     </select>
 </form>
