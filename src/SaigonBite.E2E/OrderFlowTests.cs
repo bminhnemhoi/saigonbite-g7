@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -15,54 +16,70 @@ public sealed class OrderFlowTests
             ViewportSize = new ViewportSize { Width = 390, Height = 844 }
         });
         IPage page = await context.NewPageAsync();
+        await LoginAsync(page, "admin");
+        await page.GotoAsync(Root + "/orders/revenue");
+        decimal priorRevenue = ReadDong(await page.GetByTestId("revenue-total").InnerTextAsync());
+
         await LoginAsync(page, "local");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Đặt món" }).ClickAsync();
-        await page.GetByLabel("Bếp giao hàng").SelectOptionAsync("1");
-        await ClickAsync(page, "Xem thực đơn");
-        await page.GetByLabel("Số lượng Phở bò tái", new() { Exact = true }).FillAsync("2");
-        await page.GetByLabel("Địa chỉ giao hàng", new() { Exact = false }).FillAsync("01 Lê Lợi, Quận 1");
-        await ClickAsync(page, "Xem giá");
-        await Expect(page.Locator("output")).ToBeVisibleAsync();
-        await ClickAsync(page, "Đặt đơn");
-        await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Đã đặt");
+        await TraceAsync(page.Context, "local-checkout", async () =>
+        {
+            await page.GetByRole(AriaRole.Link, new() { Name = "Đặt món" }).ClickAsync();
+            await page.GetByLabel("Bếp giao hàng").SelectOptionAsync("1");
+            await ClickAsync(page, "Xem thực đơn");
+            await page.GetByLabel("Số lượng Phở bò tái", new() { Exact = true }).FillAsync("2");
+            await page.GetByLabel("Địa chỉ giao hàng", new() { Exact = false }).FillAsync("01 Lê Lợi, Quận 1");
+            await ClickAsync(page, "Xem giá");
+            await Expect(page.Locator("output")).ToBeVisibleAsync();
+            await ClickAsync(page, "Đặt đơn");
+            await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Đã đặt");
+            await page.GetByRole(AriaRole.Link, new() { Name = "Sửa đơn" }).ClickAsync();
+            await page.GetByLabel("Số lượng Phở bò tái", new() { Exact = true }).FillAsync("3");
+            await ClickAsync(page, "Lưu thay đổi");
+            await Expect(page.GetByText("3 × Phở bò tái")).ToBeVisibleAsync();
+        });
+
         string orderUrl = page.Url;
-
-        await page.GetByRole(AriaRole.Link, new() { Name = "Sửa đơn" }).ClickAsync();
-        await page.GetByLabel("Số lượng Phở bò tái", new() { Exact = true }).FillAsync("3");
-        await ClickAsync(page, "Lưu thay đổi");
-        await Expect(page.GetByText("3 × Phở bò tái")).ToBeVisibleAsync();
-
         await LoginAsync(page, "tourist");
         IAPIResponse forbidden = await context.APIRequest.GetAsync(orderUrl);
         Assert.Equal(403, forbidden.Status);
 
         await LoginAsync(page, "kitchen");
-        await page.GotoAsync(orderUrl);
-        await ClickAsync(page, "Đã xác nhận");
-        await ClickAsync(page, "Đang chuẩn bị");
-        await ClickAsync(page, "Sẵn sàng");
+        await TraceAsync(page.Context, "kitchen-transitions", async () =>
+        {
+            await page.GotoAsync(orderUrl);
+            await ClickAsync(page, "Đã xác nhận");
+            await ClickAsync(page, "Đang chuẩn bị");
+            await ClickAsync(page, "Sẵn sàng");
+        });
 
         await LoginAsync(page, "admin");
         await page.GotoAsync(orderUrl);
         await ClickAsync(page, "Phân công giao hàng");
 
         await LoginAsync(page, "shipper");
-        await page.GotoAsync(orderUrl);
-        await ClickAsync(page, "Đang giao");
-        await ClickAsync(page, "Đã giao");
-        await Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
-        await page.GotoAsync(orderUrl);
-        await page.GetByLabel("Đã thu", new() { Exact = false }).CheckAsync();
-        await ClickAsync(page, "Đã giao");
-        await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Đã giao");
-        await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Đã thanh toán");
-        string total = await page.Locator("output").InnerTextAsync();
+        await TraceAsync(page.Context, "cod-delivery", async () =>
+        {
+            await page.GotoAsync(orderUrl);
+            await ClickAsync(page, "Đang giao");
+            await ClickAsync(page, "Đã giao");
+            await Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+            await page.GotoAsync(orderUrl);
+            await page.GetByLabel("Đã thu", new() { Exact = false }).CheckAsync();
+            await ClickAsync(page, "Đã giao");
+            await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Đã giao");
+            await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Đã thanh toán");
+        });
+        decimal total = ReadDong(await page.Locator("output").InnerTextAsync());
 
         await LoginAsync(page, "admin");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Báo cáo doanh thu R1" }).ClickAsync();
-        await Expect(page.GetByText("Bếp Việt", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(page.GetByText("Tiền mặt (COD)", new() { Exact = true })).ToBeVisibleAsync();
-        Assert.Contains(total, await page.GetByTestId("revenue-total").InnerTextAsync());
+        await TraceAsync(page.Context, "revenue-r1", async () =>
+        {
+            await page.GetByRole(AriaRole.Link, new() { Name = "Báo cáo doanh thu R1" }).ClickAsync();
+            await Expect(page.GetByText("Bếp Việt", new() { Exact = true })).ToBeVisibleAsync();
+            await Expect(page.GetByText("Tiền mặt (COD)", new() { Exact = true })).ToBeVisibleAsync();
+            decimal revenue = ReadDong(await page.GetByTestId("revenue-total").InnerTextAsync());
+            Assert.Equal(priorRevenue + total, revenue);
+        });
     }
 
     [E2EFact, Trait("Category", "E2E")]
@@ -76,16 +93,19 @@ public sealed class OrderFlowTests
         string priorRevenue = await page.GetByTestId("revenue-total").InnerTextAsync();
 
         await LoginAsync(page, "tourist");
-        await page.GotoAsync(Root + "/orders/checkout?hubId=1");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Checkout", Exact = true })).ToBeVisibleAsync();
-        await page.GetByLabel("Quantity Phở bò tái").FillAsync("2");
-        await page.GetByLabel("Delivery address", new() { Exact = false }).FillAsync("Hotel Saigon, room 305");
-        await page.GetByText("Apple Pay", new() { Exact = true }).ClickAsync();
-        await ClickAsync(page, "Place order");
-        await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Paid");
-        await ClickAsync(page, "Cancel order");
-        await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Cancelled");
-        await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Refunded");
+        await TraceAsync(page.Context, "tourist-cancellation", async () =>
+        {
+            await page.GotoAsync(Root + "/orders/checkout?hubId=1");
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Checkout", Exact = true })).ToBeVisibleAsync();
+            await page.GetByLabel("Quantity Phở bò tái").FillAsync("2");
+            await page.GetByLabel("Delivery address", new() { Exact = false }).FillAsync("Hotel Saigon, room 305");
+            await page.GetByText("Apple Pay", new() { Exact = true }).ClickAsync();
+            await ClickAsync(page, "Place order");
+            await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Paid");
+            await ClickAsync(page, "Cancel order");
+            await Expect(page.GetByTestId("order-status")).ToHaveTextAsync("Cancelled");
+            await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Refunded");
+        });
 
         await LoginAsync(page, "admin");
         await page.GotoAsync(Root + "/orders/revenue");
@@ -113,11 +133,38 @@ public sealed class OrderFlowTests
         await page.Locator("#btnLogin").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new("Pay Now|Complete Purchase|Continue", System.Text.RegularExpressions.RegexOptions.IgnoreCase) }).ClickAsync();
         await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Paid", new() { Timeout = 60_000 });
-        await ClickAsync(page, "Cancel order");
-        await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Refunded");
+        await TraceAsync(page.Context, "paypal-refund", async () =>
+        {
+            await ClickAsync(page, "Cancel order");
+            await Expect(page.GetByTestId("payment-status")).ToHaveTextAsync("Refunded");
+        });
+    }
+
+    private static async Task TraceAsync(IBrowserContext context, string name, Func<Task> action)
+    {
+        string? directory = Environment.GetEnvironmentVariable("SAIGONBITE_E2E_ARTIFACTS");
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            await action();
+            return;
+        }
+
+        Directory.CreateDirectory(directory);
+        await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            await context.Tracing.StopAsync(new() { Path = Path.Combine(directory, $"{name}.zip") });
+        }
     }
 
     private static string Root => Environment.GetEnvironmentVariable("SAIGONBITE_E2E_URL")!.TrimEnd('/');
+
+    private static decimal ReadDong(string amount)
+        => decimal.Parse(amount.TrimEnd('₫').Trim(), CultureInfo.GetCultureInfo("vi-VN"));
 
     private static Task<IBrowser> LaunchAsync(IPlaywright playwright) => playwright.Chromium.LaunchAsync(new()
     {

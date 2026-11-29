@@ -48,8 +48,12 @@ With the demo running, use a fresh demo database for the end-to-end run:
 ```bash
 export SAIGONBITE_E2E_URL=http://127.0.0.1:5080
 export SAIGONBITE_E2E_BROWSER=chrome
-dotnet test src/SaigonBite.E2E --filter Category=E2E
+dotnet test src/SaigonBite.E2E -c Release --filter Category=E2E
 ```
 
 The E2E runner needs the same `Demo__Password` as the app. To include the live PayPal test,
 also set `SAIGONBITE_PAYPAL_BUYER` and `SAIGONBITE_PAYPAL_BUYER_PASSWORD` in the runner's environment.
+
+The UC1 GitHub Actions check publishes the Release-build HTML report and Playwright
+traces from its SQL Server LocalDB run. For a local run, set
+`SAIGONBITE_E2E_ARTIFACTS` to an output directory to record traces.

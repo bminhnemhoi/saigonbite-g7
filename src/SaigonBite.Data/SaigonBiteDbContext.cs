@@ -37,7 +37,7 @@ public sealed class CatalogItem
 
 public sealed class OrderSettings
 {
-    public int Id { get; set; } = 1;
+    public int Id { get; set; }
     public bool HeavyRain { get; set; }
 }
 
