@@ -49,7 +49,7 @@
     <div class="col-lg-5">
         <div class="cardx p-4">
             <div class="eyebrow mb-2">@L["Giá sau khi sửa", "Price after the change"]</div>
-            <partial name="_Breakdown" model="new BreakdownVm(Model.Quote.Breakdown, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason, IsSnapshot: true)" />
+            <partial name="_Breakdown" model="new BreakdownVm(Model.Quote.Breakdown, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason is null ? null : L[Model.Quote.VoucherRejectedReasonVi!, Model.Quote.VoucherRejectedReason], IsSnapshot: true)" />
             <div class="small text-slate mt-3">@L["Trước khi sửa:", "Before the change:"] <b>@L.Money(order.Price.Total)</b></div>
         </div>
     </div>

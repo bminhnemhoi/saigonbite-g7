@@ -32,4 +32,5 @@ public sealed class PriceQuote
 
     // Set when a voucher was entered but refused (alternate flow A2). The order is priced without it.
     public string? VoucherRejectedReason { get; init; }
+    public string? VoucherRejectedReasonVi { get; init; }
 }
