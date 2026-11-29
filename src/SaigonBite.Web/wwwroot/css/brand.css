@@ -213,8 +213,8 @@ table.sb th {
   color: #fffdf7;
 }
 
-.auth-side img {
-  object-position: 69% center;
+.auth-illustration img {
+  object-position: center 55%;
   opacity: 1;
 }
 
@@ -222,7 +222,12 @@ table.sb th {
   position: absolute;
   inset: 0;
   content: "";
-  background: linear-gradient(180deg, #123d29 0%, #123d29ed 26%, #123d2900 70%);
+  background: linear-gradient(
+    180deg,
+    #092b22a8,
+    #092b2294 20%,
+    transparent 52%
+  );
 }
 
 .auth-side .tx {
@@ -231,6 +236,7 @@ table.sb th {
 
 .auth-side h2 {
   font-size: clamp(2rem, 4vw, 3rem);
+  text-wrap: balance;
 }
 .auth-side p,
 .brand-hub-hero p {
@@ -274,6 +280,26 @@ table.sb th {
 .brand-payment-page > .cardx {
   max-width: 440px;
   width: 100%;
+}
+
+@media (max-width: 991.98px) {
+  .auth-wrap:has(.auth-illustration) {
+    min-height: auto;
+  }
+
+  .auth-illustration {
+    display: block;
+    height: clamp(160px, 46vw, 260px);
+  }
+
+  .auth-illustration img {
+    object-position: center 66%;
+  }
+
+  .auth-illustration .tx,
+  .auth-illustration::after {
+    display: none;
+  }
 }
 
 @media (max-width: 575.98px) {
