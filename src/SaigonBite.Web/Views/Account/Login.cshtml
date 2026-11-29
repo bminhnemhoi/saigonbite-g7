@@ -3,6 +3,7 @@
     ViewData["Title"] = L["Đăng nhập", "Sign in"];
     ViewData["Wide"] = true;
     ViewData["NoFlash"] = true;
+    ViewData["BodyClass"] = "login-page";
     var tourist = Context.Request.Query["type"] == "tourist";
     var loginAction = tourist ? "/account/login?type=tourist" : "/account/login";
     var registerUrl = tourist ? "/account/register?type=tourist" : "/account/register";
@@ -22,22 +23,17 @@
     <div class="auth-form">
         <div class="auth-card">
             <partial name="_Flash" />
-            <h1 class="section-title mb-1" style="font-size:26px">@L["Đăng nhập", "Sign in"]</h1>
-            <p class="text-slate mb-4">@L["Chưa có tài khoản?", "No account yet?"] <a class="text-chili fw-semibold" href="@registerUrl">@L["Tạo tài khoản", "Create one"]</a></p>
-            <nav class="seg mb-4" aria-label="@L["Loại tài khoản", "Account type"]">
+            <h1 class="section-title">@L["Đăng nhập", "Sign in"]</h1>
+            <nav class="seg" aria-label="@L["Loại tài khoản", "Account type"]">
                 <a class="@(tourist ? "" : "on")" aria-current="@(tourist ? null : "page")" href="@LoginUrl("local")">@L["Khách nội địa", "Local customer"]</a>
                 <a class="@(tourist ? "on" : "")" aria-current="@(tourist ? "page" : null)" href="@LoginUrl("tourist")">@L["Khách du lịch", "Tourist"]</a>
             </nav>
-            <form method="post" action="@loginAction" class="d-flex flex-column gap-3">
+            <form method="post" action="@loginAction" class="login-fields">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="@Model">
                 <div>
                     <label class="form-label" for="identifier">@(tourist ? L["E-mail", "E-mail"] : L["Số điện thoại hoặc e-mail", "Phone number or e-mail"])</label>
-                    <input class="form-control" id="identifier" name="identifier" value="@ViewBag.Identifier" autocomplete="username" inputmode="@(tourist ? "email" : null)" required autofocus>
-                    @if (!tourist)
-                    {
-                        <div class="form-text">@L["Nhân viên và quản trị viên dùng e-mail.", "Staff and administrators use their e-mail."]</div>
-                    }
+                    <input class="form-control" id="identifier" name="identifier" value="@ViewBag.Identifier" autocomplete="username" inputmode="@(tourist ? "email" : null)" required>
                 </div>
                 <div>
                     <label class="form-label" for="password">@L["Mật khẩu", "Password"]</label>
@@ -45,16 +41,33 @@
                 </div>
                 <button class="btn btn-primary w-100" type="submit" data-testid="login">@L["Đăng nhập", "Sign in"]</button>
             </form>
-            <details class="mt-4 small">
-                <summary class="text-slate">@L["Tài khoản demo", "Demo accounts"]</summary>
-                <table class="table table-sm mt-2 mb-0 small">
+            <div class="login-links">
+                <a class="text-chili fw-semibold" href="@registerUrl">@L["Tạo tài khoản", "Create an account"]</a>
+                <button type="button" class="btn btn-link text-slate" data-bs-toggle="modal" data-bs-target="#demo-accounts">
+                    @L["Tài khoản demo", "Demo accounts"]
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="demo-accounts" tabindex="-1" aria-labelledby="demo-accounts-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title section-title" id="demo-accounts-title">@L["Tài khoản demo", "Demo accounts"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Đóng", "Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-slate small mb-2">@L["Nhân viên và quản trị viên dùng e-mail.", "Staff and administrators use their e-mail."]</p>
+                <table class="table table-sm mt-2 mb-0 small" aria-labelledby="demo-accounts-title">
                     <tr><td>@L["Khách nội địa", "Local customer"]</td><td class="mono">0912345678</td><td class="mono">Customer@@2026</td></tr>
                     <tr><td>@L["Khách du lịch", "Tourist"]</td><td class="mono">emma.wilson@@example.com</td><td class="mono">Customer@@2026</td></tr>
                     <tr><td>Admin</td><td class="mono">admin@@saigonbite.vn</td><td class="mono">Admin@@2026</td></tr>
                     <tr><td>@L["Bếp Hub TD", "Kitchen, Hub TD"]</td><td class="mono">kitchen.td@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
                     <tr><td>Shipper</td><td class="mono">shipper.an@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
                 </table>
-            </details>
+            </div>
         </div>
     </div>
 </div>
