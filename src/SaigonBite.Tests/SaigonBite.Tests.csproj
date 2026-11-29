@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SaigonBite.Business\SaigonBite.Business.csproj" />
+    <ProjectReference Include="..\SaigonBite.Data\SaigonBite.Data.csproj" />
   </ItemGroup>
 
 </Project>

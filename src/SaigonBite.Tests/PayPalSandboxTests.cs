@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using SaigonBite.Business;
+using SaigonBite.Data;
 
 namespace SaigonBite.Tests;
 
@@ -35,7 +38,55 @@ public sealed class PayPalSandboxTests
         Assert.Equal(new[] { $"{operation:N}-c", $"{operation:N}-a", $"{operation:N}-r" }, handler.Keys);
     }
 
-    private sealed class SandboxHandler : HttpMessageHandler
+    [Fact]
+    public async Task OrderPersistsPayPalCaptureAndRefundAndDoesNotRepeatCapture()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SaigonBiteDbContext>().UseSqlite(connection).Options;
+        using var handler = new SandboxHandler("10.80");
+        using var http = new HttpClient(handler);
+        var strategy = new PayPalSandboxStrategy(http, new PayPalOptions("test-client", "test-secret", 25_000));
+        AppUser tourist = new() { Id = "buyer", OrderRole = OrderRole.Customer, CustomerType = CustomerType.Tourist };
+        Guid orderId = Guid.NewGuid();
+        Uri returnUrl = new("https://example.test/return");
+        Uri cancelUrl = new("https://example.test/cancel");
+
+        await using (var db = new SaigonBiteDbContext(options))
+        {
+            await db.Database.EnsureCreatedAsync();
+            db.Hubs.Add(new KitchenHub { Id = 1, Capacity = 10, Latitude = 10.7725m, Longitude = 106.6980m });
+            var item = new CatalogItem { HubId = 1, Name = "Dinner", BrandCategory = "Bếp Việt", Price = 300_000 };
+            db.Catalog.Add(item);
+            await db.SaveChangesAsync();
+            var service = new OrderService(db, [strategy], strategy, TimeProvider.System);
+            CheckoutRequest checkout = new(1, "Hotel, room 305", 1, null, PaymentMethod.PayPal, [new(item.Id, 1)]);
+            Order order = await service.PlaceAsync(orderId, tourist, checkout, returnUrl, cancelUrl, default);
+            Assert.Equal(PaymentStatus.Pending, order.ReadDetails().Payment.Status);
+        }
+
+        await using (var db = new SaigonBiteDbContext(options))
+        {
+            var service = new OrderService(db, [strategy], strategy, TimeProvider.System);
+            await service.CaptureAsync(orderId, tourist, "TEST-ORDER", default);
+            await service.CaptureAsync(orderId, tourist, "TEST-ORDER", default);
+            db.ChangeTracker.Clear();
+            Order paid = await db.Orders.SingleAsync();
+            Assert.Equal(PaymentStatus.Paid, paid.ReadDetails().Payment.Status);
+            Assert.Equal("TEST-CAPTURE", paid.ReadDetails().Payment.CaptureId);
+            await service.TransitionAsync(orderId, OrderService.Actor(tourist), OrderStatus.Cancelled, false, null, default);
+        }
+
+        await using var final = new SaigonBiteDbContext(options);
+        Order cancelled = await final.Orders.SingleAsync();
+        PaymentRecord payment = cancelled.ReadDetails().Payment;
+        Assert.Equal(OrderStatus.Cancelled, cancelled.Status);
+        Assert.Equal(PaymentStatus.Refunded, payment.Status);
+        Assert.Equal("TEST-REFUND", payment.RefundId);
+        Assert.Equal(3, handler.Keys.Count);
+    }
+
+    private sealed class SandboxHandler(string expectedAmount = "10.76") : HttpMessageHandler
     {
         public List<string> Keys { get; } = [];
 
@@ -55,15 +106,15 @@ public sealed class PayPalSandboxTests
             if (path == "/v2/checkout/orders")
             {
                 using JsonDocument payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
-                Assert.Equal("10.76", payload.RootElement.GetProperty("purchase_units")[0]
+                Assert.Equal(expectedAmount, payload.RootElement.GetProperty("purchase_units")[0]
                     .GetProperty("amount").GetProperty("value").GetString());
                 return Json("""
                     {"id":"TEST-ORDER","links":[{"rel":"payer-action","href":"https://www.sandbox.paypal.com/checkoutnow?token=TEST-ORDER"}]}
                     """);
             }
             if (path == "/v2/checkout/orders/TEST-ORDER/capture")
-                return Json("""
-                    {"purchase_units":[{"payments":{"captures":[{"id":"TEST-CAPTURE","status":"COMPLETED","amount":{"currency_code":"USD","value":"10.76"}}]}}]}
+                return Json($$$"""
+                    {"purchase_units":[{"payments":{"captures":[{"id":"TEST-CAPTURE","status":"COMPLETED","amount":{"currency_code":"USD","value":"{{{expectedAmount}}}"}}]}}]}
                     """);
             Assert.Equal("/v2/payments/captures/TEST-CAPTURE/refund", path);
             return Json("""{"id":"TEST-REFUND","status":"COMPLETED"}""");
