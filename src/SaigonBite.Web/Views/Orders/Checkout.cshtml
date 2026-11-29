@@ -1,0 +1,108 @@
+@model CheckoutPage
+@{
+    string Text(string vietnamese, string english) => Model.English ? english : vietnamese;
+    ViewData["English"] = Model.English;
+    ViewData["Title"] = Model.Editing ? Text("Sửa đơn hàng", "Edit order") : Text("Thanh toán", "Checkout");
+    string target = Model.Editing ? $"/orders/{Model.Id}/edit" : "/orders/checkout";
+}
+<a class="d-inline-block text-slate mb-3" href="/orders">@Text("← Đơn hàng", "← Orders")</a>
+<h1 class="section-title mb-4">@ViewData["Title"]</h1>
+@if (!Model.Editing)
+{
+    <form method="get" action="/orders/checkout" class="cardx p-3 p-sm-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm">
+                <label class="form-label" for="delivery-zone">@Text("Khu vực giao hàng", "Delivery area")</label>
+                <select id="delivery-zone" name="zoneId" class="form-select">
+                    @foreach (DeliveryZone zone in OrderService.Zones)
+                    {
+                        <option value="@zone.Id" selected="@(zone.Id == Model.Form.ZoneId)">@zone.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm">
+                <label class="form-label" for="kitchen">@Text("Bếp giao hàng", "Delivery kitchen")</label>
+                <select id="kitchen" name="hubId" class="form-select">
+                    <option value="0">@Text("Chọn bếp khả dụng", "Choose an available kitchen")</option>
+                    @foreach (HubOption option in Model.Hubs)
+                    {
+                        <option value="@option.Hub.Id" selected="@(option.Hub.Id == Model.Form.HubId)">
+                            @option.Hub.Name · @option.DistanceKm.ToString("0.##") km · @option.Load.ToString("0.##%") tải
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-auto"><button class="btn btn-soft">@Text("Xem thực đơn", "View menu")</button></div>
+        </div>
+    </form>
+}
+<form method="post" action="@target">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id">
+    <input type="hidden" name="HubId" value="@Model.Form.HubId">
+    <input type="hidden" name="ZoneId" value="@Model.Form.ZoneId">
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <section class="cardx p-3 p-sm-4 mb-4">
+                <h2 class="section-title mb-3">@Text("Món trong đơn", "Order items")</h2>
+                @if (Model.Items.Count == 0)
+                {
+                    <p class="text-slate mb-0">@Text("Chọn một bếp khả dụng để xem món.", "Choose an available kitchen to see its menu.")</p>
+                }
+                @foreach (CatalogItem item in Model.Items)
+                {
+                    <div class="line">
+                        @if (item.ImageFile is not null)
+                        {
+                            <img src="/assets/img/@item.ImageFile" alt="" width="52" height="52">
+                        }
+                        <label class="flex-grow-1" for="item-@item.Id">
+                            <strong>@item.Name</strong><br>
+                            <span class="text-slate">@Display.Money(item.Price)</span>
+                        </label>
+                        <input class="form-control qty-input" aria-label="@Text("Số lượng", "Quantity") @item.Name" type="number"
+                               id="item-@item.Id" name="Quantities[@item.Id]" min="0" max="20"
+                               value="@Model.Form.Quantities.GetValueOrDefault(item.Id)">
+                    </div>
+                }
+            </section>
+            <section class="cardx p-3 p-sm-4">
+                <h2 class="section-title mb-3">@Text("Thanh toán", "Payment")</h2>
+                <div class="d-grid gap-2">
+                    @foreach (PaymentMethod method in Model.Methods)
+                    {
+                        <label class="pay">
+                            <input class="form-check-input" type="radio" name="Method" value="@method" checked="@(method == Model.Form.Method)">
+                            <span class="nm">@Display.Payment(method, Model.English)</span>
+                        </label>
+                    }
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-5">
+            <section class="cardx p-3 p-sm-4">
+                <h2 class="section-title mb-3">@Text("Đơn của bạn", "Your order")</h2>
+                <label class="form-label" for="address">@Text("Địa chỉ giao hàng hoặc khách sạn và số phòng", "Delivery address or hotel and room number")</label>
+                <input class="form-control mb-3" id="address" name="Address" value="@Model.Form.Address" maxlength="300" readonly="@Model.Editing" required>
+                <label class="form-label" for="voucher">@Text("Mã ưu đãi", "Promo code")</label>
+                <input class="form-control mb-3" id="voucher" name="VoucherCode" value="@Model.Form.VoucherCode" maxlength="64" readonly="@Model.Editing">
+                @if (Model.Quote is not null)
+                {
+                    @if (Model.Quote.VoucherRejection is not null)
+                    {
+                        <p class="alert alert-warning" role="status">@Model.Quote.VoucherRejection</p>
+                    }
+                    <partial name="_Price" model="@(new PricePage(Model.Quote, Model.English))" />
+                }
+                @if (Model.Items.Count > 0)
+                {
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-soft" name="command" value="quote" formnovalidate>@Text("Xem giá", "Review total")</button>
+                        <button class="btn btn-primary" name="command" value="save">@(Model.Editing ? Text("Lưu thay đổi", "Save changes") : Text("Đặt đơn", "Place order"))</button>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+</form>

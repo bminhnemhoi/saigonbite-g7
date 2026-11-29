@@ -1,0 +1,41 @@
+@model OrdersPage
+@{
+    ViewData["English"] = Model.English;
+    ViewData["Title"] = Model.Role switch
+    {
+        OrderRole.Kitchen => "Đơn của bếp", OrderRole.Shipper => "Đơn giao hàng",
+        OrderRole.Admin => "Quản lý đơn hàng", _ => Model.English ? "Your orders" : "Đơn hàng của bạn"
+    };
+}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="section-title">@ViewData["Title"]</h1>
+    @if (Model.Role == OrderRole.Customer)
+    {
+        <a class="btn btn-primary" href="/orders/checkout">@(Model.English ? "Order food" : "Đặt món")</a>
+    }
+    @if (Model.Role == OrderRole.Admin)
+    {
+        <a class="btn btn-navy" href="/orders/revenue">Báo cáo doanh thu R1</a>
+    }
+</div>
+<section class="cardx p-4">
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="text-slate mb-0">@(Model.English ? "No orders yet." : "Chưa có đơn hàng.")</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0">
+            @foreach (Order order in Model.Orders)
+            {
+                OrderDetails details = order.ReadDetails();
+                <li class="line flex-wrap justify-content-between">
+                    <a class="fw-bold text-navy" href="/orders/@order.Id">@order.Code</a>
+                    <span class="pill pill-blue">@Display.Status(order.Status, Model.English)</span>
+                    <span>@details.Snapshot.LocalTime.ToString("dd/MM/yyyy HH:mm")</span>
+                    <strong>@Display.Money(details.Price.Total)</strong>
+                </li>
+            }
+        </ul>
+    }
+</section>

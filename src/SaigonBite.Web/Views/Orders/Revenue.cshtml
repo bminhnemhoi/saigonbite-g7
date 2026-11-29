@@ -1,0 +1,50 @@
+@model RevenuePage
+@{ ViewData["Title"] = "Báo cáo doanh thu R1"; }
+<a class="d-inline-block text-slate mb-3" href="/orders">← Quản lý đơn hàng</a>
+<header class="cardx report-top p-4 mb-4">
+    <h1 class="section-title mb-3">Báo cáo doanh thu R1</h1>
+    <strong class="fs-3" data-testid="revenue-total">@Display.Money(Model.Revenue.Total)</strong>
+    <p class="mb-0">@Model.Revenue.Orders đơn trong kỳ</p>
+</header>
+<form class="cardx p-3 p-sm-4 mb-4" method="get" action="/orders/revenue">
+    <div class="row g-3 align-items-end">
+        <div class="col-sm">
+            <label class="form-label" for="from">Từ ngày</label>
+            <input class="form-control" type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required>
+        </div>
+        <div class="col-sm">
+            <label class="form-label" for="to">Đến ngày</label>
+            <input class="form-control" type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required>
+        </div>
+        <div class="col-sm-auto"><button class="btn btn-navy">Lọc doanh thu</button></div>
+    </div>
+</form>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="cardx p-4 h-100">
+            <h2 class="section-title mb-3">Theo nhóm thương hiệu</h2>
+            @if (Model.Revenue.ByCategory.Count == 0)
+            {
+                <p class="text-slate mb-0">Chưa có doanh thu trong kỳ.</p>
+            }
+            @foreach (var group in Model.Revenue.ByCategory.OrderByDescending(group => group.Value))
+            {
+                <div class="sum-row mb-0"><span>@group.Key</span><strong>@Display.Money(group.Value)</strong></div>
+                <progress class="report-bar" aria-label="@group.Key" value="@group.Value" max="@Math.Max(1, Model.Revenue.Total)"></progress>
+            }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="cardx p-4 h-100">
+            <h2 class="section-title mb-3">Theo phương thức thanh toán</h2>
+            @if (Model.Revenue.ByPayment.Count == 0)
+            {
+                <p class="text-slate mb-0">Chưa có doanh thu trong kỳ.</p>
+            }
+            @foreach (var method in Model.Revenue.ByPayment.OrderByDescending(method => method.Value))
+            {
+                <div class="sum-row"><span>@Display.Payment(method.Key)</span><strong>@Display.Money(method.Value)</strong></div>
+            }
+        </section>
+    </div>
+</div>

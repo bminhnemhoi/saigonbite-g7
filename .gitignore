@@ -11,3 +11,5 @@ obj/
 Thumbs.db
 appsettings.Development.json
 secrets.json
+/src/SaigonBite.Web/saigonbite-demo.db*
+/src/**/TestResults/

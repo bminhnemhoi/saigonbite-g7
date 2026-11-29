@@ -1,0 +1,15 @@
+@model string
+@{ ViewData["Title"] = "Đăng nhập"; }
+<section class="signin cardx p-4 p-sm-5">
+    <h1 class="section-title mb-4">Đăng nhập</h1>
+    <form method="post" action="/account/signin">
+        @Html.AntiForgeryToken()
+        <input name="returnUrl" value="@Model" type="hidden">
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+        <label class="form-label" for="username">Tên đăng nhập</label>
+        <input class="form-control mb-3" id="username" name="username" autocomplete="username" required>
+        <label class="form-label" for="password">Mật khẩu</label>
+        <input class="form-control mb-4" id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primary w-100">Đăng nhập</button>
+    </form>
+</section>

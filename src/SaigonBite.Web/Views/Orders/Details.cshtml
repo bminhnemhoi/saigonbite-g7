@@ -1,0 +1,123 @@
+@model DetailsPage
+@{
+    string Text(string vietnamese, string english) => Model.English ? english : vietnamese;
+    ViewData["English"] = Model.English;
+    Order order = Model.Order;
+    OrderDetails details = Model.Details;
+    ViewData["Title"] = order.Code;
+    bool customer = Model.Role == OrderRole.Customer;
+    bool kitchen = Model.Role == OrderRole.Kitchen;
+    bool shipper = Model.Role == OrderRole.Shipper;
+    bool admin = Model.Role == OrderRole.Admin;
+    OrderStatus? next = (Model.Role, order.Status) switch
+    {
+        (OrderRole.Kitchen, OrderStatus.Placed) when details.PaymentToRefund is null && (details.Payment.Method == PaymentMethod.Cod || details.Payment.Status == PaymentStatus.Paid) => OrderStatus.Confirmed,
+        (OrderRole.Kitchen, OrderStatus.Confirmed) => OrderStatus.Preparing,
+        (OrderRole.Kitchen, OrderStatus.Preparing) => OrderStatus.Ready,
+        (OrderRole.Shipper, OrderStatus.Ready) => OrderStatus.OutForDelivery,
+        (OrderRole.Shipper, OrderStatus.OutForDelivery) => OrderStatus.Delivered,
+        _ => null
+    };
+}
+<a class="d-inline-block text-slate mb-3" href="/orders">@Text("← Đơn hàng", "← Orders")</a>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="section-title">@Text("Đơn", "Order") @order.Code</h1>
+    <span class="pill pill-blue" data-testid="order-status">@Display.Status(order.Status, Model.English)</span>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="cardx p-3 p-sm-4 mb-4">
+            <h2 class="section-title mb-3">@Text("Theo dõi đơn hàng", "Track your order")</h2>
+            <p class="text-slate">@order.Address · @details.Snapshot.DistanceKm.ToString("0.##") km</p>
+            <ol class="order-timeline mb-0">
+                @foreach (StatusEntry entry in details.History)
+                {
+                    <li>
+                        <strong>@Display.Status(entry.Status, Model.English)</strong>
+                        <time class="text-slate ms-1" datetime="@entry.At.ToString("o")">@entry.At.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM HH:mm")</time>
+                        @if (!string.IsNullOrWhiteSpace(entry.Reason))
+                        {
+                            <div class="text-slate">@entry.Reason</div>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+        <section class="cardx p-3 p-sm-4">
+            <h2 class="section-title mb-3">@Text("Chi tiết đơn", "Order details")</h2>
+            @foreach (OrderLine line in details.Lines)
+            {
+                <div class="line justify-content-between">
+                    <span>@line.Quantity × @line.Name</span><strong>@Display.Money(line.Quantity * line.UnitPrice)</strong>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="cardx p-3 p-sm-4 mb-4">
+            <h2 class="section-title mb-3">@Display.Payment(details.Payment.Method, Model.English)</h2>
+            <span class="pill pill-green" data-testid="payment-status">@Display.PaymentState(details.Payment.Status, Model.English)</span>
+            <partial name="_Price" model="@(new PricePage(details.Price, Model.English))" />
+            @if (customer && details.Payment.ApprovalUrl is not null)
+            {
+                <a class="btn btn-primary w-100 mt-3" href="@details.Payment.ApprovalUrl.AbsoluteUri">@Text("Tiếp tục với PayPal", "Continue to PayPal")</a>
+            }
+            else if (customer && details.PaymentToRefund is not null)
+            {
+                <a class="btn btn-soft w-100 mt-3" href="/orders/@order.Id/paypal?token=@details.Payment.ExternalOrderId">@Text("Hoàn tất đổi thanh toán", "Finish payment change")</a>
+            }
+        </section>
+        <div class="d-grid gap-3">
+            @if (customer && order.Status == OrderStatus.Placed)
+            {
+                <a class="btn btn-soft" href="/orders/@order.Id/edit">@Text("Sửa đơn", "Edit order")</a>
+            }
+            @if (next.HasValue)
+            {
+                <form action="/orders/@order.Id/status" method="post" class="cardx p-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="next" value="@next">
+                    @if (next == OrderStatus.Delivered && details.Payment.Method == PaymentMethod.Cod)
+                    {
+                        <label class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="cashCollected" value="true">
+                            Đã thu @Display.Money(details.Price.Total) tiền mặt
+                        </label>
+                    }
+                    <button class="btn btn-primary w-100">@Display.Status(next.Value)</button>
+                </form>
+            }
+            @if ((customer && order.Status is OrderStatus.Placed or OrderStatus.Confirmed)
+                || (kitchen && order.Status == OrderStatus.Placed)
+                || (admin && order.Status == OrderStatus.Confirmed)
+                || (shipper && order.Status == OrderStatus.OutForDelivery))
+            {
+                OrderStatus negative = shipper ? OrderStatus.Failed : OrderStatus.Cancelled;
+                <form action="/orders/@order.Id/status" method="post" class="cardx p-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="next" value="@negative">
+                    @if (kitchen || shipper)
+                    {
+                        <label class="form-label" for="reason">Lý do</label>
+                        <input class="form-control mb-2" name="reason" id="reason" required maxlength="300">
+                    }
+                    <button class="btn btn-ghost w-100">@(shipper ? "Báo giao thất bại" : kitchen ? "Từ chối đơn" : Text("Hủy đơn", "Cancel order"))</button>
+                </form>
+            }
+            @if (admin && Model.Shippers.Count > 0)
+            {
+                <form action="/orders/@order.Id/shipper" method="post" class="cardx p-3">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label" for="shipper">Shipper</label>
+                    <select name="shipperId" id="shipper" class="form-select mb-3">
+                        @foreach (AppUser candidate in Model.Shippers)
+                        {
+                            <option value="@candidate.Id" selected="@(candidate.Id == order.ShipperId)">@candidate.UserName</option>
+                        }
+                    </select>
+                    <button class="btn btn-navy w-100">Phân công giao hàng</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

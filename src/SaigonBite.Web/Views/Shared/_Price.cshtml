@@ -1,0 +1,9 @@
+@model PricePage
+@{ string Text(string vietnamese, string english) => Model.English ? english : vietnamese; }
+<div class="sum-row"><span class="k">@Text("Tạm tính", "Subtotal")</span><span>@Display.Money(Model.Price.Subtotal)</span></div>
+<div class="sum-row minus"><span class="k">@Text("Ưu đãi bếp vắng", "Quiet Kitchen discount")</span><span class="v">@Display.Money(-Model.Price.QuietDiscount)</span></div>
+<div class="sum-row minus"><span class="k">@Text("Voucher", "Voucher")</span><span class="v">@Display.Money(-Model.Price.VoucherDiscount)</span></div>
+<div class="sum-row"><span class="k">@Text("Phí giao hàng", "Delivery fee")</span><span>@Display.Money(Model.Price.DeliveryFee)</span></div>
+<div class="sum-row"><span class="k">@Text("Phụ phí giờ cao điểm", "Rush-hour surcharge")</span><span>@Display.Money(Model.Price.RushFee)</span></div>
+<div class="sum-row"><span class="k">@Text("Phụ phí mưa lớn", "Heavy-rain surcharge")</span><span>@Display.Money(Model.Price.RainFee)</span></div>
+<div class="sum-total"><strong>@Text("Tổng thanh toán", "Total")</strong><output class="v">@Display.Money(Model.Price.Total)</output></div>
