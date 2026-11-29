@@ -432,15 +432,15 @@ para()
 for lead, txt in C.PROCESS:
     para(txt.replace("`", ""), bold_lead=lead)
 figure(DIAG / "p3_components.png", "Components as built: three projects, one per layer. Controllers reach the business services only "
-       "through interfaces registered in the DI container; only the PayPal strategy calls an outside service.", 6.5, 5.0)
-table_caption("Commits per student on main (GitHub history, " + REF + ").")
+       "through interfaces registered in the DI container; only the VNPay and PayPal strategies call an outside service.", 6.5, 5.0)
+table_caption("Commits per student on main, counted by Git author (" + REF + "); see Roles in Git above.")
 t = tpl_table(13, 2)
 for i, (who, n, uc, comp) in enumerate(C.COMMIT_ROWS):
     n_val = str(K_COMMITS if "Khánh" in who else M_COMMITS)
     for j, v in enumerate((who, n_val, uc, comp)):
         write_cell(t.rows[i + 1].cells[j], v, bold=(j == 0), size=9)
 if a.git_shot:
-    figure(a.git_shot, "Commit history of main (git shortlog and git log): each use case is committed by its owner.", 6.5, 5.6)
+    figure(a.git_shot, "Commit history of main (git shortlog and git log). Counts are by Git author; section 3.1, Roles in Git, explains the UC1 commits.", 6.5, 5.6)
 else:
     COUNT["fig"] += 1   # keeps the numbering of the next figures stable
 para()
@@ -452,8 +452,10 @@ t = tpl_table(14, len(C.CRUD_ROWS), headers=["Operation", "UC1 Place and Manage 
 fill(t, C.CRUD_ROWS, size=8.5)
 para()
 para("The two use cases step by step", bold_lead=None, keep=True).runs[0].bold = True
-for lead, txt in C.UC_FLOWS:
-    para(txt, bold_lead=lead)
+for title, steps in C.UC_FLOWS:
+    para(title, bold_lead=None, keep=True).runs[0].bold = True
+    for label, txt in steps:
+        para(txt, bold_lead=(label + "  ") if label else None)
 para()
 table_caption("The three Tier 4 parts.")
 t = tpl_table(14, len(C.TIER4_ROWS), headers=["Tier 4 part", "Owner", "Where in the code", "Evidence"],

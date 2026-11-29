@@ -50,11 +50,11 @@ with sync_playwright() as p:
     cust.click("[data-testid=open-TD]"); cust.wait_for_load_state("networkidle")
     banh_mi = cust.locator(".dish[data-item='Bánh mì thịt nướng']").inner_text()
     com_tam = cust.locator(".dish[data-item='Cơm tấm sườn']")
-    sold_out = com_tam.locator("button").count() == 0 and "BR12" in com_tam.inner_text()
+    sold_out = com_tam.locator("button").count() == 0 and any(w in com_tam.inner_text() for w in ("Hết món", "Sold out"))
     com_tam.scroll_into_view_if_needed(); cust.screenshot(path=str(OUT / "M-01.png"))
     price_ok = bool(re.search(r"38[.,]000", banh_mi))
     results["M-01"] = {"pass": price_ok and sold_out,
-                       "actual": f"Menu shows {'38,000' if price_ok else 'old price'}; Cơm tấm sườn {'Sold out · BR12, no Add button' if sold_out else 'still orderable'}"}
+                       "actual": f"Menu shows {'38,000' if price_ok else 'old price'}; Cơm tấm sườn {'shown as Hết món (Sold out), no Add button' if sold_out else 'still orderable'}"}
 
     # M-02 vouchers (FR30, BR9)
     admin.goto("/admin/vouchers")

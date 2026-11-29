@@ -44,35 +44,44 @@ CRUD_ROWS = [
 
 # The two main use cases as they run in the built system: main flow, then alternate and exception flows
 UC_FLOWS = [
-    ("UC1 Place and Manage Orders – main flow (Local Customer or Foreign Tourist, owner 524H0055). ",
-     "(1) The customer signs in and picks a delivery area; /hubs lists the hubs that deliver there (8.0 km, BR2) with their load "
-     "band, and a hub at 90 % or more cannot be opened (BR8). (2) On the menu only available items can be added (BR12); the cart is "
-     "kept in the session. (3) The checkout asks PricingService.Quote for every price line in the BR10 order – subtotal S, Quiet "
-     "Kitchen Q, voucher V, delivery D, peak R1, rain R2 – and rounds the total once (BR11). The payment list comes from the "
-     "resolver for this customer type (BR13), and COD is not allowed above 1,000,000 ₫ (BR14). (4) Place order: "
-     "OrderService.PlaceAsync checks BR8 again, pays through the chosen strategy and saves the order, its lines, the price snapshot, "
-     "the payment and the first history row in one transaction; the status is Placed. (5) The customer follows the order on "
-     "/orders/{id}. While it is Placed they can edit it, re-priced from the snapshot (BR17); while it is Placed or Confirmed they can "
-     "cancel it, and an online payment is refunded in full (BR16, FR23)."),
-    ("UC1 – alternate and exception flows. ",
-     "A1: the hub reached 90 % between the menu and the order – the order is refused and nothing is stored (OS-01). A2: the "
-     "voucher is expired, used up or below its minimum subtotal – the order is priced without it and the reason is shown in the "
-     "customer's language (BR9, M-02). A3: the subtotal is below 50,000 ₫ – refused (BR1, T-01). A4: a PayPal approval or a VNPay "
-     "payment result is still pending – the kitchen cannot confirm the order (SM-05); a buyer who cancels on the PayPal page gets "
-     "the order cancelled and is not charged. A5: the customer tries to cancel after cooking started – OrderStateMachine refuses "
-     "it, also from a stale browser page (BR16, OS-06, E2E-05)."),
-    ("UC2 Manage Hubs & Capacity – main flow (System Admin, owner 524H0169). ",
-     "(1) /admin/hubs lists every hub with its capacity, the orders in Confirmed or Preparing, the load compared unrounded (A-06) "
-     "and its band: Quiet below 30 % (BR7), Normal, Full from 90 % (BR8) (H-01, H-02). (2) New hub: code, name, address, at least "
-     "one brand and a capacity above zero (FR5); the distances to the delivery areas are stored with it (H-04). (3) Edit: a new "
-     "capacity is used at once by the load rules, so lowering it can move a hub into Full (H-07). (4) Deactivate is a soft-delete: "
-     "the hub stays in the order history and in R2 but is no longer offered to customers (FR24, H-09), and it can be reactivated."),
-    ("UC2 – alternate and exception flows. ",
-     "A1: a capacity of 0 or below, or no brand – the form shows the rule and nothing is saved (H-05, H-06). A2: deactivating a hub "
-     "that still has active orders is refused (A-07, H-08). A3: when a hub is full, customers are offered the other hubs in range "
-     "(A-04, H-03). E2E-08 runs create, edit, the refused deactivation of the busy Hub D1 and a soft-delete in a real browser."),
+    ("UC1 Place and Manage Orders – main flow (Local Customer or Foreign Tourist, owner 524H0055)", [
+        ("1.", "The customer signs in and picks a delivery area. /hubs lists the hubs that deliver there (8.0 km, BR2) with their "
+               "load band; a hub at 90 % or more cannot be opened (BR8)."),
+        ("2.", "On the menu only available items can be added (BR12). The cart is kept in the session."),
+        ("3.", "The checkout asks PricingService.Quote for every price line in the BR10 order – subtotal S, Quiet Kitchen Q, voucher V, "
+               "delivery D, peak R1, rain R2 – and rounds the total once (BR11). The payment list comes from the resolver for this "
+               "customer type (BR13); COD is not allowed above 1,000,000 ₫ (BR14)."),
+        ("4.", "Place order: OrderService.PlaceAsync checks BR8 again, pays through the chosen strategy and saves the order, its "
+               "lines, the price snapshot, the payment and the first history row in one transaction. The status is Placed."),
+        ("5.", "The customer follows the order on /orders/{id}. While it is Placed they can edit it, re-priced from the snapshot "
+               "(BR17); while it is Placed or Confirmed they can cancel it, and an online payment is refunded in full (BR16, FR23)."),
+    ]),
+    ("UC1 – alternate and exception flows", [
+        ("A1", "The hub reached 90 % between the menu and the order: the order is refused and nothing is stored (OS-01)."),
+        ("A2", "The voucher is expired, used up or below its minimum subtotal: the order is priced without it and the reason is "
+               "shown in the customer's language (BR9, M-02)."),
+        ("A3", "The subtotal is below 50,000 ₫: refused (BR1, T-01)."),
+        ("A4", "A PayPal approval or a VNPay payment result is still pending: the kitchen cannot confirm the order (SM-05). A buyer "
+               "who cancels on the PayPal page gets the order cancelled and is not charged."),
+        ("A5", "The customer tries to cancel after cooking started: OrderStateMachine refuses it, also from a stale browser page "
+               "(BR16, OS-06, E2E-05)."),
+    ]),
+    ("UC2 Manage Hubs & Capacity – main flow (System Admin, owner 524H0169)", [
+        ("1.", "/admin/hubs lists every hub with its capacity, the orders in Confirmed or Preparing, the load compared unrounded "
+               "(A-06) and its band: Quiet below 30 % (BR7), Normal, Full from 90 % (BR8) (H-01, H-02)."),
+        ("2.", "New hub: code, name, address, at least one brand and a capacity above zero (FR5). The distances to the delivery "
+               "areas are stored with it (H-04)."),
+        ("3.", "Edit: a new capacity is used at once by the load rules, so lowering it can move a hub into Full (H-07)."),
+        ("4.", "Deactivate is a soft-delete: the hub stays in the order history and in R2 but is no longer offered to customers "
+               "(FR24, H-09). It can be reactivated."),
+    ]),
+    ("UC2 – alternate and exception flows", [
+        ("A1", "A capacity of 0 or below, or no brand: the form shows the rule and nothing is saved (H-05, H-06)."),
+        ("A2", "Deactivating a hub that still has active orders is refused (A-07, H-08)."),
+        ("A3", "When a hub is full, customers are offered the other hubs in range (A-04, H-03)."),
+        ("", "E2E-08 runs create, edit, the refused deactivation of the busy Hub D1 and a soft-delete in a real browser."),
+    ]),
 ]
-
 # Tier 4 parts: (part, owner, where in the code, evidence)
 TIER4_ROWS = [
     ("(a) Live payment gateway: VNPay Sandbox (FR36)", "524H0055",

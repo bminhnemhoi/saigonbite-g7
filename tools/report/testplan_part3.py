@@ -203,7 +203,7 @@ E2E = [
 
 MANUAL = [
     ("M-01", "Admin edits a menu item and marks one sold out", "admin; Bánh mì thịt nướng 35,000 → 38,000; Cơm tấm sườn not available",
-     "Menu shows 38,000; Cơm tấm cannot be added", "38,000 shown; Cơm tấm marked Sold out · BR12, no Add button", "FR29 / BR12"),
+     "Menu shows 38,000; Cơm tấm cannot be added", "38,000 shown; Cơm tấm shown as Hết món (Sold out), no Add button", "FR29 / BR12"),
     ("M-02", "Admin creates a voucher and deactivates WELCOME10", "admin: TEST20 (FIXED 20,000, min. 100,000), WELCOME10 deactivated; customer cart at Hub TD", "TEST20 applies; WELCOME10 refused with a reason",
      "WELCOME10 refused (Mã WELCOME10 đã ngừng áp dụng); TEST20 gives V = 20,000", "FR30 / BR9"),
     ("M-03", "Admin deactivates a customer", "admin deactivates customer 0901234561, who then signs in", "Customer cannot sign in; account kept in the list", "Sign-in refused with the FR31 message; row kept, shown Inactive", "FR31, FR24"),
