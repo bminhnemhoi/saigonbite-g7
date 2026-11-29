@@ -45,11 +45,12 @@
 </div>
 @section Scripts {
 <script>
+const themeColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 new Chart(document.getElementById('prep'), {
   type: 'bar',
   data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => r.Hub.Code))),
-          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => Math.Round(r.AvgPrepMinutes ?? 0, 1)))), backgroundColor: '#12263A', borderRadius: 6 }] },
-  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#EEF1F4' } }, x: { grid: { display: false } } } }
+          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => Math.Round(r.AvgPrepMinutes ?? 0, 1)))), backgroundColor: themeColor('--sb-forest'), borderRadius: 6 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: themeColor('--sb-line') } }, x: { grid: { display: false } } } }
 });
 </script>
 }

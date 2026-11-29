@@ -88,27 +88,27 @@
 (() => {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   Chart.defaults.font.family = '"Be Vietnam Pro","Segoe UI",Arial,sans-serif';
-  Chart.defaults.color = '#5B6B7A';
+  Chart.defaults.color = css('--sb-slate');
   const days = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => d.Day.ToString("dd/MM"))));
   const rev = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => Math.Round(d.Revenue / 1_000_000m, 2))));
   new Chart(document.getElementById('trend'), {
     type: 'line',
-    data: { labels: days, datasets: [{ data: rev, borderColor: '#E4572E', backgroundColor: 'rgba(228,87,46,.10)', fill: true, tension: .3, pointRadius: 3 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#EEF1F4' } }, x: { grid: { display: false } } } }
+    data: { labels: days, datasets: [{ data: rev, borderColor: css('--sb-chili'), backgroundColor: css('--sb-chili-50'), fill: true, tension: .3, pointRadius: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: css('--sb-line') } }, x: { grid: { display: false } } } }
   });
   const stateLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => L.Status(s))));
   const stateData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => Model.OrdersByState.GetValueOrDefault(s))));
   new Chart(document.getElementById('states'), {
     type: 'doughnut',
-    data: { labels: stateLabels, datasets: [{ data: stateData, backgroundColor: ['#2E7DAF', '#E4572E', '#E9A23B', '#1E8A5F', '#12263A'], borderWidth: 0 }] },
+    data: { labels: stateLabels, datasets: [{ data: stateData, backgroundColor: [css('--sb-blue'), css('--sb-chili'), css('--sb-amber'), css('--sb-green'), css('--sb-forest')], borderWidth: 0 }] },
     options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } } }
   });
   const mixLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => L.Method(m.Method))));
   const mixData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => Math.Round(m.Revenue / 1_000_000m, 2))));
   new Chart(document.getElementById('mix'), {
     type: 'bar',
-    data: { labels: mixLabels, datasets: [{ data: mixData, backgroundColor: '#12263A', borderRadius: 6 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: '#EEF1F4' } }, y: { grid: { display: false } } } }
+    data: { labels: mixLabels, datasets: [{ data: mixData, backgroundColor: css('--sb-forest'), borderRadius: 6 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: css('--sb-line') } }, y: { grid: { display: false } } } }
   });
 
   // Live load: refresh every 15 s without reloading the page.

@@ -8,11 +8,11 @@
 }
 <div class="auth-wrap">
     <div class="auth-side">
-        <img src="~/img/scene/@(tourist ? "ctx-night-market.jpg" : "ctx-saigon-street.jpg")" alt="">
+        <img src="~/img/landing-v5/hero-saigon.webp" alt="">
         <div class="tx">
             <span class="pill pill-chili" style="background:#fff">BR18</span>
             <h2 class="mt-3">@(tourist ? L["Khách du lịch: hộ chiếu và e-mail.", "Visiting Saigon? Use your passport and e-mail."] : L["Khách nội địa: chỉ cần số điện thoại.", "Local customers: just your phone number."])</h2>
-            <p style="color:#D5DEE7">@(tourist
+            <p>@(tourist
                 ? L["Bạn trả bằng Apple Pay, PayPal hoặc tiền mặt. Mã xác minh gửi qua e-mail (mô phỏng).", "Pay with Apple Pay, PayPal or cash. We e-mail you a code (simulated)."]
                 : L["Bạn trả bằng MoMo, VNPay hoặc tiền mặt. Mã OTP gửi qua SMS (mô phỏng).", "Pay with MoMo, VNPay or cash. We text you a code (simulated)."])</p>
         </div>

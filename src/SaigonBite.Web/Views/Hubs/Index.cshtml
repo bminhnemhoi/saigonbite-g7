@@ -5,13 +5,11 @@
     int? cartHub = ViewBag.CartHubId;
     string Img(Hub h) => h.Code switch { "D1" => "ctx-night-ben-thanh.jpg", "BT" => "ctx-saigon-street.jpg", "TD" => "ctx-kitchen-line.jpg", _ => "ctx-chef-kitchen.jpg" };
 }
-<div class="hero mb-4" style="position:relative;border-radius:20px;overflow:hidden;min-height:210px;color:#fff">
-    <img src="~/img/scene/ctx-skyline-night.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,38,58,.93) 0%,rgba(18,38,58,.7) 50%,rgba(18,38,58,.1) 100%)"></div>
-    <div style="position:relative;padding:30px 34px;max-width:680px">
+<div class="hero brand-hub-hero mb-4">
+    <div>
         <span class="pill pill-chili" style="background:#fff">@L["Bước 1 · Chọn bếp", "Step 1 · Choose a hub"]</span>
-        <h1 class="fw-800 mt-2 mb-2" style="font-size:30px;letter-spacing:-.02em">@L["Bếp gần", "Hubs near"] @area.Name</h1>
-        <p class="mb-0" style="color:#D5DEE7">@L["Tải bếp = đơn đã xác nhận + đang nấu ÷ sức chứa. Dưới 30% giảm 10% tiền món; từ 90% bếp tạm ngưng nhận đơn.",
+        <h1 class="mt-2 mb-2">@L["Bếp gần", "Hubs near"] @area.Name</h1>
+        <p class="mb-0">@L["Tải bếp = đơn đã xác nhận + đang nấu ÷ sức chứa. Dưới 30% giảm 10% tiền món; từ 90% bếp tạm ngưng nhận đơn.",
                                                 "Load = confirmed + preparing orders ÷ capacity. Below 30% you get 10% off the food; from 90% the hub pauses new orders."]</p>
     </div>
 </div>
