@@ -1,0 +1,47 @@
+@model string?
+@{
+    ViewData["Title"] = L["Đăng nhập", "Sign in"];
+    ViewData["Wide"] = true;
+    ViewData["NoFlash"] = true;
+}
+<div class="auth-wrap">
+    <div class="auth-side">
+        <img src="~/img/scene/ctx-night-ben-thanh-warm.jpg" alt="">
+        <div class="tx">
+            <span class="pill pill-chili" style="background:#fff">SaigonBite</span>
+            <h2 class="mt-3">@L["Chào mừng trở lại.", "Welcome back."]</h2>
+            <p style="color:#D5DEE7">@L["Khách nội địa đăng nhập bằng số điện thoại. Khách du lịch, nhân viên bếp, shipper và quản trị viên đăng nhập bằng e-mail.",
+                                       "Local customers sign in with their phone number. Visitors, kitchen staff, shippers and admins use their e-mail."]</p>
+        </div>
+    </div>
+    <div class="auth-form">
+        <div class="auth-card">
+            <partial name="_Flash" />
+            <h1 class="section-title mb-1" style="font-size:26px">@L["Đăng nhập", "Sign in"]</h1>
+            <p class="text-slate mb-4">@L["Chưa có tài khoản?", "No account yet?"] <a class="text-chili fw-semibold" href="/account/register">@L["Tạo tài khoản", "Create one"]</a></p>
+            <form method="post" action="/account/login" class="d-flex flex-column gap-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Model">
+                <div>
+                    <label class="form-label" for="identifier">@L["Số điện thoại hoặc e-mail", "Phone number or e-mail"]</label>
+                    <input class="form-control" id="identifier" name="identifier" value="@ViewBag.Identifier" autocomplete="username" required autofocus>
+                </div>
+                <div>
+                    <label class="form-label" for="password">@L["Mật khẩu", "Password"]</label>
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary w-100" type="submit" data-testid="login">@L["Đăng nhập", "Sign in"]</button>
+            </form>
+            <details class="mt-4 small">
+                <summary class="text-slate">@L["Tài khoản demo", "Demo accounts"]</summary>
+                <table class="table table-sm mt-2 mb-0 small">
+                    <tr><td>@L["Khách nội địa", "Local customer"]</td><td class="mono">0912345678</td><td class="mono">Customer@@2026</td></tr>
+                    <tr><td>@L["Khách du lịch", "Tourist"]</td><td class="mono">emma.wilson@@example.com</td><td class="mono">Customer@@2026</td></tr>
+                    <tr><td>Admin</td><td class="mono">admin@@saigonbite.vn</td><td class="mono">Admin@@2026</td></tr>
+                    <tr><td>@L["Bếp Hub TD", "Kitchen, Hub TD"]</td><td class="mono">kitchen.td@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
+                    <tr><td>Shipper</td><td class="mono">shipper.an@@saigonbite.vn</td><td class="mono">Staff@@2026</td></tr>
+                </table>
+            </details>
+        </div>
+    </div>
+</div>

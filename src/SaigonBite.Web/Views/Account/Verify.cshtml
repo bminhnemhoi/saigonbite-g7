@@ -1,0 +1,27 @@
+@model Customer
+@{
+    ViewData["Title"] = L["Xác minh tài khoản", "Verify your account"];
+    var local = Model is LocalCustomer;
+    var target = Model is LocalCustomer lc ? lc.PhoneNumber : Model.Email;
+}
+<div class="cardx p-4 p-md-5 mx-auto my-3" style="max-width:520px">
+    <div class="eyebrow mb-1">@(local ? "OTP · SMS" : "E-mail code")</div>
+    <h1 class="section-title" style="font-size:24px">@L["Nhập mã 6 số", "Enter the 6-digit code"]</h1>
+    <p class="text-slate">@L[$"Mã đã gửi tới {target}. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần (A-03).", $"We sent a code to {target}. It is valid for 5 minutes and allows 5 wrong attempts (A-03)."]</p>
+    @if (TempData["code"] is string code)
+    {
+        <div class="sim-banner mb-3" data-testid="sim-code">
+            <b>@L["Mô phỏng", "Simulation"]:</b> @L["hệ thống không gửi SMS/e-mail thật. Mã của bạn là", "no real SMS or e-mail is sent. Your code is"]
+            <span class="mono fw-bold ms-1" data-code="@code">@code</span>
+        </div>
+    }
+    <form method="post" action="/account/verify/@Model.Id" class="d-flex gap-2">
+        @Html.AntiForgeryToken()
+        <input class="form-control code-box text-center" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+        <button class="btn btn-primary px-4">@L["Xác minh", "Verify"]</button>
+    </form>
+    <form method="post" action="/account/verify/@Model.Id/resend" class="mt-3">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-link p-0 text-chili">@L["Gửi lại mã", "Send a new code"]</button>
+    </form>
+</div>
