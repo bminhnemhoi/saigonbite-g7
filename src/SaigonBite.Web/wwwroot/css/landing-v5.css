@@ -151,9 +151,16 @@
     0 8px 20px #a0430830;
 }
 .v5-outline {
-  background: #fffdf4;
-  color: #163c26 !important;
-  border-color: #2e7d36;
+  --bs-btn-bg: #fffdf4;
+  --bs-btn-color: #163c26;
+  --bs-btn-border-color: #2e7d36;
+  --bs-btn-hover-bg: #edf6e8;
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  --bs-btn-active-bg: #e4f0dc;
+  --bs-btn-active-color: var(--bs-btn-color);
+  --bs-btn-active-border-color: var(--bs-btn-border-color);
+  border-color: var(--bs-btn-border-color);
   box-shadow: 0 2px 0 #1c6b4a;
 }
 .v5-wave,
@@ -1080,10 +1087,8 @@
   }
 
   .v5-hero .v5-outline {
-    min-height: 42px;
-    border: 0;
+    min-height: 44px;
     box-shadow: none;
-    background: #fff8e8df;
   }
 
   .v5-hero .v5-wave {
