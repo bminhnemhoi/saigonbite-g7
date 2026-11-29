@@ -1,0 +1,59 @@
+@model IReadOnlyList<HubOption>
+@{
+    ViewData["Title"] = L["Chọn bếp", "Choose a hub"];
+    var area = (DeliveryArea)ViewBag.Area;
+    int? cartHub = ViewBag.CartHubId;
+    string Img(Hub h) => h.Code switch { "D1" => "ctx-night-ben-thanh.jpg", "BT" => "ctx-saigon-street.jpg", "TD" => "ctx-kitchen-line.jpg", _ => "ctx-chef-kitchen.jpg" };
+}
+<div class="hero mb-4" style="position:relative;border-radius:20px;overflow:hidden;min-height:210px;color:#fff">
+    <img src="~/img/scene/ctx-skyline-night.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,38,58,.93) 0%,rgba(18,38,58,.7) 50%,rgba(18,38,58,.1) 100%)"></div>
+    <div style="position:relative;padding:30px 34px;max-width:680px">
+        <span class="pill pill-chili" style="background:#fff">@L["Bước 1 · Chọn bếp", "Step 1 · Choose a hub"]</span>
+        <h1 class="fw-800 mt-2 mb-2" style="font-size:30px;letter-spacing:-.02em">@L["Bếp gần", "Hubs near"] @area.Name</h1>
+        <p class="mb-0" style="color:#D5DEE7">@L["Tải bếp = đơn đã xác nhận + đang nấu ÷ sức chứa. Dưới 30% giảm 10% tiền món; từ 90% bếp tạm ngưng nhận đơn.",
+                                                "Load = confirmed + preparing orders ÷ capacity. Below 30% you get 10% off the food; from 90% the hub pauses new orders."]</p>
+    </div>
+</div>
+
+<div class="d-flex flex-column gap-3" data-testid="hub-list">
+@foreach (var o in Model)
+{
+    var band = o.Load.Band;
+    var off = !o.CanOrder;
+    <div class="hub @(off ? "off" : "") @(cartHub == o.Hub.Id ? "sel" : "")" data-hub="@o.Hub.Code">
+        <img src="~/img/scene/@Img(o.Hub)" alt="">
+        <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h3 class="fs-5 fw-bold mb-0">@o.Hub.Name</h3>
+                @if (!o.InRange) { <span class="pill pill-gray"><i class="bi bi-slash-circle"></i>@L["Ngoài vùng giao 8 km", "Beyond the 8 km delivery area"]</span> }
+                else if (band == LoadBand.Full) { <span class="pill pill-red"><i class="bi bi-pause-circle"></i>@L["Đầy · tạm ngưng nhận đơn", "Full · not taking orders"]</span> }
+                else if (band == LoadBand.Quiet) { <span class="pill pill-green"><i class="bi bi-tag"></i>@L["Bếp vắng · giảm 10%", "Quiet · 10% off"]</span> }
+                else { <span class="pill pill-amber">@L["Bình thường", "Normal"]</span> }
+            </div>
+            <div class="small text-slate mt-1">@o.Hub.Address · @string.Join(", ", o.Hub.HubBrands.Select(b => b.Brand.Name))</div>
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-2 small">
+                <div class="d-flex align-items-center gap-2" style="min-width:220px">
+                    <div class="loadbar flex-grow-1"><i class="@(band == LoadBand.Full ? "lb-red" : band == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(o.Load.Load * 100)))%"></i></div>
+                    <b data-testid="load">@L.Percent(o.Load.Load)</b><span class="text-mute">· @o.Load.ActiveOrders/@o.Load.Capacity @L["đơn", "orders"]</span>
+                </div>
+                <span><i class="bi bi-signpost-2 me-1 text-chili"></i>@L.Km(o.DistanceKm)</span>
+            </div>
+        </div>
+        <div class="text-end">
+            @if (o.CanOrder)
+            {
+                <a class="btn btn-primary" href="/hubs/@o.Hub.Id/menu" data-testid="open-@o.Hub.Code">@L["Xem thực đơn", "View menu"]</a>
+            }
+            else
+            {
+                <button class="btn btn-soft" disabled>@(o.InRange ? L["Chọn bếp khác", "Choose another hub"] : L["Không giao", "No delivery"])</button>
+            }
+        </div>
+    </div>
+}
+</div>
+@if (Model.Count == 0)
+{
+    <div class="cardx empty">@L["Chưa có bếp nào giao tới địa chỉ này.", "No hub delivers to this address yet."]</div>
+}

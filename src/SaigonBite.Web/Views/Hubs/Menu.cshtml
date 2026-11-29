@@ -1,0 +1,87 @@
+@model HubMenu
+@{
+    ViewData["Title"] = Model.Hub.Name;
+    var option = (HubOption)ViewBag.Option;
+    var cart = (Cart)ViewBag.Cart;
+    var items = Model.Brands.SelectMany(b => b.Items).ToDictionary(i => i.Id);
+    var inCart = cart.HubId == Model.Hub.Id ? cart.Items.Where(i => items.ContainsKey(i.MenuItemId)).ToList() : new List<CartItem>();
+    var subtotal = inCart.Sum(i => items[i.MenuItemId].Price * i.Quantity);
+    string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
+}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <a class="btn btn-soft btn-sm" href="/hubs"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="section-title mb-0" style="font-size:24px">@Model.Hub.Name</h1>
+        <div class="small text-slate">@Model.Hub.Address · @L.Km(option.DistanceKm) · @L["tải", "load"] @L.Percent(option.Load.Load)
+            @if (option.Load.Band == LoadBand.Quiet) { <span class="pill pill-green ms-1">@L["Bếp vắng −10%", "Quiet −10%"]</span> }
+        </div>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        @foreach (var brand in Model.Brands)
+        {
+            <div class="mb-4">
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <h2 class="fs-5 fw-bold mb-0">@brand.Name</h2><span class="small text-slate">@brand.Category</span>
+                </div>
+                <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-xl-3">
+                    @foreach (var item in brand.Items)
+                    {
+                        <div class="col">
+                            <div class="cardx p-3 h-100 dish @(item.IsAvailable ? "" : "sold")" data-item="@item.Name">
+                                <div class="imgw mb-2"><img src="~/img/food/@(item.ImageFile ?? "pho-bo-tai.jpg")" alt="@Name(item)" loading="lazy"></div>
+                                <div class="fw-semibold">@Name(item)</div>
+                                <div class="small text-slate mb-2" style="min-height:38px">@item.Description</div>
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span class="price fw-bold">@L.Money(item.Price)</span>
+                                    @if (item.IsAvailable)
+                                    {
+                                        <form method="post" action="/cart/add">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="hubId" value="@Model.Hub.Id"><input type="hidden" name="menuItemId" value="@item.Id">
+                                            <button class="btn btn-primary btn-sm" data-testid="add-@item.Id"><i class="bi bi-plus-lg"></i> @L["Thêm", "Add"]</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="pill pill-gray">@L["Hết món", "Sold out"] · BR12</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="cardx p-4 cart-box" id="cart">
+            <h2 class="section-title mb-3" style="font-size:18px"><i class="bi bi-bag me-2"></i>@L["Giỏ hàng", "Your cart"]</h2>
+            @if (inCart.Count == 0)
+            {
+                <div class="text-slate small">@L["Chưa có món. Đơn tối thiểu 50.000đ tiền món (BR1).", "Nothing yet. The minimum order is 50,000 ₫ of items (BR1)."]</div>
+            }
+            else
+            {
+                @foreach (var line in inCart)
+                {
+                    var it = items[line.MenuItemId];
+                    <form method="post" action="/cart/set" class="d-flex align-items-center gap-2 py-2 border-bottom">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="menuItemId" value="@it.Id"><input type="hidden" name="back" value="/hubs/@Model.Hub.Id/menu#cart">
+                        <div class="flex-grow-1 small"><div class="fw-semibold">@Name(it)</div><div class="text-slate">@L.Money(it.Price)</div></div>
+                        <input class="form-control form-control-sm qty-input" type="number" name="quantity" min="0" max="20" value="@line.Quantity" onchange="this.form.submit()" aria-label="Quantity">
+                    </form>
+                }
+                <div class="sum-row mt-2"><span class="k">@L["Tạm tính", "Subtotal"]</span><span class="fw-bold">@L.Money(subtotal)</span></div>
+                @if (subtotal < 50000)
+                {
+                    <div class="small text-danger mb-2">@L["Thêm món để đạt tối thiểu 50.000đ (BR1).", "Add items to reach the 50,000 ₫ minimum (BR1)."]</div>
+                }
+                <a class="btn btn-primary w-100 mt-2" href="/checkout" data-testid="go-checkout">@L["Thanh toán", "Checkout"]</a>
+                <form method="post" action="/cart/clear" class="mt-2">@Html.AntiForgeryToken()<button class="btn btn-link btn-sm text-slate p-0">@L["Xoá giỏ", "Empty the cart"]</button></form>
+            }
+        </div>
+    </div>
+</div>
