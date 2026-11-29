@@ -27,7 +27,7 @@ ap.add_argument("--paypal", choices=["simulated", "sandbox"], default="simulated
 a = ap.parse_args()
 SIMULATED = a.paypal == "simulated"
 ROOT, EV, E2E = pathlib.Path(a.root), pathlib.Path(a.evidence), pathlib.Path(a.e2e)
-DATE = "29/11/2026"
+DATE = "30/11/2026"
 
 
 def ids_in(text):

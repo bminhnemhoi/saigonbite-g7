@@ -382,7 +382,7 @@ AI_ROWS = [
      "Checked against the rubric, the Part 3 instructions and the code; verdicts generated from the test result files"],
 ]
 
-RUN_DATE = "29 November 2026"
+RUN_DATE = "30 November 2026"
 
 CR_TEXT = ("Add one new payment method for Local Customers – the ZaloPay e-wallet – next to MoMo, VNPay and COD, without changing how "
            "the existing methods work. The team set this Change Request in Week 5 from the example the specification gives "
