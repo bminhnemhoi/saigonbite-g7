@@ -1,0 +1,94 @@
+@{
+    ViewData["Title"] = L["Món ngon Sài Gòn từ bếp gần bạn", "Saigon food from the kitchen nearest to you"];
+    ViewData["Wide"] = true;
+    var hubs = (IReadOnlyList<HubOption>)ViewBag.Hubs;
+    var start = User.IsInRole("Customer") ? "/hubs" : "/account/login?returnUrl=%2Fhubs";
+}
+<section class="lp-hero">
+    <img src="~/img/scene/ctx-night-skyline-river.jpg" alt="@L["Sài Gòn về đêm bên sông", "Saigon skyline at night"]">
+    <div class="in">
+        <span class="pill pill-chili" style="background:#fff">@L["Bếp chỉ giao hàng · 3 thương hiệu · 4 bếp", "Delivery-only kitchens · 3 brands · 4 hubs"]</span>
+        <h1>@L["Sài Gòn lên đèn,", "Saigon lights up,"] <em>@L["bếp gần bạn vẫn nóng.", "your nearest kitchen is still hot."]</em></h1>
+        <p>@L["Đặt phở, bánh mì, poke từ bếp gần nhất. Bếp đang vắng giảm 10% tiền món; bếp quá tải tạm ngưng nhận đơn để món đến tay bạn vẫn nóng.",
+              "Order phở, bánh mì or a poke bowl from the nearest kitchen. A quiet kitchen takes 10% off your food; a full one pauses new orders so your food still arrives hot."]</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-primary btn-lg px-4" href="@start" data-testid="cta-order">@L["Đặt món ngay", "Order now"]</a>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="btn btn-lg px-4" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)" href="/account/register?type=tourist">@L["Khách du lịch? Đăng ký bằng hộ chiếu", "Visiting? Sign up with your passport"]</a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="lp-sec">
+    <div class="eyebrow mb-1">@L["Cách đặt món", "How it works"]</div>
+    <h2 class="mb-4">@L["Ba bước, giá rõ từng dòng", "Three steps, every line of the price explained"]</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><div class="lp-step"><div class="n mb-3">1</div><h5 class="fw-bold">@L["Chọn bếp gần bạn", "Pick a nearby hub"]</h5><p class="text-slate mb-0">@L["Mỗi bếp hiện khoảng cách và mức tải: vắng, bình thường hoặc đầy. Bếp ngoài 8 km không giao.", "Each hub shows its distance and load: quiet, normal or full. Hubs beyond 8 km do not deliver."]</p></div></div>
+        <div class="col-md-4"><div class="lp-step"><div class="n mb-3">2</div><h5 class="fw-bold">@L["Chọn món từ 3 thương hiệu", "Mix three brands"]</h5><p class="text-slate mb-0">@L["Phở, bánh mì và bowl nấu chung một bếp, giao chung một đơn.", "Phở, bánh mì and bowls are cooked in one kitchen and delivered as one order."]</p></div></div>
+        <div class="col-md-4"><div class="lp-step"><div class="n mb-3">3</div><h5 class="fw-bold">@L["Thanh toán và theo dõi", "Pay and track"]</h5><p class="text-slate mb-0">@L["MoMo, VNPay, tiền mặt cho khách nội địa; Apple Pay, PayPal, tiền mặt cho khách du lịch.", "MoMo, VNPay or cash for local customers; Apple Pay, PayPal or cash for visitors."]</p></div></div>
+    </div>
+</section>
+
+<section class="lp-sec pt-0">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-7">
+            <div class="eyebrow mb-1">@L["Bếp gần bạn lúc này", "Hubs near you right now"]</div>
+            <h2 class="mb-3">@L["Tải bếp cập nhật theo thời gian thực", "Live kitchen load"]</h2>
+            <div class="cardx overflow-hidden">
+                <table class="sb">
+                    <thead><tr><th>Hub</th><th>@L["Khoảng cách", "Distance"]</th><th style="width:38%">@L["Tải", "Load"]</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var h in hubs)
+                    {
+                        var band = h.Load.Band;
+                        <tr>
+                            <td><b>@h.Hub.Name</b></td>
+                            <td>@L.Km(h.DistanceKm)</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="loadbar flex-grow-1"><i class="@(band == LoadBand.Full ? "lb-red" : band == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(h.Load.Load * 100)))%"></i></div><b>@L.Percent(h.Load.Load)</b></div></td>
+                            <td class="text-end">
+                                @if (!h.InRange) { <span class="pill pill-gray">@L["Ngoài 8 km", "Beyond 8 km"]</span> }
+                                else if (band == LoadBand.Full) { <span class="pill pill-red">@L["Đầy", "Full"]</span> }
+                                else if (band == LoadBand.Quiet) { <span class="pill pill-green">−10%</span> }
+                                else { <span class="pill pill-amber">@L["Bình thường", "Normal"]</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="eyebrow mb-1">@L["Ví dụ một đơn", "One order, priced"]</div>
+            <h2 class="mb-3">@L["205.000đ được tính thế nào", "How 205,000 ₫ is worked out"]</h2>
+            <div class="cardx p-4">
+                <div class="small text-slate mb-2">@L["2 phở bò tái, 1 gỏi cuốn, 1 bánh mì · Hub TD (tải 20%) · 3,2 km · 15:00", "2 rare beef phở, 1 spring roll, 1 bánh mì · Hub TD (20% load) · 3.2 km · 3 pm"]</div>
+                <div class="sum-row"><span class="k">@L["Tạm tính", "Subtotal"]<span class="br">BR1</span></span><span>@L.Money(200000)</span></div>
+                <div class="sum-row minus"><span class="k">@L["Bếp vắng −10%", "Quiet kitchen −10%"]<span class="br">BR7</span></span><span class="v">−@L.Money(20000)</span></div>
+                <div class="sum-row"><span class="k">@L["Phí giao 3,2 km", "Delivery 3.2 km"]<span class="br">BR3</span></span><span>@L.Money(25000)</span></div>
+                <div class="sum-total"><div class="fw-bold">@L["Tổng", "Total"]</div><div class="v">@L.Money(205000)</div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="lp-sec pt-0">
+    <div class="eyebrow mb-1">@L["Thương hiệu", "Brands"]</div>
+    <h2 class="mb-4">@L["Ba bếp ảo, một chuyến giao", "Three virtual brands, one delivery"]</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><div class="lp-brand"><img src="~/img/food/pho-bo-tai.jpg" alt="Phở bò tái"><div class="p-3"><h5 class="fw-bold mb-1">Pho Express</h5><div class="text-slate small">Phở, bún bò Huế, bún chả</div></div></div></div>
+        <div class="col-md-4"><div class="lp-brand"><img src="~/img/food/banh-mi-thit-nuong.jpg" alt="Bánh mì thịt nướng"><div class="p-3"><h5 class="fw-bold mb-1">Banh Mi Corner</h5><div class="text-slate small">Bánh mì, gỏi cuốn, cơm tấm, cà phê</div></div></div></div>
+        <div class="col-md-4"><div class="lp-brand"><img src="~/img/food/poke-ca-hoi.jpg" alt="Poke cá hồi"><div class="p-3"><h5 class="fw-bold mb-1">Green Bowl</h5><div class="text-slate small">Poke cá hồi, salad gà nướng, nước ép</div></div></div></div>
+    </div>
+    <div class="cardx p-4 mt-4 d-flex flex-wrap gap-4 align-items-center justify-content-between">
+        <div>
+            <h5 class="fw-bold mb-1">@L["Sẵn sàng gọi món?", "Hungry?"]</h5>
+            <div class="text-slate">@L["Đăng ký bằng số điện thoại Việt Nam hoặc bằng hộ chiếu nếu bạn là khách du lịch.", "Sign up with a Vietnamese phone number, or with your passport if you are visiting."]</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" href="@start">@L["Đặt món ngay", "Order now"]</a>
+            <a class="btn btn-soft" href="/account/register">@L["Tạo tài khoản", "Create an account"]</a>
+        </div>
+    </div>
+</section>
