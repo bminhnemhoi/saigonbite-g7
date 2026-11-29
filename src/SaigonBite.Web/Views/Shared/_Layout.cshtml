@@ -1,6 +1,7 @@
 ﻿@inject CartStore Carts
 @{
     var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
+    var isLogin = ViewData["BodyClass"] as string == "login-page";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isCustomer = User.IsInRole("Customer");
     var cart = isCustomer ? Carts.Get() : null;
@@ -61,7 +62,7 @@
                     </ul>
                 </div>
             }
-            else
+            else if (!isLogin)
             {
                 <a class="btn btn-soft btn-sm" href="/account/login">@L["Đăng nhập", "Sign in"]</a>
                 <a class="btn btn-primary btn-sm d-none d-sm-inline-block" href="/account/register">@L["Tạo tài khoản", "Sign up"]</a>
@@ -73,7 +74,7 @@
     @if (ViewData["NoFlash"] is not true) { <partial name="_Flash" /> }
     @RenderBody()
 </main>
-@if (ViewData["Bare"] is not true && !isLanding)
+@if (ViewData["Bare"] is not true && !isLanding && !isLogin)
 {
     <footer class="sb-foot">
         <div><b>SaigonBite</b> · @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
