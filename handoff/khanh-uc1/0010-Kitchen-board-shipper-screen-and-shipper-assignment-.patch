@@ -1,0 +1,420 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:37 +0700
+Subject: [PATCH 10/14] Kitchen board, shipper screen and shipper assignment
+ (supporting use case F)
+
+Kitchen staff confirm, cook, mark ready or reject with a reason; the admin assigns an available shipper to a Ready
+order (A-01); the shipper confirms cash before delivering a COD order (BR14) or reports a failed delivery (A-02).
+---
+ .../Admin/AdminOrdersController.cs            | 68 ++++++++++++++++
+ .../Controllers/StaffController.cs            | 78 +++++++++++++++++++
+ .../Views/Admin/Orders/Details.cshtml         | 51 ++++++++++++
+ .../Views/Admin/Orders/Index.cshtml           | 55 +++++++++++++
+ src/SaigonBite.Web/Views/Kitchen/Index.cshtml | 56 +++++++++++++
+ src/SaigonBite.Web/Views/Shipper/Index.cshtml | 53 +++++++++++++
+ 6 files changed, 361 insertions(+)
+ create mode 100644 src/SaigonBite.Web/Controllers/Admin/AdminOrdersController.cs
+ create mode 100644 src/SaigonBite.Web/Controllers/StaffController.cs
+ create mode 100644 src/SaigonBite.Web/Views/Admin/Orders/Details.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Admin/Orders/Index.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Kitchen/Index.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Shipper/Index.cshtml
+
+diff --git a/src/SaigonBite.Web/Controllers/Admin/AdminOrdersController.cs b/src/SaigonBite.Web/Controllers/Admin/AdminOrdersController.cs
+new file mode 100644
+index 0000000..db58790
+--- /dev/null
++++ b/src/SaigonBite.Web/Controllers/Admin/AdminOrdersController.cs
+@@ -0,0 +1,68 @@
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Orders;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Web.Controllers.Admin;
++
++// Orders and shipper assignment (supporting use case F, A-01). The admin may also cancel a Confirmed order (BR16).
++[Authorize(Roles = "Admin")]
++[Route("admin/orders")]
++public class AdminOrdersController : AppController
++{
++    private readonly IOrderService _orders;
++    private readonly IHubService _hubs;
++
++    public AdminOrdersController(IOrderService orders, IHubService hubs)
++    {
++        _orders = orders;
++        _hubs = hubs;
++    }
++
++    [HttpGet("")]
++    public async Task<IActionResult> Index(OrderStatus? status, int? hubId)
++    {
++        ViewBag.Status = status;
++        ViewBag.HubId = hubId;
++        ViewBag.Hubs = (await _hubs.ListAsync()).Select(r => r.Hub).ToList();
++        ViewBag.Shippers = await _orders.AvailableShippersAsync();
++        return View("~/Views/Admin/Orders/Index.cshtml", await _orders.AdminListAsync(status, hubId));
++    }
++
++    [HttpGet("{id:int}")]
++    public async Task<IActionResult> Details(int id) => View("~/Views/Admin/Orders/Details.cshtml", await _orders.GetAsync(id, Me));
++
++    [HttpPost("{id:int}/assign")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Assign(int id, int shipperId)
++    {
++        try
++        {
++            await _orders.AssignShipperAsync(id, shipperId, Me);
++            Ok("Đã phân công shipper.", "Shipper assigned.");
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++        }
++        return BackOr("/admin/orders?status=Ready");
++    }
++
++    [HttpPost("{id:int}/cancel")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Cancel(int id, string? reason)
++    {
++        try
++        {
++            await _orders.CancelAsync(id, Me, string.IsNullOrWhiteSpace(reason) ? "Cancelled by admin" : reason);
++            Ok("Đã hủy đơn; tiền online được hoàn đủ.", "Order cancelled; online payment refunded.");
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++        }
++        return Redirect($"/admin/orders/{id}");
++    }
++}
+diff --git a/src/SaigonBite.Web/Controllers/StaffController.cs b/src/SaigonBite.Web/Controllers/StaffController.cs
+new file mode 100644
+index 0000000..7afd900
+--- /dev/null
++++ b/src/SaigonBite.Web/Controllers/StaffController.cs
+@@ -0,0 +1,78 @@
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Orders;
++using SaigonBite.Data.Entities;
++using SaigonBite.Web.Infrastructure;
++
++namespace SaigonBite.Web.Controllers;
++
++// Kitchen board: confirm, prepare, mark ready, or reject a Placed order with a reason (BR15, BR16).
++[Authorize(Roles = "KitchenStaff")]
++[Route("kitchen")]
++public class KitchenController : AppController
++{
++    private readonly IOrderService _orders;
++    public KitchenController(IOrderService orders) => _orders = orders;
++
++    [HttpGet("")]
++    public async Task<IActionResult> Index() => View(await _orders.KitchenBoardAsync(Me.HubId ?? 0));
++
++    [HttpPost("{id:int}/move")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Move(int id, OrderStatus to, string? reason)
++    {
++        try
++        {
++            await _orders.MoveAsync(id, to, Me, reason);
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++        }
++        return Redirect("/kitchen");
++    }
++}
++
++// Shipper: pick up an assigned Ready order, confirm cash for COD, deliver or report a failed delivery (A-01, BR14).
++[Authorize(Roles = "Shipper")]
++[Route("shipper")]
++public class ShipperController : AppController
++{
++    private readonly IOrderService _orders;
++    public ShipperController(IOrderService orders) => _orders = orders;
++
++    [HttpGet("")]
++    public async Task<IActionResult> Index() => View(await _orders.ShipperQueueAsync(Me.UserId));
++
++    [HttpPost("{id:int}/move")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Move(int id, OrderStatus to, string? reason)
++    {
++        try
++        {
++            await _orders.MoveAsync(id, to, Me, reason);
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++        }
++        return Redirect("/shipper");
++    }
++
++    [HttpPost("{id:int}/cash")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Cash(int id)
++    {
++        try
++        {
++            await _orders.ConfirmCashAsync(id, Me);
++            Ok("Đã xác nhận thu tiền mặt.", "Cash collection confirmed.");
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++        }
++        return Redirect("/shipper");
++    }
++}
+diff --git a/src/SaigonBite.Web/Views/Admin/Orders/Details.cshtml b/src/SaigonBite.Web/Views/Admin/Orders/Details.cshtml
+new file mode 100644
+index 0000000..d6fc7a7
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Admin/Orders/Details.cshtml
+@@ -0,0 +1,51 @@
++@model Order
++@using SaigonBite.Web.Models
++@{
++    ViewData["Title"] = L["Đơn", "Order"] + " " + Model.Code;
++    ViewData["Subtitle"] = $"{Model.Hub.Name} · {Model.Customer.FullName}";
++}
++@section Actions { <a class="btn btn-soft btn-sm" href="/admin/orders"><i class="bi bi-arrow-left me-1"></i>@L["Danh sách đơn", "All orders"]</a> }
++<div class="row g-4">
++    <div class="col-lg-6">
++        <div class="cardx p-4 mb-4">
++            <div class="d-flex justify-content-between mb-3"><div class="eyebrow">@L["Lịch sử trạng thái", "Status history"] (NFR6)</div><span class="pill @L.StatusPill(Model.Status)">@L.Status(Model.Status)</span></div>
++            <table class="sb">
++                <thead><tr><th>@L["Lúc", "At"]</th><th>@L["Từ", "From"]</th><th>@L["Sang", "To"]</th><th>@L["Người thực hiện", "By"]</th></tr></thead>
++                <tbody>
++                @foreach (var h in Model.History)
++                {
++                    <tr><td class="small">@L.DateTimeShort(h.AtLocal)</td><td class="small">@(h.FromStatus is null ? "–" : L.Status(h.FromStatus.Value))</td><td class="small fw-semibold">@L.Status(h.ToStatus)</td>
++                        <td class="small">@h.ActorName@(h.ActorRole is null ? "" : $" · {L.Role(h.ActorRole.Value)}")@(h.Note is null ? "" : $" · {h.Note}")</td></tr>
++                }
++                </tbody>
++            </table>
++        </div>
++        @if (Model.Status == OrderStatus.Confirmed)
++        {
++            <form class="cardx p-4" method="post" action="/admin/orders/@Model.Id/cancel">
++                @Html.AntiForgeryToken()
++                <div class="eyebrow mb-2">@L["Hủy đơn đã xác nhận", "Cancel a confirmed order"] (BR16)</div>
++                <div class="d-flex gap-2"><input class="form-control" name="reason" placeholder="@L["Lý do", "Reason"]"><button class="btn btn-ghost text-danger">@L["Hủy đơn", "Cancel"]</button></div>
++            </form>
++        }
++    </div>
++    <div class="col-lg-6">
++        <div class="cardx p-4">
++            @foreach (var l in Model.Lines)
++            {
++                <div class="d-flex justify-content-between py-1"><span>@l.ItemName <span class="text-slate">× @l.Quantity</span></span><span>@L.Money(l.LineTotal)</span></div>
++            }
++            <hr>
++            <partial name="_Breakdown" model="new BreakdownVm(Model.Price, Model.DistanceKm, Model.Snapshot.HubLoad, Model.Snapshot.HeavyRain, Model.Snapshot.PlacedAtLocal, Model.VoucherCode, IsSnapshot: true)" />
++            <hr>
++            <dl class="kv">
++                <dt>@L["Giao đến", "Deliver to"]</dt><dd>@Model.DeliveryAddress</dd>
++                <dt>@L["Thanh toán", "Payment"]</dt><dd>@L.Method(Model.PaymentMethod) · @L.PaymentStatus(Model.Payment!.Status)</dd>
++                @if (Model.Payment.ProviderReference is not null) { <dt>@L["Mã giao dịch", "Reference"]</dt><dd class="mono">@Model.Payment.ProviderReference</dd> }
++                @if (Model.Payment.CaptureId is not null) { <dt>Capture ID</dt><dd class="mono">@Model.Payment.CaptureId</dd> }
++                @if (Model.Payment.RefundId is not null) { <dt>Refund ID</dt><dd class="mono">@Model.Payment.RefundId</dd> }
++                <dt>Shipper</dt><dd>@(Model.Shipper?.FullName ?? "–")</dd>
++            </dl>
++        </div>
++    </div>
++</div>
+diff --git a/src/SaigonBite.Web/Views/Admin/Orders/Index.cshtml b/src/SaigonBite.Web/Views/Admin/Orders/Index.cshtml
+new file mode 100644
+index 0000000..a119ae5
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Admin/Orders/Index.cshtml
+@@ -0,0 +1,55 @@
++@model IReadOnlyList<Order>
++@{
++    OrderStatus? status = ViewBag.Status;
++    int? hubId = ViewBag.HubId;
++    var hubs = (List<Hub>)ViewBag.Hubs;
++    var shippers = (IReadOnlyList<User>)ViewBag.Shippers;
++    ViewData["Title"] = status == OrderStatus.Ready ? L["Phân công shipper", "Shipper assignment"] : L["Đơn hàng", "Orders"];
++    ViewData["Subtitle"] = L["Admin phân công một shipper đang rảnh cho đơn Ready (A-01) và có thể hủy đơn đã xác nhận (BR16).", "Assign an available rider to a Ready order (A-01); cancel a Confirmed order if needed (BR16)."];
++}
++<form class="d-flex flex-wrap gap-2 mb-3" method="get" action="/admin/orders">
++    <select class="form-select form-select-sm" style="width:auto" name="status" onchange="this.form.submit()">
++        <option value="">@L["Mọi trạng thái", "All statuses"]</option>
++        @foreach (var s in Enum.GetValues<OrderStatus>()) { <option value="@s" selected="@(status == s)">@L.Status(s)</option> }
++    </select>
++    <select class="form-select form-select-sm" style="width:auto" name="hubId" onchange="this.form.submit()">
++        <option value="">@L["Mọi bếp", "All hubs"]</option>
++        @foreach (var h in hubs) { <option value="@h.Id" selected="@(hubId == h.Id)">@h.Name</option> }
++    </select>
++    <span class="ms-auto small text-slate align-self-center">@L[$"{shippers.Count} shipper đang rảnh", $"{shippers.Count} rider(s) available"]</span>
++</form>
++<div class="cardx overflow-auto">
++    <table class="sb" data-testid="orders-table">
++        <thead><tr><th>@L["Mã đơn", "Order"]</th><th>Hub</th><th>@L["Khách", "Customer"]</th><th>@L["Đặt lúc", "Placed"]</th><th>@L["Tổng", "Total"]</th><th>@L["Trạng thái", "Status"]</th><th>Shipper</th></tr></thead>
++        <tbody>
++        @foreach (var o in Model)
++        {
++            <tr data-order="@o.Code">
++                <td><a class="fw-bold mono text-navy" href="/admin/orders/@o.Id">@o.Code</a></td>
++                <td>@o.Hub.Code</td>
++                <td>@o.Customer.FullName<div class="small text-slate">@(o.Customer is ForeignTourist ? L["Du lịch", "Tourist"] : L["Nội địa", "Local"])</div></td>
++                <td>@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
++                <td>@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
++                <td><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>
++                <td style="min-width:220px">
++                    @if (o.Status == OrderStatus.Ready && o.ShipperId is null)
++                    {
++                        <form method="post" action="/admin/orders/@o.Id/assign" class="d-flex gap-2">
++                            @Html.AntiForgeryToken()
++                            <select class="form-select form-select-sm" name="shipperId" required>
++                                @foreach (var s in shippers) { <option value="@s.Id">@s.FullName</option> }
++                            </select>
++                            <button class="btn btn-primary btn-sm" data-testid="assign-@o.Code" @(shippers.Count == 0 ? "disabled" : "")>@L["Giao", "Assign"]</button>
++                        </form>
++                    }
++                    else
++                    {
++                        @(o.Shipper?.FullName ?? "–")
++                    }
++                </td>
++            </tr>
++        }
++        </tbody>
++    </table>
++    @if (Model.Count == 0) { <div class="empty">@L["Không có đơn nào.", "No orders."]</div> }
++</div>
+diff --git a/src/SaigonBite.Web/Views/Kitchen/Index.cshtml b/src/SaigonBite.Web/Views/Kitchen/Index.cshtml
+new file mode 100644
+index 0000000..4d972bb
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Kitchen/Index.cshtml
+@@ -0,0 +1,56 @@
++@model IReadOnlyList<Order>
++@{
++    ViewData["Title"] = L["Bảng đơn của bếp", "Kitchen board"];
++    ViewData["Subtitle"] = L["Xác nhận, nấu, báo sẵn sàng. Từ chối đơn mới phải ghi lý do (BR16).", "Confirm, cook, mark ready. Rejecting a new order needs a reason (BR16)."];
++    var cols = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready };
++}
++@section Actions { <a class="btn btn-soft btn-sm" href="/kitchen"><i class="bi bi-arrow-clockwise"></i></a> }
++<div class="row g-3">
++@foreach (var col in cols)
++{
++    var list = Model.Where(o => o.Status == col).ToList();
++    <div class="col-12 col-md-6 col-xl-3">
++        <div class="kcol" data-col="@col">
++            <h5><span>@L.Status(col)</span><span>@list.Count</span></h5>
++            @foreach (var o in list)
++            {
++                var mins = (int)(DateTime.UtcNow - o.PlacedAtUtc).TotalMinutes;
++                <div class="ticket" data-order="@o.Code">
++                    <div class="d-flex justify-content-between"><span class="id mono">@o.Code</span><span class="tm">@mins @L["phút", "min"]</span></div>
++                    <ul>
++                        @foreach (var l in o.Lines) { <li><b>@l.Quantity×</b>@l.ItemName</li> }
++                    </ul>
++                    <div class="small text-slate mb-2">@o.Customer.FullName · @L.Method(o.PaymentMethod)</div>
++                    @if (col == OrderStatus.Placed)
++                    {
++                        <form method="post" action="/kitchen/@o.Id/move" class="d-flex gap-2">
++                            @Html.AntiForgeryToken()<input type="hidden" name="to" value="Confirmed">
++                            <button class="btn btn-primary btn-sm flex-grow-1" data-testid="confirm-@o.Code">@L["Nhận đơn", "Confirm"]</button>
++                        </form>
++                        <form method="post" action="/kitchen/@o.Id/move" class="d-flex gap-2 mt-2">
++                            @Html.AntiForgeryToken()<input type="hidden" name="to" value="Cancelled">
++                            <input class="form-control form-control-sm" name="reason" placeholder="@L["Lý do từ chối", "Reason"]">
++                            <button class="btn btn-ghost btn-sm text-danger">@L["Từ chối", "Reject"]</button>
++                        </form>
++                    }
++                    else if (col == OrderStatus.Confirmed)
++                    {
++                        <form method="post" action="/kitchen/@o.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Preparing">
++                            <button class="btn btn-navy btn-sm w-100" data-testid="prepare-@o.Code">@L["Bắt đầu nấu", "Start cooking"]</button></form>
++                    }
++                    else if (col == OrderStatus.Preparing)
++                    {
++                        <form method="post" action="/kitchen/@o.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Ready">
++                            <button class="btn btn-navy btn-sm w-100" data-testid="ready-@o.Code">@L["Báo sẵn sàng", "Mark ready"]</button></form>
++                    }
++                    else
++                    {
++                        <div class="small"><i class="bi bi-bicycle me-1"></i>@(o.ShipperId is null ? L["Chờ Admin phân công shipper (A-01)", "Waiting for the admin to assign a rider (A-01)"] : L["Đã có shipper", "Rider assigned"])</div>
++                    }
++                </div>
++            }
++            @if (list.Count == 0) { <div class="empty small">—</div> }
++        </div>
++    </div>
++}
++</div>
+diff --git a/src/SaigonBite.Web/Views/Shipper/Index.cshtml b/src/SaigonBite.Web/Views/Shipper/Index.cshtml
+new file mode 100644
+index 0000000..611cf76
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Shipper/Index.cshtml
+@@ -0,0 +1,53 @@
++@model IReadOnlyList<Order>
++@{
++    ViewData["Title"] = L["Đơn được giao", "My deliveries"];
++    ViewData["Subtitle"] = L["Chỉ shipper được Admin phân công mới thao tác được đơn (A-01). Đơn COD phải xác nhận đã thu tiền trước khi báo giao xong (BR14).",
++                             "Only the rider the admin assigned can move an order (A-01). Confirm the cash before marking a COD order delivered (BR14)."];
++}
++@if (Model.Count == 0)
++{
++    <div class="cardx empty">@L["Chưa có đơn nào được phân công cho bạn.", "No order is assigned to you yet."]</div>
++}
++<div class="row g-3">
++@foreach (var o in Model)
++{
++    var cod = o.PaymentMethod == PaymentMethod.CashOnDelivery;
++    <div class="col-12 col-lg-6">
++        <div class="cardx p-4 h-100" data-order="@o.Code">
++            <div class="d-flex justify-content-between align-items-start mb-2">
++                <div><div class="fw-bold mono">@o.Code</div><div class="small text-slate">@o.Hub.Name → @o.DeliveryAddress</div></div>
++                <span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span>
++            </div>
++            <div class="small mb-2">@o.Customer.FullName · @L.Km(o.DistanceKm)</div>
++            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3" style="background:@(cod ? "var(--sb-amber-50)" : "var(--sb-green-50)")">
++                <span class="fw-semibold">@(cod ? L["Thu tiền mặt", "Collect cash"] : L["Đã thanh toán online", "Paid online"])</span>
++                <span class="fs-5 fw-800">@L.Money(o.Price.Total)</span>
++            </div>
++            @if (o.Status == OrderStatus.Ready)
++            {
++                <form method="post" action="/shipper/@o.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="to" value="OutForDelivery">
++                    <button class="btn btn-primary w-100" data-testid="pickup-@o.Code"><i class="bi bi-box-seam me-1"></i>@L["Đã lấy hàng, bắt đầu giao", "Picked up – start delivery"]</button></form>
++            }
++            else if (o.Status == OrderStatus.OutForDelivery)
++            {
++                @if (cod && !o.CashConfirmed)
++                {
++                    <form method="post" action="/shipper/@o.Id/cash" class="mb-2">@Html.AntiForgeryToken()
++                        <button class="btn btn-navy w-100" data-testid="cash-@o.Code"><i class="bi bi-cash-coin me-1"></i>@L[$"Xác nhận đã thu {L.Money(o.Price.Total)}", $"Confirm {L.Money(o.Price.Total)} collected"]</button></form>
++                }
++                <div class="d-flex gap-2">
++                    <form method="post" action="/shipper/@o.Id/move" class="flex-grow-1">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Delivered">
++                        <button class="btn btn-primary w-100" data-testid="deliver-@o.Code" @(cod && !o.CashConfirmed ? "disabled" : "")><i class="bi bi-check2-circle me-1"></i>@L["Giao xong", "Delivered"]</button></form>
++                    <form method="post" action="/shipper/@o.Id/move" onsubmit="return confirm('@L["Báo giao thất bại?", "Report a failed delivery?"]')">@Html.AntiForgeryToken()
++                        <input type="hidden" name="to" value="Failed"><input type="hidden" name="reason" value="Customer unreachable">
++                        <button class="btn btn-ghost text-danger">@L["Không liên lạc được", "Unreachable"]</button></form>
++                </div>
++            }
++            else
++            {
++                <div class="small text-slate">@L["Đơn đã kết thúc.", "This order is closed."]</div>
++            }
++        </div>
++    </div>
++}
++</div>

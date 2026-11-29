@@ -1,0 +1,329 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:37 +0700
+Subject: [PATCH 06/14] Tier 4 (a): PayPal Orders v2 sandbox strategy (FR36)
+
+OAuth2 client credentials, create order (intent CAPTURE, USD at a fixed demo rate), buyer approval, capture on
+return and refund on cancel. Keys come from user secrets. Without keys a clearly labelled local approval page
+is used. Tests for BR13 (T-59, T-60), BR14 (T-49 to T-51) and the PayPal approval step.
+---
+ .../Payments/PayPal/PayPalClient.cs           | 143 ++++++++++++++++++
+ .../Payments/PayPal/PayPalSandboxStrategy.cs  |  70 +++++++++
+ .../Payments/PaymentStrategyTests.cs          |  81 ++++++++++
+ 3 files changed, 294 insertions(+)
+ create mode 100644 src/SaigonBite.Business/Payments/PayPal/PayPalClient.cs
+ create mode 100644 src/SaigonBite.Business/Payments/PayPal/PayPalSandboxStrategy.cs
+ create mode 100644 tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs
+
+diff --git a/src/SaigonBite.Business/Payments/PayPal/PayPalClient.cs b/src/SaigonBite.Business/Payments/PayPal/PayPalClient.cs
+new file mode 100644
+index 0000000..cd43825
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/PayPal/PayPalClient.cs
+@@ -0,0 +1,143 @@
++using System.Net.Http.Headers;
++using System.Net.Http.Json;
++using System.Text;
++using System.Text.Json;
++using System.Text.Json.Nodes;
++using Microsoft.Extensions.Options;
++
++namespace SaigonBite.Business.Payments.PayPal;
++
++public sealed class PayPalOptions
++{
++    public const string Section = "PayPal";
++
++    public string BaseUrl { get; set; } = "https://api-m.sandbox.paypal.com";
++    public string? ClientId { get; set; }
++    public string? Secret { get; set; }
++
++    // The sandbox does not take VND; the tourist sees the USD amount at this fixed demo rate.
++    public decimal VndPerUsd { get; set; } = 26_350m;
++
++    public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(Secret);
++}
++
++public sealed record PayPalOrder(string Id, string Status, string? ApproveUrl);
++public sealed record PayPalCapture(string Status, string? CaptureId);
++
++public interface IPayPalClient
++{
++    bool IsConfigured { get; }
++    Task<PayPalOrder> CreateOrderAsync(string reference, decimal amountUsd, string returnUrl, string cancelUrl, CancellationToken ct = default);
++    Task<PayPalCapture> CaptureOrderAsync(string paypalOrderId, CancellationToken ct = default);
++    Task<string> RefundCaptureAsync(string captureId, CancellationToken ct = default);
++}
++
++// PayPal REST API, Orders v2, sandbox (FR36). OAuth2 client credentials; the secret comes from user secrets, never from Git.
++public sealed class PayPalClient : IPayPalClient
++{
++    private readonly HttpClient _http;
++    private readonly PayPalOptions _options;
++    private string? _token;
++    private DateTime _tokenExpiresUtc;
++
++    public PayPalClient(HttpClient http, IOptions<PayPalOptions> options)
++    {
++        _http = http;
++        _options = options.Value;
++        _http.BaseAddress = new Uri(_options.BaseUrl);
++    }
++
++    public bool IsConfigured => _options.IsConfigured;
++
++    public async Task<PayPalOrder> CreateOrderAsync(string reference, decimal amountUsd, string returnUrl, string cancelUrl, CancellationToken ct = default)
++    {
++        var body = new
++        {
++            intent = "CAPTURE",
++            purchase_units = new[]
++            {
++                new
++                {
++                    reference_id = reference,
++                    description = $"SaigonBite order {reference}",
++                    amount = new { currency_code = "USD", value = amountUsd.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) }
++                }
++            },
++            payment_source = new
++            {
++                paypal = new
++                {
++                    experience_context = new
++                    {
++                        brand_name = "SaigonBite",
++                        user_action = "PAY_NOW",
++                        shipping_preference = "NO_SHIPPING",
++                        return_url = returnUrl,
++                        cancel_url = cancelUrl
++                    }
++                }
++            }
++        };
++        using var req = await AuthorizedAsync(HttpMethod.Post, "/v2/checkout/orders", ct);
++        req.Headers.Add("PayPal-Request-Id", $"create-{reference}-{Guid.NewGuid():N}");
++        req.Content = JsonContent.Create(body);
++        var json = await SendAsync(req, ct);
++        var approve = json["links"]?.AsArray()
++            .FirstOrDefault(l => l?["rel"]?.GetValue<string>() is "payer-action" or "approve")?["href"]?.GetValue<string>();
++        return new PayPalOrder(json["id"]!.GetValue<string>(), json["status"]?.GetValue<string>() ?? "", approve);
++    }
++
++    public async Task<PayPalCapture> CaptureOrderAsync(string paypalOrderId, CancellationToken ct = default)
++    {
++        using var req = await AuthorizedAsync(HttpMethod.Post, $"/v2/checkout/orders/{paypalOrderId}/capture", ct);
++        req.Headers.Add("PayPal-Request-Id", $"capture-{paypalOrderId}");
++        req.Content = new StringContent("{}", Encoding.UTF8, "application/json");
++        var json = await SendAsync(req, ct);
++        var capture = json["purchase_units"]?[0]?["payments"]?["captures"]?[0];
++        return new PayPalCapture(capture?["status"]?.GetValue<string>() ?? json["status"]?.GetValue<string>() ?? "",
++                                 capture?["id"]?.GetValue<string>());
++    }
++
++    public async Task<string> RefundCaptureAsync(string captureId, CancellationToken ct = default)
++    {
++        using var req = await AuthorizedAsync(HttpMethod.Post, $"/v2/payments/captures/{captureId}/refund", ct);
++        req.Headers.Add("PayPal-Request-Id", $"refund-{captureId}");
++        req.Content = new StringContent("{}", Encoding.UTF8, "application/json");
++        var json = await SendAsync(req, ct);
++        return json["id"]!.GetValue<string>();
++    }
++
++    private async Task<HttpRequestMessage> AuthorizedAsync(HttpMethod method, string path, CancellationToken ct)
++    {
++        if (!IsConfigured) throw new InvalidOperationException("PayPal sandbox credentials are not configured.");
++        if (_token is null || DateTime.UtcNow >= _tokenExpiresUtc)
++        {
++            using var tokenReq = new HttpRequestMessage(HttpMethod.Post, "/v1/oauth2/token");
++            var basic = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_options.ClientId}:{_options.Secret}"));
++            tokenReq.Headers.Authorization = new AuthenticationHeaderValue("Basic", basic);
++            tokenReq.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "client_credentials" });
++            var json = await SendAsync(tokenReq, ct);
++            _token = json["access_token"]!.GetValue<string>();
++            _tokenExpiresUtc = DateTime.UtcNow.AddSeconds(json["expires_in"]!.GetValue<int>() - 60);
++        }
++        var req = new HttpRequestMessage(method, path);
++        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
++        return req;
++    }
++
++    private async Task<JsonNode> SendAsync(HttpRequestMessage req, CancellationToken ct)
++    {
++        using var res = await _http.SendAsync(req, ct);
++        var text = await res.Content.ReadAsStringAsync(ct);
++        if (!res.IsSuccessStatusCode)
++            throw new PayPalException($"PayPal returned {(int)res.StatusCode}: {Truncate(text)}");
++        return JsonNode.Parse(text) ?? throw new PayPalException("Empty response from PayPal.");
++    }
++
++    private static string Truncate(string s) => s.Length > 300 ? s[..300] : s;
++}
++
++public sealed class PayPalException : Exception
++{
++    public PayPalException(string message) : base(message) { }
++}
+diff --git a/src/SaigonBite.Business/Payments/PayPal/PayPalSandboxStrategy.cs b/src/SaigonBite.Business/Payments/PayPal/PayPalSandboxStrategy.cs
+new file mode 100644
+index 0000000..56683de
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/PayPal/PayPalSandboxStrategy.cs
+@@ -0,0 +1,70 @@
++using Microsoft.Extensions.Options;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Payments.PayPal;
++
++// The only class that talks to PayPal (FR36). Create -> buyer approves on PayPal -> capture on return; refund on cancel.
++// Without sandbox credentials it falls back to a clearly labelled local approval page, so the rest of the flow can still be shown.
++public sealed class PayPalSandboxStrategy : IApprovalPaymentStrategy
++{
++    private readonly IPayPalClient _client;
++    private readonly PayPalOptions _options;
++
++    public PayPalSandboxStrategy(IPayPalClient client, IOptions<PayPalOptions> options)
++    {
++        _client = client;
++        _options = options.Value;
++    }
++
++    public PaymentMethod Method => PaymentMethod.PayPal;
++    public CustomerType? Group => CustomerType.Tourist;
++    public bool IsLive => _client.IsConfigured;
++
++    public decimal ToUsd(decimal vnd) => Math.Round(vnd / _options.VndPerUsd, 2, MidpointRounding.AwayFromZero);
++
++    public async Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default)
++    {
++        var usd = ToUsd(order.Price.Total);
++        if (!_client.IsConfigured)
++            return new PaymentResult(PaymentStatus.ApprovalRequired, $"SIM-{order.Code}", context.SimulatedApprovalUrl, AmountUsd: usd);
++
++        try
++        {
++            var created = await _client.CreateOrderAsync(order.Code, usd, context.ReturnUrl, context.CancelUrl, ct);
++            if (created.ApproveUrl is null)
++                return new PaymentResult(PaymentStatus.Failed, created.Id, FailureReason: "PayPal did not return an approval link.");
++            return new PaymentResult(PaymentStatus.ApprovalRequired, created.Id, created.ApproveUrl, AmountUsd: usd);
++        }
++        catch (Exception ex) when (ex is PayPalException or HttpRequestException or TaskCanceledException)
++        {
++            return new PaymentResult(PaymentStatus.Failed, FailureReason: ex.Message);
++        }
++    }
++
++    public async Task<PaymentResult> CaptureAsync(Payment payment, CancellationToken ct = default)
++    {
++        if (!_client.IsConfigured || payment.ProviderReference is null || payment.ProviderReference.StartsWith("SIM-"))
++            return new PaymentResult(PaymentStatus.Paid, payment.ProviderReference, CaptureId: $"SIMCAP{Guid.NewGuid():N}"[..20].ToUpperInvariant());
++
++        try
++        {
++            var capture = await _client.CaptureOrderAsync(payment.ProviderReference, ct);
++            return capture.Status == "COMPLETED"
++                ? new PaymentResult(PaymentStatus.Paid, payment.ProviderReference, CaptureId: capture.CaptureId)
++                : new PaymentResult(PaymentStatus.Failed, payment.ProviderReference, FailureReason: $"PayPal capture status {capture.Status}.");
++        }
++        catch (Exception ex) when (ex is PayPalException or HttpRequestException or TaskCanceledException)
++        {
++            return new PaymentResult(PaymentStatus.Failed, payment.ProviderReference, FailureReason: ex.Message);
++        }
++    }
++
++    public async Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default)
++    {
++        if (!_client.IsConfigured || payment.CaptureId is null || payment.CaptureId.StartsWith("SIMCAP"))
++            return new PaymentResult(PaymentStatus.Refunded, $"SIMREF{Guid.NewGuid():N}"[..20].ToUpperInvariant());
++
++        var refundId = await _client.RefundCaptureAsync(payment.CaptureId, ct);
++        return new PaymentResult(PaymentStatus.Refunded, refundId);
++    }
++}
+diff --git a/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs b/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs
+new file mode 100644
+index 0000000..6358380
+--- /dev/null
++++ b/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs
+@@ -0,0 +1,81 @@
++using Microsoft.Extensions.Options;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Payments;
++using SaigonBite.Business.Payments.PayPal;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Tests.Payments;
++
++// BR13 (methods by customer group, Strategy pattern) and BR14 (COD limit).
++public class PaymentStrategyTests
++{
++    private sealed class NoKeysPayPal : IPayPalClient
++    {
++        public bool IsConfigured => false;
++        public Task<PayPalOrder> CreateOrderAsync(string r, decimal a, string ru, string cu, CancellationToken ct = default) => throw new NotSupportedException();
++        public Task<PayPalCapture> CaptureOrderAsync(string id, CancellationToken ct = default) => throw new NotSupportedException();
++        public Task<string> RefundCaptureAsync(string id, CancellationToken ct = default) => throw new NotSupportedException();
++    }
++
++    internal static List<IPaymentStrategy> Registered() => new()
++    {
++        new MoMoStrategy(), new VnPayStrategy(), new CashOnDeliveryStrategy(), new ApplePayStrategy(),
++        new PayPalSandboxStrategy(new NoKeysPayPal(), Options.Create(new PayPalOptions()))
++    };
++
++    private readonly PaymentStrategyResolver _resolver = new(Registered());
++
++    [Fact(DisplayName = "BR13 Local Customer is offered MoMo, VNPay and COD")]
++    public void LocalMethods() =>
++        Assert.Equal(new[] { PaymentMethod.MoMo, PaymentMethod.VnPay, PaymentMethod.CashOnDelivery },
++                     _resolver.AvailableFor(CustomerType.Local).Select(s => s.Method));
++
++    [Fact(DisplayName = "BR13 Foreign Tourist is offered Apple Pay, PayPal and COD")]
++    public void TouristMethods() =>
++        Assert.Equal(new[] { PaymentMethod.ApplePay, PaymentMethod.PayPal, PaymentMethod.CashOnDelivery },
++                     _resolver.AvailableFor(CustomerType.Tourist).Select(s => s.Method));
++
++    [Fact(DisplayName = "T-59 BR13 EP: a Local Customer cannot pay with Apple Pay")]
++    public void T59() => Assert.Equal("BR13",
++        Assert.Throws<BusinessRuleException>(() => _resolver.Resolve(PaymentMethod.ApplePay, CustomerType.Local, 205_000)).RuleId);
++
++    [Fact(DisplayName = "T-60 BR13 EP: a Foreign Tourist cannot pay with MoMo")]
++    public void T60() => Assert.Equal("BR13",
++        Assert.Throws<BusinessRuleException>(() => _resolver.Resolve(PaymentMethod.MoMo, CustomerType.Tourist, 269_000)).RuleId);
++
++    [Theory(DisplayName = "T-49, T-50 BR14 BVA: COD is allowed up to 1,000,000")]
++    [InlineData(999_000)]
++    [InlineData(1_000_000)]
++    public void T49_T50(int total) =>
++        Assert.IsType<CashOnDeliveryStrategy>(_resolver.Resolve(PaymentMethod.CashOnDelivery, CustomerType.Local, total));
++
++    [Fact(DisplayName = "T-51 BR14 BVA: COD is refused at 1,001,000")]
++    public void T51() => Assert.Equal("BR14",
++        Assert.Throws<BusinessRuleException>(() => _resolver.Resolve(PaymentMethod.CashOnDelivery, CustomerType.Tourist, 1_001_000)).RuleId);
++
++    [Fact(DisplayName = "BR14 COD stays Pending until the shipper confirms the cash")]
++    public async Task CodPending() =>
++        Assert.Equal(PaymentStatus.Pending, (await new CashOnDeliveryStrategy().PayAsync(new Order(), new PaymentContext("", "", ""))).Status);
++
++    [Fact(DisplayName = "FR36 PayPal returns ApprovalRequired with the approval link (simulated without keys)")]
++    public async Task PayPalNeedsApproval()
++    {
++        var paypal = (PayPalSandboxStrategy)Registered().Last();
++        var order = new Order { Code = "SB-26-00009", Price = new PriceBreakdown { Total = 269_000 } };
++        var r = await paypal.PayAsync(order, new PaymentContext("https://x/return", "https://x/cancel", "/checkout/paypal/simulate?orderId=9"));
++        Assert.Equal(PaymentStatus.ApprovalRequired, r.Status);
++        Assert.Equal(10.21m, r.AmountUsd);
++        Assert.Equal("/checkout/paypal/simulate?orderId=9", r.ApprovalUrl);
++    }
++
++    [Fact(DisplayName = "BR16 an online payment is refunded in full")]
++    public async Task Refund() =>
++        Assert.Equal(PaymentStatus.Refunded, (await new MoMoStrategy().RefundAsync(new Payment { Amount = 205_000 })).Status);
++
++    [Fact(DisplayName = "NFR2 the resolver needs no change for a new strategy: it receives every registered one")]
++    public void ResolverIsOpenForExtension()
++    {
++        var resolver = new PaymentStrategyResolver(Registered().Take(3));
++        Assert.Equal(3, resolver.AvailableFor(CustomerType.Local).Count);
++    }
++}

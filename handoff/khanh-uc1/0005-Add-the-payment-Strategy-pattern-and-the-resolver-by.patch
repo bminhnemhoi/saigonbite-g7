@@ -1,0 +1,188 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:37 +0700
+Subject: [PATCH 05/14] Add the payment Strategy pattern and the resolver by
+ customer group (BR13, BR14)
+
+IPaymentStrategy with one class per method; MoMo, VNPay and Apple Pay are simulated, COD stays Pending until
+the shipper confirms the cash. The resolver gets every registered strategy from DI and filters by Group.
+---
+ .../Payments/PaymentContracts.cs              | 32 ++++++++++
+ .../Payments/PaymentStrategyResolver.cs       | 62 +++++++++++++++++++
+ .../Payments/SimulatedStrategies.cs           | 59 ++++++++++++++++++
+ 3 files changed, 153 insertions(+)
+ create mode 100644 src/SaigonBite.Business/Payments/PaymentContracts.cs
+ create mode 100644 src/SaigonBite.Business/Payments/PaymentStrategyResolver.cs
+ create mode 100644 src/SaigonBite.Business/Payments/SimulatedStrategies.cs
+
+diff --git a/src/SaigonBite.Business/Payments/PaymentContracts.cs b/src/SaigonBite.Business/Payments/PaymentContracts.cs
+new file mode 100644
+index 0000000..5769e04
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/PaymentContracts.cs
+@@ -0,0 +1,32 @@
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Payments;
++
++public sealed record PaymentContext(string ReturnUrl, string CancelUrl, string SimulatedApprovalUrl);
++
++public sealed record PaymentResult(
++    PaymentStatus Status,
++    string? Reference = null,
++    string? ApprovalUrl = null,
++    string? CaptureId = null,
++    decimal? AmountUsd = null,
++    string? FailureReason = null);
++
++// Strategy pattern (BR13, NFR2): one interface, one class per payment method.
++// A new method is one new class plus one DI registration; no existing payment class is edited.
++public interface IPaymentStrategy
++{
++    PaymentMethod Method { get; }
++
++    // The customer group allowed to use the method; null means both groups (Cash on Delivery).
++    CustomerType? Group { get; }
++
++    Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default);
++    Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default);
++}
++
++// Methods where the buyer approves on the provider's site first (PayPal). Capture happens on return.
++public interface IApprovalPaymentStrategy : IPaymentStrategy
++{
++    Task<PaymentResult> CaptureAsync(Payment payment, CancellationToken ct = default);
++}
+diff --git a/src/SaigonBite.Business/Payments/PaymentStrategyResolver.cs b/src/SaigonBite.Business/Payments/PaymentStrategyResolver.cs
+new file mode 100644
+index 0000000..0393dd1
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/PaymentStrategyResolver.cs
+@@ -0,0 +1,62 @@
++using SaigonBite.Business.Common;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Payments;
++
++public interface IPaymentStrategyResolver
++{
++    // Methods of the customer's group (BR13), in a stable display order.
++    IReadOnlyList<IPaymentStrategy> AvailableFor(CustomerType customerType);
++
++    // Every registered method; checkout shows the other group's methods locked (BR13).
++    IReadOnlyList<IPaymentStrategy> All { get; }
++
++    bool IsCashOnDeliveryAllowed(decimal roundedTotal);
++
++    // The strategy that took a payment, used again for capture and refund.
++    IPaymentStrategy Get(PaymentMethod method);
++
++    // Throws when the method belongs to the other group (BR13) or COD is above the limit (BR14).
++    IPaymentStrategy Resolve(PaymentMethod method, CustomerType customerType, decimal roundedTotal);
++}
++
++public sealed class PaymentStrategyResolver : IPaymentStrategyResolver
++{
++    public const decimal CashOnDeliveryLimit = 1_000_000m; // BR14
++
++    private readonly IReadOnlyList<IPaymentStrategy> _strategies;
++
++    // Every IPaymentStrategy registered in the DI container arrives here; the resolver needs no change for a new method.
++    public PaymentStrategyResolver(IEnumerable<IPaymentStrategy> strategies) =>
++        _strategies = strategies.OrderBy(s => s.Group is null ? 1 : 0).ThenBy(s => (int)s.Method).ToList();
++
++    public IReadOnlyList<IPaymentStrategy> All => _strategies;
++
++    public IReadOnlyList<IPaymentStrategy> AvailableFor(CustomerType customerType) =>
++        _strategies.Where(s => s.Group is null || s.Group == customerType).ToList();
++
++    public bool IsCashOnDeliveryAllowed(decimal roundedTotal) => roundedTotal <= CashOnDeliveryLimit;
++
++    public IPaymentStrategy Get(PaymentMethod method) =>
++        _strategies.FirstOrDefault(s => s.Method == method)
++        ?? throw new InvalidOperationException($"No payment strategy is registered for {method}.");
++
++    public IPaymentStrategy Resolve(PaymentMethod method, CustomerType customerType, decimal roundedTotal)
++    {
++        var strategy = _strategies.FirstOrDefault(s => s.Method == method)
++            ?? throw new BusinessRuleException("BR13", $"Payment method {method} is not available.", $"Phương thức {method} hiện không dùng được.");
++
++        if (strategy.Group is not null && strategy.Group != customerType)
++        {
++            var allowed = string.Join(", ", AvailableFor(customerType).Select(s => s.Method));
++            throw new BusinessRuleException("BR13",
++                $"{method} is not available for a {(customerType == CustomerType.Local ? "Local Customer" : "Foreign Tourist")}. Choose one of: {allowed}.",
++                $"{method} không dành cho {(customerType == CustomerType.Local ? "khách nội địa" : "khách du lịch")}. Hãy chọn: {allowed}.");
++        }
++
++        if (method == PaymentMethod.CashOnDelivery && !IsCashOnDeliveryAllowed(roundedTotal))
++            throw new BusinessRuleException("BR14", $"Cash on Delivery is only possible up to {CashOnDeliveryLimit:N0} VND.", $"Chỉ trả tiền mặt (COD) cho đơn đến {CashOnDeliveryLimit:N0}đ.");
++
++        return strategy;
++    }
++}
+diff --git a/src/SaigonBite.Business/Payments/SimulatedStrategies.cs b/src/SaigonBite.Business/Payments/SimulatedStrategies.cs
+new file mode 100644
+index 0000000..c606e33
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/SimulatedStrategies.cs
+@@ -0,0 +1,59 @@
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Payments;
++
++// MoMo, VNPay and Apple Pay are simulated (Tier 4 needs one live sandbox, which is PayPal).
++// Each payment gets a provider-like reference so receipts and reports look the same as a live method.
++internal static class SimulatedReference
++{
++    public static string New(string prefix) => $"{prefix}-SIM-{Guid.NewGuid():N}"[..(prefix.Length + 15)].ToUpperInvariant();
++}
++
++public sealed class MoMoStrategy : IPaymentStrategy
++{
++    public PaymentMethod Method => PaymentMethod.MoMo;
++    public CustomerType? Group => CustomerType.Local;
++
++    public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Paid, SimulatedReference.New("MOMO")));
++
++    public Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Refunded, SimulatedReference.New("MOMORF")));
++}
++
++public sealed class VnPayStrategy : IPaymentStrategy
++{
++    public PaymentMethod Method => PaymentMethod.VnPay;
++    public CustomerType? Group => CustomerType.Local;
++
++    public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Paid, SimulatedReference.New("VNPAY")));
++
++    public Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Refunded, SimulatedReference.New("VNPAYRF")));
++}
++
++public sealed class ApplePayStrategy : IPaymentStrategy
++{
++    public PaymentMethod Method => PaymentMethod.ApplePay;
++    public CustomerType? Group => CustomerType.Tourist;
++
++    public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Paid, SimulatedReference.New("APPLE")));
++
++    public Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Refunded, SimulatedReference.New("APPLERF")));
++}
++
++// COD stays Pending until the shipper confirms the cash (BR14). Nothing to refund before that.
++public sealed class CashOnDeliveryStrategy : IPaymentStrategy
++{
++    public PaymentMethod Method => PaymentMethod.CashOnDelivery;
++    public CustomerType? Group => null;
++
++    public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Pending));
++
++    public Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Refunded, "COD-CASH-RETURNED"));
++}

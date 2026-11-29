@@ -1,0 +1,221 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:38 +0700
+Subject: [PATCH 11/14] R1 Revenue report by brand category and payment method
+ (FR25)
+
+Cancelled and Failed orders are excluded. Each order's total is split over its categories by item amount, so both
+tables add up to the same revenue. CSV export.
+---
+ .../Reports/RevenueReportService.cs           | 82 +++++++++++++++++++
+ .../Admin/RevenueReportController.cs          | 45 ++++++++++
+ .../Views/Admin/Reports/Revenue.cshtml        | 59 +++++++++++++
+ 3 files changed, 186 insertions(+)
+ create mode 100644 src/SaigonBite.Business/Reports/RevenueReportService.cs
+ create mode 100644 src/SaigonBite.Web/Controllers/Admin/RevenueReportController.cs
+ create mode 100644 src/SaigonBite.Web/Views/Admin/Reports/Revenue.cshtml
+
+diff --git a/src/SaigonBite.Business/Reports/RevenueReportService.cs b/src/SaigonBite.Business/Reports/RevenueReportService.cs
+new file mode 100644
+index 0000000..a5e279f
+--- /dev/null
++++ b/src/SaigonBite.Business/Reports/RevenueReportService.cs
+@@ -0,0 +1,82 @@
++using Microsoft.EntityFrameworkCore;
++using SaigonBite.Business.Common;
++using SaigonBite.Data;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Reports;
++
++// R1 Revenue Report (FR25, owner 524H0055). Revenue = rounded Total of every order placed in the range,
++// except Cancelled and Failed orders. By category: each order's Total is split over its brand categories in proportion
++// to the line amounts, so the category column adds up to the same revenue as the payment-method column.
++public sealed class RevenueReportService : IRevenueReportService
++{
++    private static readonly OrderStatus[] Excluded = { OrderStatus.Cancelled, OrderStatus.Failed };
++    private readonly SaigonBiteDbContext _db;
++
++    public RevenueReportService(SaigonBiteDbContext db) => _db = db;
++
++    public async Task<RevenueReport> BuildAsync(ReportFilter filter, CancellationToken ct = default)
++    {
++        var inRange = InRange(filter);
++        var counted = await inRange.Where(o => !Excluded.Contains(o.Status))
++            .Select(o => new
++            {
++                o.Id, o.PaymentMethod, Total = o.Price.Total,
++                Lines = o.Lines.Select(l => new { l.BrandCategory, l.LineTotal, Brand = l.MenuItem.Brand.Name }).ToList()
++            })
++            .AsSplitQuery()
++            .ToListAsync(ct);
++        var cancelled = await inRange.CountAsync(o => o.Status == OrderStatus.Cancelled, ct);
++        var failed = await inRange.CountAsync(o => o.Status == OrderStatus.Failed, ct);
++        var revenue = counted.Sum(o => o.Total);
++
++        var categoryShares = counted.SelectMany(o =>
++        {
++            var sum = o.Lines.Sum(l => l.LineTotal);
++            return o.Lines.GroupBy(l => l.BrandCategory).Select(g => new
++            {
++                Category = g.Key,
++                Brands = g.Select(x => x.Brand).Distinct(),
++                OrderId = o.Id,
++                Amount = sum == 0 ? 0 : o.Total * g.Sum(x => x.LineTotal) / sum
++            });
++        }).ToList();
++
++        var byCategory = categoryShares.GroupBy(x => x.Category)
++            .Select(g => new CategoryRevenue(g.Key, string.Join(", ", g.SelectMany(x => x.Brands).Distinct().OrderBy(b => b)),
++                                             g.Select(x => x.OrderId).Distinct().Count(), Math.Round(g.Sum(x => x.Amount)),
++                                             revenue == 0 ? 0 : g.Sum(x => x.Amount) / revenue))
++            .OrderByDescending(c => c.Revenue).ToList();
++
++        var byMethod = counted.GroupBy(o => o.PaymentMethod)
++            .Select(g => new MethodRevenue(g.Key, g.Count(), g.Sum(x => x.Total), revenue == 0 ? 0 : g.Sum(x => x.Total) / revenue))
++            .OrderByDescending(m => m.Revenue).ToList();
++
++        return new RevenueReport
++        {
++            Filter = filter, Revenue = revenue, OrdersCounted = counted.Count,
++            CancelledExcluded = cancelled, FailedExcluded = failed, ByCategory = byCategory, ByMethod = byMethod
++        };
++    }
++
++    public async Task<IReadOnlyList<DailyRevenue>> DailyAsync(ReportFilter filter, CancellationToken ct = default)
++    {
++        var rows = await InRange(filter).Where(o => !Excluded.Contains(o.Status))
++            .Select(o => new { o.PlacedAtUtc, o.Price.Total }).ToListAsync(ct);
++        var byDay = rows.GroupBy(r => DateOnly.FromDateTime(VietnamClock.ToVietnam(r.PlacedAtUtc)))
++                        .ToDictionary(g => g.Key, g => (Count: g.Count(), Sum: g.Sum(x => x.Total)));
++        var days = new List<DailyRevenue>();
++        for (var d = filter.From; d <= filter.To; d = d.AddDays(1))
++        {
++            var v = byDay.GetValueOrDefault(d);
++            days.Add(new DailyRevenue(d, v.Count, v.Sum));
++        }
++        return days;
++    }
++
++    private IQueryable<Order> InRange(ReportFilter filter)
++    {
++        var q = _db.Orders.AsNoTracking().Where(o => o.PlacedAtUtc >= filter.FromUtc && o.PlacedAtUtc < filter.ToUtcExclusive);
++        return filter.HubId is null ? q : q.Where(o => o.HubId == filter.HubId);
++    }
++}
+diff --git a/src/SaigonBite.Web/Controllers/Admin/RevenueReportController.cs b/src/SaigonBite.Web/Controllers/Admin/RevenueReportController.cs
+new file mode 100644
+index 0000000..32301f4
+--- /dev/null
++++ b/src/SaigonBite.Web/Controllers/Admin/RevenueReportController.cs
+@@ -0,0 +1,45 @@
++using System.Globalization;
++using System.Text;
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Reports;
++
++namespace SaigonBite.Web.Controllers.Admin;
++
++// R1 Revenue (FR25, owner 524H0055): by brand category and by payment method; Cancelled and Failed excluded.
++[Authorize(Roles = "Admin")]
++[Route("admin/reports/revenue")]
++public class RevenueReportController : AppController
++{
++    private readonly IRevenueReportService _revenue;
++    private readonly IHubService _hubs;
++    private readonly IClock _clock;
++
++    public RevenueReportController(IRevenueReportService revenue, IHubService hubs, IClock clock)
++    {
++        _revenue = revenue;
++        _hubs = hubs;
++        _clock = clock;
++    }
++
++    [HttpGet("")]
++    public async Task<IActionResult> Index(DateOnly? from, DateOnly? to, int? hubId, string? format)
++    {
++        var report = await _revenue.BuildAsync(ReportFilters.Build(_clock.VietnamNow, from, to, hubId));
++        if (format == "csv")
++        {
++            var inv = CultureInfo.InvariantCulture;
++            var sb = new StringBuilder("Section,Key,Orders,Revenue VND,Share %\n");
++            foreach (var c in report.ByCategory)
++                sb.AppendLine(string.Format(inv, "Category,\"{0} ({1})\",{2},{3:0},{4:0.0}", c.Category, c.Brands, c.Orders, c.Revenue, c.Share * 100));
++            foreach (var m in report.ByMethod)
++                sb.AppendLine(string.Format(inv, "Payment method,{0},{1},{2:0},{3:0.0}", m.Method, m.Orders, m.Revenue, m.Share * 100));
++            sb.AppendLine(string.Format(inv, "Total,All,{0},{1:0},100", report.OrdersCounted, report.Revenue));
++            return File(ReportFilters.Csv(sb), "text/csv", $"SaigonBite_R1_Revenue_{report.Filter.From:yyyyMMdd}-{report.Filter.To:yyyyMMdd}.csv");
++        }
++        ViewBag.Hubs = (await _hubs.ListAsync()).Select(r => r.Hub).ToList();
++        return View("~/Views/Admin/Reports/Revenue.cshtml", report);
++    }
++}
+diff --git a/src/SaigonBite.Web/Views/Admin/Reports/Revenue.cshtml b/src/SaigonBite.Web/Views/Admin/Reports/Revenue.cshtml
+new file mode 100644
+index 0000000..296ed94
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Admin/Reports/Revenue.cshtml
+@@ -0,0 +1,59 @@
++@model RevenueReport
++@{
++    ViewData["Title"] = L["Báo cáo doanh thu (R1)", "Revenue report (R1)"];
++    ViewData["Subtitle"] = L["Doanh thu theo danh mục thương hiệu và theo phương thức thanh toán · không tính đơn Cancelled và Failed.", "Revenue by brand category and by payment method · Cancelled and Failed orders excluded."];
++    ViewData["Action"] = "/admin/reports/revenue";
++}
++<partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
++<div class="row g-3 mb-4">
++    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Doanh thu", "Revenue"]</div><div class="val" data-testid="r1-revenue">@L.Money(Model.Revenue)</div><div class="dl text-slate">@L.Date(Model.Filter.From) – @L.Date(Model.Filter.To) (UTC+7)</div></div></div>
++    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Đơn được tính", "Orders counted"]</div><div class="val" data-testid="r1-orders">@Model.OrdersCounted.ToString("N0", L.Culture)</div></div></div>
++    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Giá trị TB", "Average order"]</div><div class="val">@L.Money(Math.Round(Model.AverageOrder))</div><div class="dl text-slate">@L["sau giảm giá và phí", "after discounts and fees"]</div></div></div>
++    <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="lbl">@L["Không tính", "Excluded"]</div><div class="val">@(Model.CancelledExcluded + Model.FailedExcluded)</div><div class="dl text-slate">@L[$"{Model.CancelledExcluded} hủy · {Model.FailedExcluded} thất bại", $"{Model.CancelledExcluded} cancelled · {Model.FailedExcluded} failed"]</div></div></div>
++</div>
++<div class="row g-4">
++    <div class="col-xl-7">
++        <div class="cardx overflow-auto mb-4">
++            <div class="p-3 border-bottom fw-bold">@L["Theo danh mục thương hiệu", "By brand category"]</div>
++            <table class="sb" data-testid="r1-category">
++                <thead><tr><th>@L["Danh mục", "Category"]</th><th>@L["Thương hiệu", "Brand"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
++                <tbody>
++                @foreach (var c in Model.ByCategory)
++                {
++                    <tr><td><b>@c.Category</b></td><td>@c.Brands</td><td>@c.Orders.ToString("N0", L.Culture)</td><td>@L.Money(c.Revenue)</td><td>@L.Percent(Math.Round(c.Share, 3))</td></tr>
++                }
++                </tbody>
++            </table>
++        </div>
++        <div class="cardx overflow-auto">
++            <div class="p-3 border-bottom fw-bold">@L["Theo phương thức thanh toán", "By payment method"]</div>
++            <table class="sb" data-testid="r1-method">
++                <thead><tr><th>@L["Phương thức", "Method"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
++                <tbody>
++                @foreach (var m in Model.ByMethod)
++                {
++                    <tr data-method="@m.Method"><td><b>@L.Method(m.Method)</b></td><td>@m.Orders.ToString("N0", L.Culture)</td><td>@L.Money(m.Revenue)</td><td>@L.Percent(Math.Round(m.Share, 3))</td></tr>
++                }
++                </tbody>
++            </table>
++        </div>
++    </div>
++    <div class="col-xl-5">
++        <div class="cardx p-4">
++            <h2 class="section-title" style="font-size:16px">@L["Tỷ trọng theo danh mục", "Share by category"]</h2>
++            <div class="chart-box" style="height:260px"><canvas id="cat"></canvas></div>
++            <div class="small text-slate mt-3">@L["Tổng của mỗi đơn được chia cho các danh mục theo tỷ lệ tiền món, nên cột danh mục và cột phương thức cộng lại bằng cùng một doanh thu.",
++                                                 "Each order's total is split across its categories in proportion to the item amounts, so the category and method tables add up to the same revenue."]</div>
++        </div>
++    </div>
++</div>
++@section Scripts {
++<script>
++new Chart(document.getElementById('cat'), {
++  type: 'doughnut',
++  data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => c.Category))),
++          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByCategory.Select(c => Math.Round(c.Revenue / 1_000_000m, 2)))), backgroundColor: ['#E4572E', '#1E8A5F', '#12263A', '#E9A23B'], borderWidth: 0 }] },
++  options: { maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
++});
++</script>
++}

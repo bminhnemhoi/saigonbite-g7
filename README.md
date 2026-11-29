@@ -26,6 +26,49 @@ SaigonBite is a delivery-only kitchen network in Ho Chi Minh City. One platform 
 | **Part 1 report v1.1** (Tier 4 revision: FR36, FR37, NFR7, Feedback Log) | [docs/part1/TeamG7_Part1_Report_v1.1_Tier4.pdf](docs/part1/TeamG7_Part1_Report_v1.1_Tier4.pdf) |
 | **Landing page motion** (19 s recording) | [design/ui/out/landing_motion.mp4](design/ui/out/landing_motion.mp4) |
 
+## Running the application (Part 3)
+
+Requirements: .NET 8 SDK and SQL Server (Express, Developer or LocalDB). Microsoft Edge for the end-to-end tests.
+
+```powershell
+dotnet run --project src/SaigonBite.Web          # http://localhost:5080
+```
+
+On the first start the app applies the EF Core migrations to the database `SaigonBite` on `localhost`
+(change `ConnectionStrings:SaigonBite` in `src/SaigonBite.Web/appsettings.json` for another server) and loads demo data:
+5 hubs, 3 brands, the menu, delivery areas, 30 days of priced orders and one account per role.
+
+| Role | Sign in with | Password |
+|---|---|---|
+| Local customer | `0912345678` | `Customer@2026` |
+| Foreign tourist | `emma.wilson@example.com` | `Customer@2026` |
+| System Admin | `admin@saigonbite.vn` | `Admin@2026` |
+| Kitchen staff, Hub TD | `kitchen.td@saigonbite.vn` | `Staff@2026` |
+| Shipper | `shipper.an@saigonbite.vn` | `Staff@2026` |
+
+**PayPal sandbox (FR36).** Keys are never stored in Git. On each machine:
+
+```powershell
+cd src/SaigonBite.Web
+dotnet user-secrets set "PayPal:ClientId" "<sandbox client id>"
+dotnet user-secrets set "PayPal:Secret"   "<sandbox secret>"
+```
+
+Without keys, PayPal falls back to a clearly labelled simulated approval page.
+
+**Tests.**
+
+```powershell
+dotnet test tests/SaigonBite.Tests                                   # 151 unit tests (EP/BVA, state machine, payments, UC1, UC2)
+powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1           # 8 Playwright tests on a fresh SaigonBite_E2E database
+```
+
+`run-e2e.ps1` starts the app with the clock at 15:00 (outside rush hour) so the worked examples always total 205,000 and 269,000,
+and keeps `e2e.trx`, `e2e.html`, Playwright traces and screenshots in `tests/e2e-results/`.
+
+**Deployment.** `tools/deploy/publish.ps1 -ConnectionString "..."` builds a package for Windows/IIS hosting
+(MonsterASP.NET, Somee, Azure App Service) with the connection string and PayPal keys set as environment variables in `web.config`.
+
 ## Repository layout
 
 ```
@@ -38,8 +81,10 @@ design/ui/screens/     Bootstrap 5 prototype: landing page, sign-in, customer, k
 design/ui/out/         screenshots (desktop, 390 px mobile, wireframe, sketch), landing-page motion video
 design/figma-plugin/   Figma development plugin that builds the whole Part 2 Figma file
 design/credits/        credits for every photograph (Wikimedia Commons, free licences)
-tools/                 generators for diagrams, screenshots, the Figma plugin, the report and the slides
-src/                   application source code (Part 3)
+tools/                 generators for diagrams, screenshots, the Figma plugin, the report and the slides; deploy script
+src/                   ASP.NET Core MVC solution: SaigonBite.Web, SaigonBite.Business, SaigonBite.Data (see src/README.md)
+tests/                 SaigonBite.Tests (xUnit) and SaigonBite.E2E (Playwright), run-e2e.ps1
+docs/part3/            Part 3 submission: report, slides, readme.txt
 ```
 
 ## Rebuilding the design artefacts

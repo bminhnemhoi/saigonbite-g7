@@ -1,0 +1,153 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:38 +0700
+Subject: [PATCH 14/14] Change Request: add ZaloPay as a new payment strategy
+
+Added: ZaloPayStrategy and its tests. Modified: PaymentMethod enum (+1 value, stored as text so no migration),
+one DI registration, the method label and the checkout logo. MoMo, VNPay, COD, Apple Pay, PayPal and
+PaymentStrategyResolver are not edited.
+---
+ .../Payments/ZaloPayStrategy.cs               | 17 ++++++++
+ src/SaigonBite.Data/Entities/Enums.cs         |  5 ++-
+ src/SaigonBite.Web/Infrastructure/Lang.cs     |  1 +
+ .../Infrastructure/OrderingRegistration.cs    |  1 +
+ .../Views/Checkout/Index.cshtml               |  1 +
+ src/SaigonBite.Web/wwwroot/css/site.css       |  3 ++
+ .../Payments/ChangeRequestTests.cs            | 41 +++++++++++++++++++
+ 7 files changed, 68 insertions(+), 1 deletion(-)
+ create mode 100644 src/SaigonBite.Business/Payments/ZaloPayStrategy.cs
+ create mode 100644 tests/SaigonBite.Tests/Payments/ChangeRequestTests.cs
+
+diff --git a/src/SaigonBite.Business/Payments/ZaloPayStrategy.cs b/src/SaigonBite.Business/Payments/ZaloPayStrategy.cs
+new file mode 100644
+index 0000000..3beebbb
+--- /dev/null
++++ b/src/SaigonBite.Business/Payments/ZaloPayStrategy.cs
+@@ -0,0 +1,17 @@
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Payments;
++
++// Week 5 Change Request: ZaloPay for Local Customers.
++// Added as one new strategy plus one DI registration. MoMo, VNPay, COD, Apple Pay, PayPal and the resolver are unchanged.
++public sealed class ZaloPayStrategy : IPaymentStrategy
++{
++    public PaymentMethod Method => PaymentMethod.ZaloPay;
++    public CustomerType? Group => CustomerType.Local;
++
++    public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Paid, $"ZALOPAY-SIM-{Guid.NewGuid():N}"[..22].ToUpperInvariant()));
++
++    public Task<PaymentResult> RefundAsync(Payment payment, CancellationToken ct = default) =>
++        Task.FromResult(new PaymentResult(PaymentStatus.Refunded, $"ZALOPAYRF-SIM-{Guid.NewGuid():N}"[..24].ToUpperInvariant()));
++}
+diff --git a/src/SaigonBite.Data/Entities/Enums.cs b/src/SaigonBite.Data/Entities/Enums.cs
+index 49ad8d8..fc6ea32 100644
+--- a/src/SaigonBite.Data/Entities/Enums.cs
++++ b/src/SaigonBite.Data/Entities/Enums.cs
+@@ -33,7 +33,10 @@ public enum PaymentMethod
+     VnPay = 2,
+     CashOnDelivery = 3,
+     ApplePay = 4,
+-    PayPal = 5
++    PayPal = 5,
++
++    // Week 5 Change Request: new payment method for Local Customers. Stored as text, so no migration is needed.
++    ZaloPay = 6
+ }
+ 
+ public enum PaymentStatus
+diff --git a/src/SaigonBite.Web/Infrastructure/Lang.cs b/src/SaigonBite.Web/Infrastructure/Lang.cs
+index 9b32570..2e4165b 100644
+--- a/src/SaigonBite.Web/Infrastructure/Lang.cs
++++ b/src/SaigonBite.Web/Infrastructure/Lang.cs
+@@ -67,6 +67,7 @@ public sealed class Lang
+         PaymentMethod.VnPay => "VNPay QR",
+         PaymentMethod.ApplePay => "Apple Pay",
+         PaymentMethod.PayPal => "PayPal",
++        PaymentMethod.ZaloPay => this["Ví ZaloPay", "ZaloPay e-wallet"],
+         _ => m.ToString()
+     };
+ 
+diff --git a/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs b/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
+index 8000085..a1800c7 100644
+--- a/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
++++ b/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
+@@ -22,6 +22,7 @@ public static class OrderingRegistration
+         services.AddScoped<IPaymentStrategy, CashOnDeliveryStrategy>();
+         services.AddScoped<IPaymentStrategy, ApplePayStrategy>();
+         services.AddScoped<IPaymentStrategy, PayPalSandboxStrategy>();
++        services.AddScoped<IPaymentStrategy, ZaloPayStrategy>();          // Week 5 Change Request
+         services.AddScoped<IPaymentStrategyResolver, PaymentStrategyResolver>();
+ 
+         // PayPal sandbox: client id and secret come from user secrets or environment variables, never from Git.
+diff --git a/src/SaigonBite.Web/Views/Checkout/Index.cshtml b/src/SaigonBite.Web/Views/Checkout/Index.cshtml
+index ab8a215..e514826 100644
+--- a/src/SaigonBite.Web/Views/Checkout/Index.cshtml
++++ b/src/SaigonBite.Web/Views/Checkout/Index.cshtml
+@@ -70,6 +70,7 @@
+                             case PaymentMethod.VnPay: <div class="logo vnpay"><span><span class="r">VN</span><span class="b">PAY</span></span></div> break;
+                             case PaymentMethod.ApplePay: <div class="logo"><img src="~/img/pay/apple-pay.svg" alt="Apple Pay"></div> break;
+                             case PaymentMethod.PayPal: <div class="logo"><img src="~/img/pay/paypal.svg" alt="PayPal"></div> break;
++                            case PaymentMethod.ZaloPay: <div class="logo zalopay">Zalo<b>Pay</b></div> break;
+                             default: <div class="logo"><i class="bi bi-wallet2"></i></div> break;
+                         }
+                         <div class="flex-grow-1">
+diff --git a/src/SaigonBite.Web/wwwroot/css/site.css b/src/SaigonBite.Web/wwwroot/css/site.css
+index 8e272c0..ef3b593 100644
+--- a/src/SaigonBite.Web/wwwroot/css/site.css
++++ b/src/SaigonBite.Web/wwwroot/css/site.css
+@@ -86,3 +86,6 @@
+ .chart-box{position:relative;height:260px}
+ .empty{padding:28px;text-align:center;color:var(--sb-mute)}
+ 
++/* Week 5 Change Request: ZaloPay */
++.logo.zalopay{background:#0068FF;color:#fff;font-weight:700;font-size:12px;letter-spacing:-.01em}
++.logo.zalopay b{color:#7FD3FF;font-weight:800}
+diff --git a/tests/SaigonBite.Tests/Payments/ChangeRequestTests.cs b/tests/SaigonBite.Tests/Payments/ChangeRequestTests.cs
+new file mode 100644
+index 0000000..b91c48d
+--- /dev/null
++++ b/tests/SaigonBite.Tests/Payments/ChangeRequestTests.cs
+@@ -0,0 +1,41 @@
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Payments;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Tests.Payments;
++
++// Week 5 Change Request: ZaloPay for Local Customers. Only a new class and one registration were added.
++public class ChangeRequestTests
++{
++    private readonly PaymentStrategyResolver _resolver =
++        new(PaymentStrategyTests.Registered().Append(new ZaloPayStrategy()));
++
++    [Fact(DisplayName = "CR-01 ZaloPay is offered to Local Customers next to MoMo, VNPay and COD")]
++    public void OfferedToLocals() =>
++        Assert.Contains(PaymentMethod.ZaloPay, _resolver.AvailableFor(CustomerType.Local).Select(s => s.Method));
++
++    [Fact(DisplayName = "CR-02 ZaloPay is not offered to Foreign Tourists (BR13)")]
++    public void NotForTourists()
++    {
++        Assert.DoesNotContain(PaymentMethod.ZaloPay, _resolver.AvailableFor(CustomerType.Tourist).Select(s => s.Method));
++        Assert.Equal("BR13", Assert.Throws<BusinessRuleException>(() => _resolver.Resolve(PaymentMethod.ZaloPay, CustomerType.Tourist, 269_000)).RuleId);
++    }
++
++    [Fact(DisplayName = "CR-03 ZaloPay pays and refunds like the other wallets")]
++    public async Task PaysAndRefunds()
++    {
++        var s = _resolver.Resolve(PaymentMethod.ZaloPay, CustomerType.Local, 205_000);
++        Assert.Equal(PaymentStatus.Paid, (await s.PayAsync(new Order(), new PaymentContext("", "", ""))).Status);
++        Assert.Equal(PaymentStatus.Refunded, (await s.RefundAsync(new Payment())).Status);
++    }
++
++    [Fact(DisplayName = "CR-04 the existing five strategies still resolve exactly as before")]
++    public void ExistingMethodsUnchanged()
++    {
++        Assert.IsType<MoMoStrategy>(_resolver.Resolve(PaymentMethod.MoMo, CustomerType.Local, 205_000));
++        Assert.IsType<VnPayStrategy>(_resolver.Resolve(PaymentMethod.VnPay, CustomerType.Local, 205_000));
++        Assert.IsType<CashOnDeliveryStrategy>(_resolver.Resolve(PaymentMethod.CashOnDelivery, CustomerType.Local, 205_000));
++        Assert.IsType<ApplePayStrategy>(_resolver.Resolve(PaymentMethod.ApplePay, CustomerType.Tourist, 269_000));
++        Assert.Equal(PaymentMethod.PayPal, _resolver.Resolve(PaymentMethod.PayPal, CustomerType.Tourist, 269_000).Method);
++    }
++}

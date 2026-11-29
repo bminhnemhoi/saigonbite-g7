@@ -1,0 +1,884 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:37 +0700
+Subject: [PATCH 07/14] UC1 Create: place an order in one transaction (NFR5)
+
+Load, price and payment method are checked again inside the transaction; the order, lines, snapshot (time,
+load, rain - BR17), payment and first history row commit together, and a failed payment rolls everything back.
+Also edit with the snapshot (A-08), cancel with refund (BR16), kitchen and shipper moves, shipper assignment.
+---
+ src/SaigonBite.Business/Orders/OrderModels.cs |  38 ++
+ .../Orders/OrderService.cs                    | 525 ++++++++++++++++++
+ .../Infrastructure/OrderingRegistration.cs    |  32 ++
+ src/SaigonBite.Web/Program.cs                 |   1 +
+ src/SaigonBite.Web/Views/_ViewImports.cshtml  |   1 +
+ .../Orders/OrderServiceTests.cs               | 220 ++++++++
+ 6 files changed, 817 insertions(+)
+ create mode 100644 src/SaigonBite.Business/Orders/OrderModels.cs
+ create mode 100644 src/SaigonBite.Business/Orders/OrderService.cs
+ create mode 100644 src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
+ create mode 100644 tests/SaigonBite.Tests/Orders/OrderServiceTests.cs
+
+diff --git a/src/SaigonBite.Business/Orders/OrderModels.cs b/src/SaigonBite.Business/Orders/OrderModels.cs
+new file mode 100644
+index 0000000..8eeba19
+--- /dev/null
++++ b/src/SaigonBite.Business/Orders/OrderModels.cs
+@@ -0,0 +1,38 @@
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Payments;
++using SaigonBite.Business.Pricing;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Orders;
++
++public sealed record CartLineInput(int MenuItemId, int Quantity);
++
++public sealed class CheckoutRequest
++{
++    public int CustomerId { get; init; }
++    public int HubId { get; init; }
++    public int DeliveryAreaId { get; init; }
++    public string AddressNote { get; init; } = "";
++    public IReadOnlyList<CartLineInput> Lines { get; init; } = Array.Empty<CartLineInput>();
++    public string? VoucherCode { get; init; }
++}
++
++public sealed record PreviewLine(MenuItem Item, int Quantity, decimal LineTotal);
++
++public sealed class CheckoutPreview
++{
++    public Hub Hub { get; init; } = null!;
++    public DeliveryArea Area { get; init; } = null!;
++    public decimal DistanceKm { get; init; }
++    public HubLoadInfo Load { get; init; } = null!;
++    public bool HeavyRain { get; init; }
++    public DateTime PricedAtLocal { get; init; }
++    public PriceQuote Quote { get; init; } = null!;
++    public IReadOnlyList<PreviewLine> Lines { get; init; } = Array.Empty<PreviewLine>();
++    public CustomerType CustomerType { get; init; }
++    public IReadOnlyList<IPaymentStrategy> Methods { get; init; } = Array.Empty<IPaymentStrategy>();
++    public IReadOnlyList<IPaymentStrategy> AllMethods { get; init; } = Array.Empty<IPaymentStrategy>();
++    public bool CashOnDeliveryAllowed { get; init; }
++}
++
++public sealed record PlaceOrderResult(int OrderId, string Code, string? RedirectUrl);
+diff --git a/src/SaigonBite.Business/Orders/OrderService.cs b/src/SaigonBite.Business/Orders/OrderService.cs
+new file mode 100644
+index 0000000..3eccbb6
+--- /dev/null
++++ b/src/SaigonBite.Business/Orders/OrderService.cs
+@@ -0,0 +1,525 @@
++using Microsoft.EntityFrameworkCore;
++using SaigonBite.Business.Catalog;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Payments;
++using SaigonBite.Business.Pricing;
++using SaigonBite.Data;
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Business.Orders;
++
++public interface IOrderService
++{
++    Task<CheckoutPreview> PreviewAsync(CheckoutRequest request, CancellationToken ct = default);
++    Task<PlaceOrderResult> PlaceAsync(CheckoutRequest request, PaymentMethod method, Func<Order, PaymentContext> context, CancellationToken ct = default);
++    Task<Order> CompleteApprovalAsync(int orderId, Actor customer, CancellationToken ct = default);
++    Task AbandonApprovalAsync(int orderId, Actor customer, string reason, CancellationToken ct = default);
++
++    Task<IReadOnlyList<Order>> ListForCustomerAsync(int customerId, CancellationToken ct = default);
++    Task<Order> GetAsync(int orderId, Actor actor, CancellationToken ct = default);
++
++    Task<CheckoutPreview> PreviewEditAsync(int orderId, Actor customer, IReadOnlyList<CartLineInput> lines, CancellationToken ct = default);
++    Task EditAsync(int orderId, Actor customer, IReadOnlyList<CartLineInput> lines, PaymentMethod? newMethod, CancellationToken ct = default);
++    Task CancelAsync(int orderId, Actor actor, string? reason, CancellationToken ct = default);
++
++    Task MoveAsync(int orderId, OrderStatus to, Actor actor, string? note = null, CancellationToken ct = default);
++    Task ConfirmCashAsync(int orderId, Actor shipper, CancellationToken ct = default);
++    Task AssignShipperAsync(int orderId, int shipperId, Actor admin, CancellationToken ct = default);
++
++    Task<IReadOnlyList<Order>> KitchenBoardAsync(int hubId, CancellationToken ct = default);
++    Task<IReadOnlyList<Order>> ShipperQueueAsync(int shipperId, CancellationToken ct = default);
++    Task<IReadOnlyList<Order>> AdminListAsync(OrderStatus? status, int? hubId, CancellationToken ct = default);
++    Task<IReadOnlyList<User>> AvailableShippersAsync(CancellationToken ct = default);
++}
++
++// UC1 Place and Manage Orders (owner 524H0055). Coordinates load, price, payment and state;
++// every operation runs in one transaction (NFR5) and every status change goes through OrderStateMachine (NFR6).
++public sealed class OrderService : IOrderService
++{
++    private readonly SaigonBiteDbContext _db;
++    private readonly IPricingService _pricing;
++    private readonly IHubLoadService _load;
++    private readonly IPaymentStrategyResolver _payments;
++    private readonly IOrderStateMachine _state;
++    private readonly ISettingsService _settings;
++    private readonly IClock _clock;
++
++    public OrderService(SaigonBiteDbContext db, IPricingService pricing, IHubLoadService load, IPaymentStrategyResolver payments,
++                        IOrderStateMachine state, ISettingsService settings, IClock clock)
++    {
++        _db = db;
++        _pricing = pricing;
++        _load = load;
++        _payments = payments;
++        _state = state;
++        _settings = settings;
++        _clock = clock;
++    }
++
++    // ---------------- Create ----------------
++
++    public async Task<CheckoutPreview> PreviewAsync(CheckoutRequest request, CancellationToken ct = default)
++    {
++        var customer = await RequireCustomerAsync(request.CustomerId, ct);
++        var hub = await _db.Hubs.Include(h => h.HubBrands).SingleOrDefaultAsync(h => h.Id == request.HubId, ct)
++                  ?? throw new NotFoundException("Hub not found.");
++        if (!hub.IsActive)
++            throw new BusinessRuleException("FR24", "This hub is no longer taking orders.", "Bếp này đã ngừng nhận đơn.");
++
++        var distance = await DistanceAsync(hub.Id, request.DeliveryAreaId, ct);
++        var area = await _db.DeliveryAreas.SingleAsync(a => a.Id == request.DeliveryAreaId, ct);
++        var load = await _load.GetAsync(hub.Id, ct);
++        var rain = await _settings.IsHeavyRainAsync(ct);
++        var now = _clock.VietnamNow;
++        var (items, priceLines) = await LoadLinesAsync(request.Lines, ct);
++        var vouchers = await VouchersAsync(request.VoucherCode, ct);
++
++        var quote = _pricing.Quote(new PriceRequest
++        {
++            Lines = priceLines,
++            HubBrandIds = hub.HubBrands.Select(x => x.BrandId).ToList(),
++            DistanceKm = distance,
++            PlacedAtLocal = now,
++            HubLoad = load.Load,
++            HeavyRain = rain,
++            Vouchers = vouchers
++        });
++
++        return new CheckoutPreview
++        {
++            Hub = hub, Area = area, DistanceKm = distance, Load = load, HeavyRain = rain, PricedAtLocal = now, Quote = quote,
++            Lines = request.Lines.Select(l => new PreviewLine(items[l.MenuItemId], l.Quantity, items[l.MenuItemId].Price * l.Quantity)).ToList(),
++            CustomerType = customer.CustomerType,
++            Methods = _payments.AvailableFor(customer.CustomerType),
++            AllMethods = _payments.All,
++            CashOnDeliveryAllowed = _payments.IsCashOnDeliveryAllowed(quote.Breakdown.Total)
++        };
++    }
++
++    public async Task<PlaceOrderResult> PlaceAsync(CheckoutRequest request, PaymentMethod method, Func<Order, PaymentContext> context, CancellationToken ct = default)
++    {
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++
++        // Load and price are read again inside the transaction; the preview the customer saw is not trusted.
++        var preview = await PreviewAsync(request, ct);
++        var customer = await RequireCustomerAsync(request.CustomerId, ct);
++        var strategy = _payments.Resolve(method, customer.CustomerType, preview.Quote.Breakdown.Total);   // BR13, BR14
++
++        var voucher = preview.Quote.AppliedVoucherCode is null ? null : await _db.Vouchers.SingleAsync(v => v.Code == preview.Quote.AppliedVoucherCode, ct);
++        var order = new Order
++        {
++            Code = $"TMP-{Guid.NewGuid():N}"[..20],
++            CustomerId = customer.Id,
++            HubId = preview.Hub.Id,
++            DeliveryAreaId = preview.Area.Id,
++            DeliveryAddress = string.IsNullOrWhiteSpace(request.AddressNote)
++                ? preview.Area.Address
++                : $"{request.AddressNote.Trim()} – {preview.Area.Address}",
++            DistanceKm = preview.DistanceKm,
++            PaymentMethod = method,
++            VoucherId = voucher?.Id,
++            VoucherCode = voucher?.Code,
++            Snapshot = new PriceSnapshot { PlacedAtLocal = preview.PricedAtLocal, HubLoad = preview.Load.Load, HeavyRain = preview.HeavyRain },
++            Price = preview.Quote.Breakdown,
++            PlacedAtUtc = _clock.UtcNow,
++            Lines = preview.Lines.Select(l => new OrderLine
++            {
++                MenuItemId = l.Item.Id, ItemName = l.Item.Name, BrandCategory = l.Item.Brand.Category,
++                UnitPrice = l.Item.Price, Quantity = l.Quantity, LineTotal = l.LineTotal
++            }).ToList()
++        };
++        _state.Start(order, ToActor(customer));
++        order.Payment = new Payment
++        {
++            Method = method, Status = PaymentStatus.Pending, Amount = order.Price.Total, CreatedAtUtc = _clock.UtcNow
++        };
++        _db.Orders.Add(order);
++        await _db.SaveChangesAsync(ct);
++        order.Code = $"SB-{preview.PricedAtLocal:yy}-{order.Id:00000}";
++
++        var result = await strategy.PayAsync(order, context(order), ct);
++        if (result.Status == PaymentStatus.Failed)
++        {
++            await tx.RollbackAsync(ct);   // E3: no order, line, payment or history row is kept (NFR5)
++            throw new BusinessRuleException("NFR5",
++                $"The payment could not be started: {result.FailureReason} No order was created and nothing was charged.",
++                $"Không khởi tạo được thanh toán: {result.FailureReason} Đơn chưa được tạo và bạn không bị trừ tiền.");
++        }
++        Apply(order.Payment, result);
++        await _db.SaveChangesAsync(ct);
++        await tx.CommitAsync(ct);
++
++        return new PlaceOrderResult(order.Id, order.Code, result.Status == PaymentStatus.ApprovalRequired ? result.ApprovalUrl : null);
++    }
++
++    // The tourist approved on PayPal and came back: capture now (FR36).
++    public async Task<Order> CompleteApprovalAsync(int orderId, Actor customer, CancellationToken ct = default)
++    {
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, customer);
++        var payment = order.Payment!;
++        if (payment.Status == PaymentStatus.Paid) return order;
++        if (payment.Status != PaymentStatus.ApprovalRequired || order.Status != OrderStatus.Placed)
++            throw new BusinessRuleException("FR36", "This payment is no longer waiting for approval.", "Thanh toán này không còn chờ duyệt.");
++
++        var strategy = _payments.Get(payment.Method) as IApprovalPaymentStrategy
++                       ?? throw new InvalidOperationException($"{payment.Method} does not use buyer approval.");
++        var result = await strategy.CaptureAsync(payment, ct);
++
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++        if (result.Status == PaymentStatus.Paid)
++        {
++            Apply(payment, result);
++        }
++        else
++        {
++            Apply(payment, result);
++            _state.Transition(order, OrderStatus.Cancelled, Actor.System, "PayPal capture failed");
++        }
++        await SaveAsync(ct);
++        await tx.CommitAsync(ct);
++        if (result.Status != PaymentStatus.Paid)
++            throw new BusinessRuleException("FR36", $"PayPal did not complete the payment: {result.FailureReason}",
++                                            $"PayPal chưa hoàn tất thanh toán: {result.FailureReason}");
++        return order;
++    }
++
++    // The tourist cancelled on the PayPal page: nothing was charged, the order is cancelled by the system.
++    public async Task AbandonApprovalAsync(int orderId, Actor customer, string reason, CancellationToken ct = default)
++    {
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, customer);
++        if (order.Status != OrderStatus.Placed || order.Payment?.Status != PaymentStatus.ApprovalRequired) return;
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++        order.Payment.Status = PaymentStatus.Failed;
++        order.Payment.FailureReason = reason;
++        _state.Transition(order, OrderStatus.Cancelled, Actor.System, reason);
++        await SaveAsync(ct);
++        await tx.CommitAsync(ct);
++    }
++
++    // ---------------- Read ----------------
++
++    public async Task<IReadOnlyList<Order>> ListForCustomerAsync(int customerId, CancellationToken ct = default) =>
++        await _db.Orders.AsNoTracking().Include(o => o.Hub).Include(o => o.Payment).Include(o => o.Lines)
++            .Where(o => o.CustomerId == customerId).OrderByDescending(o => o.PlacedAtUtc).ToListAsync(ct);
++
++    public async Task<Order> GetAsync(int orderId, Actor actor, CancellationToken ct = default)
++    {
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, actor);
++        return order;
++    }
++
++    // ---------------- Update (only while Placed, BR17) ----------------
++
++    public async Task<CheckoutPreview> PreviewEditAsync(int orderId, Actor customer, IReadOnlyList<CartLineInput> lines, CancellationToken ct = default)
++    {
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, customer);
++        EnsureEditable(order);
++        return await RepriceAsync(order, lines, ct);
++    }
++
++    public async Task EditAsync(int orderId, Actor customer, IReadOnlyList<CartLineInput> lines, PaymentMethod? newMethod, CancellationToken ct = default)
++    {
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, customer);
++        EnsureEditable(order);
++        var preview = await RepriceAsync(order, lines, ct);
++        var total = preview.Quote.Breakdown.Total;
++
++        // A-08: BR14 is checked again on the new total; a COD order above the limit needs another method first.
++        var method = order.PaymentMethod;
++        if (method == PaymentMethod.CashOnDelivery && !_payments.IsCashOnDeliveryAllowed(total))
++        {
++            if (newMethod is null or PaymentMethod.CashOnDelivery)
++                throw new BusinessRuleException("BR14",
++                    "The new total is above 1,000,000 VND, so Cash on Delivery is no longer possible. Choose another payment method.",
++                    "Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt. Hãy chọn phương thức thanh toán khác.");
++            if (newMethod == PaymentMethod.PayPal)
++                throw new BusinessRuleException("BR14", "PayPal is chosen at checkout only. Pick Apple Pay, or cancel and order again.",
++                                                "PayPal chỉ chọn được lúc đặt đơn. Hãy chọn Apple Pay, hoặc hủy và đặt lại.");
++            var strategy = _payments.Resolve(newMethod.Value, order.Customer.CustomerType, total);
++            order.PaymentMethod = newMethod.Value;
++            order.Payment!.Method = newMethod.Value;
++            order.Payment.Amount = total;
++            Apply(order.Payment, await strategy.PayAsync(order, new PaymentContext("", "", ""), ct));
++        }
++        else if (order.Payment is not null)
++        {
++            order.Payment.Amount = total;
++        }
++
++        _db.OrderLines.RemoveRange(order.Lines);
++        order.Lines = preview.Lines.Select(l => new OrderLine
++        {
++            OrderId = order.Id, MenuItemId = l.Item.Id, ItemName = l.Item.Name, BrandCategory = l.Item.Brand.Category,
++            UnitPrice = l.Item.Price, Quantity = l.Quantity, LineTotal = l.LineTotal
++        }).ToList();
++        order.Price = preview.Quote.Breakdown;
++        await SaveAsync(ct);
++        await tx.CommitAsync(ct);
++    }
++
++    // ---------------- Delete = cancel (BR16) ----------------
++
++    public async Task CancelAsync(int orderId, Actor actor, string? reason, CancellationToken ct = default)
++    {
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, actor);
++        _state.Transition(order, OrderStatus.Cancelled, actor, reason);
++        order.CancelReason = reason;
++        await SettleAfterStopAsync(order, "Order cancelled before payment", ct);   // full refund if paid online (FR23)
++        await SaveAsync(ct);
++        await tx.CommitAsync(ct);
++    }
++
++    // ---------------- Kitchen and delivery (supporting use case F) ----------------
++
++    public async Task MoveAsync(int orderId, OrderStatus to, Actor actor, string? note = null, CancellationToken ct = default)
++    {
++        if (to == OrderStatus.Cancelled)
++        {
++            await CancelAsync(orderId, actor, note, ct);
++            return;
++        }
++        await using var tx = await _db.Database.BeginTransactionAsync(ct);
++        var order = await LoadOrderAsync(orderId, ct);
++        EnsureCanSee(order, actor);
++        _state.Transition(order, to, actor, note);
++        if (to == OrderStatus.Failed)
++            await SettleAfterStopAsync(order, "Delivery failed – no cash collected", ct);   // A-02
++        await SaveAsync(ct);
++        await tx.CommitAsync(ct);
++    }
++
++    public async Task ConfirmCashAsync(int orderId, Actor shipper, CancellationToken ct = default)
++    {
++        var order = await LoadOrderAsync(orderId, ct);
++        if (order.ShipperId != shipper.UserId || order.Status != OrderStatus.OutForDelivery)
++            throw new BusinessRuleException("BR14", "Only the assigned shipper can confirm cash while the order is out for delivery.",
++                                            "Chỉ shipper được phân công mới xác nhận thu tiền khi đơn đang giao.");
++        if (order.PaymentMethod != PaymentMethod.CashOnDelivery) return;
++        order.CashConfirmed = true;
++        order.Payment!.Status = PaymentStatus.Paid;
++        order.Payment.PaidAtUtc = _clock.UtcNow;
++        order.Payment.ProviderReference = $"COD-{order.Code}";
++        await SaveAsync(ct);
++    }
++
++    // A-01: the System Admin assigns an available shipper (active and not delivering another order) to a Ready order.
++    public async Task AssignShipperAsync(int orderId, int shipperId, Actor admin, CancellationToken ct = default)
++    {
++        if (admin.Role != UserRole.Admin) throw new ForbiddenException("Only a System Admin can assign shippers.");
++        var order = await LoadOrderAsync(orderId, ct);
++        if (order.Status != OrderStatus.Ready)
++            throw new BusinessRuleException("A-01", "A shipper can be assigned only when the order is Ready.",
++                                            "Chỉ phân công shipper khi đơn ở trạng thái Ready.");
++        var shipper = await _db.Users.SingleOrDefaultAsync(u => u.Id == shipperId && u.Role == UserRole.Shipper && u.IsActive, ct)
++                      ?? throw new BusinessRuleException("A-01", "Choose an active shipper.", "Hãy chọn một shipper đang hoạt động.");
++        var busy = await _db.Orders.AnyAsync(o => o.ShipperId == shipperId && o.Status == OrderStatus.OutForDelivery, ct);
++        if (busy)
++            throw new BusinessRuleException("A-01", $"{shipper.FullName} is delivering another order.", $"{shipper.FullName} đang giao một đơn khác.");
++        order.ShipperId = shipperId;
++        await SaveAsync(ct);
++    }
++
++    public async Task<IReadOnlyList<Order>> KitchenBoardAsync(int hubId, CancellationToken ct = default)
++    {
++        var since = _clock.UtcNow.AddHours(-12);
++        return await _db.Orders.AsNoTracking().Include(o => o.Lines).Include(o => o.Customer).Include(o => o.Payment)
++            .Where(o => o.HubId == hubId && o.Payment!.Status != PaymentStatus.ApprovalRequired &&
++                        (o.Status == OrderStatus.Placed || o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Preparing ||
++                         o.Status == OrderStatus.Ready || (o.Status == OrderStatus.OutForDelivery && o.PlacedAtUtc > since)))
++            .OrderBy(o => o.PlacedAtUtc).ToListAsync(ct);
++    }
++
++    public async Task<IReadOnlyList<Order>> ShipperQueueAsync(int shipperId, CancellationToken ct = default)
++    {
++        var since = _clock.UtcNow.AddDays(-1);
++        return await _db.Orders.AsNoTracking().Include(o => o.Hub).Include(o => o.Customer).Include(o => o.Payment).Include(o => o.Lines)
++            .Where(o => o.ShipperId == shipperId &&
++                        (o.Status == OrderStatus.Ready || o.Status == OrderStatus.OutForDelivery || o.PlacedAtUtc > since))
++            .OrderBy(o => o.Status).ThenBy(o => o.PlacedAtUtc).ToListAsync(ct);
++    }
++
++    public async Task<IReadOnlyList<Order>> AdminListAsync(OrderStatus? status, int? hubId, CancellationToken ct = default)
++    {
++        var q = _db.Orders.AsNoTracking().Include(o => o.Hub).Include(o => o.Customer).Include(o => o.Shipper).Include(o => o.Payment).AsQueryable();
++        if (status is not null) q = q.Where(o => o.Status == status);
++        if (hubId is not null) q = q.Where(o => o.HubId == hubId);
++        return await q.OrderByDescending(o => o.PlacedAtUtc).Take(200).ToListAsync(ct);
++    }
++
++    public async Task<IReadOnlyList<User>> AvailableShippersAsync(CancellationToken ct = default)
++    {
++        var busy = await _db.Orders.Where(o => o.Status == OrderStatus.OutForDelivery && o.ShipperId != null)
++                                   .Select(o => o.ShipperId!.Value).Distinct().ToListAsync(ct);
++        return await _db.Users.Where(u => u.Role == UserRole.Shipper && u.IsActive && !busy.Contains(u.Id))
++                              .OrderBy(u => u.FullName).ToListAsync(ct);
++    }
++
++    // ---------------- helpers ----------------
++
++    private async Task<CheckoutPreview> RepriceAsync(Order order, IReadOnlyList<CartLineInput> lines, CancellationToken ct)
++    {
++        var hub = await _db.Hubs.Include(h => h.HubBrands).SingleAsync(h => h.Id == order.HubId, ct);
++        var (items, priceLines) = await LoadLinesAsync(lines, ct);
++
++        // The voucher was valid when the order was placed; it stays applied if the new subtotal still meets its minimum.
++        var vouchers = new List<VoucherInfo>();
++        if (order.VoucherCode is not null)
++        {
++            var v = await _db.Vouchers.AsNoTracking().SingleAsync(x => x.Code == order.VoucherCode, ct);
++            vouchers.Add(new VoucherInfo(v.Code, v.Type, v.Value, v.MaxDiscount, v.MinSubtotal, v.ValidFrom, v.ValidTo, IsActive: true));
++        }
++
++        // BR17: the stored snapshot, never the current time, load or weather.
++        var quote = _pricing.Quote(new PriceRequest
++        {
++            Lines = priceLines,
++            HubBrandIds = hub.HubBrands.Select(x => x.BrandId).ToList(),
++            DistanceKm = order.DistanceKm,
++            PlacedAtLocal = order.Snapshot.PlacedAtLocal,
++            HubLoad = order.Snapshot.HubLoad,
++            HeavyRain = order.Snapshot.HeavyRain,
++            Vouchers = vouchers
++        });
++        var customerType = order.Customer.CustomerType;
++        return new CheckoutPreview
++        {
++            Hub = hub, Area = order.DeliveryArea!, DistanceKm = order.DistanceKm,
++            Load = new HubLoadInfo(hub.Id, 0, hub.Capacity, order.Snapshot.HubLoad),
++            HeavyRain = order.Snapshot.HeavyRain, PricedAtLocal = order.Snapshot.PlacedAtLocal, Quote = quote,
++            Lines = lines.Select(l => new PreviewLine(items[l.MenuItemId], l.Quantity, items[l.MenuItemId].Price * l.Quantity)).ToList(),
++            CustomerType = customerType,
++            Methods = _payments.AvailableFor(customerType),
++            AllMethods = _payments.All,
++            CashOnDeliveryAllowed = _payments.IsCashOnDeliveryAllowed(quote.Breakdown.Total)
++        };
++    }
++
++    // After a cancel or a failed delivery: refund an online payment in full, void a payment that never happened.
++    private async Task SettleAfterStopAsync(Order order, string voidReason, CancellationToken ct)
++    {
++        var payment = order.Payment;
++        if (payment is null) return;
++        if (payment.Status == PaymentStatus.Paid)
++        {
++            var refund = await _payments.Get(payment.Method).RefundAsync(payment, ct);
++            payment.Status = refund.Status;
++            payment.RefundId = refund.Reference;
++            payment.RefundedAtUtc = _clock.UtcNow;
++        }
++        else if (payment.Status is PaymentStatus.Pending or PaymentStatus.ApprovalRequired)
++        {
++            payment.Status = PaymentStatus.Failed;
++            payment.FailureReason = voidReason;
++        }
++    }
++
++    private void Apply(Payment payment, PaymentResult result)
++    {
++        payment.Status = result.Status;
++        payment.ProviderReference = result.Reference ?? payment.ProviderReference;
++        payment.ApprovalUrl = result.ApprovalUrl ?? payment.ApprovalUrl;
++        payment.CaptureId = result.CaptureId ?? payment.CaptureId;
++        payment.AmountUsd = result.AmountUsd ?? payment.AmountUsd;
++        payment.FailureReason = result.FailureReason;
++        if (result.Status == PaymentStatus.Paid) payment.PaidAtUtc = _clock.UtcNow;
++    }
++
++    private static void EnsureEditable(Order order)
++    {
++        if (order.Status != OrderStatus.Placed)
++            throw new BusinessRuleException("BR17", "Items can be changed only while the order is Placed.",
++                                            "Chỉ sửa được món khi đơn còn ở trạng thái Placed.");
++        if (order.Payment?.Status == PaymentStatus.Paid && order.PaymentMethod != PaymentMethod.CashOnDelivery)
++            throw new BusinessRuleException("BR17", "This order is already paid online. Cancel it for a full refund and place a new order.",
++                                            "Đơn đã thanh toán online. Hãy hủy để được hoàn tiền đủ rồi đặt đơn mới.");
++    }
++
++    // FR35: the owning customer, kitchen staff of the order's hub, the assigned shipper and admins.
++    private static void EnsureCanSee(Order order, Actor actor)
++    {
++        if (actor.IsSystem) return;
++        var allowed = actor.Role switch
++        {
++            UserRole.Customer => order.CustomerId == actor.UserId,
++            UserRole.KitchenStaff => order.HubId == actor.HubId,
++            UserRole.Shipper => order.ShipperId == actor.UserId,
++            UserRole.Admin => true,
++            _ => false
++        };
++        if (!allowed) throw new ForbiddenException("You do not have access to this order.");
++    }
++
++    private async Task<Order> LoadOrderAsync(int orderId, CancellationToken ct) =>
++        await _db.Orders
++            .Include(o => o.Lines).Include(o => o.History.OrderBy(h => h.Id)).Include(o => o.Payment)
++            .Include(o => o.Hub).Include(o => o.DeliveryArea).Include(o => o.Customer).Include(o => o.Shipper)
++            .AsSplitQuery()
++            .SingleOrDefaultAsync(o => o.Id == orderId, ct)
++        ?? throw new NotFoundException($"Order {orderId} was not found.");
++
++    private async Task<Customer> RequireCustomerAsync(int customerId, CancellationToken ct) =>
++        await _db.Customers.SingleOrDefaultAsync(c => c.Id == customerId && c.IsActive, ct)
++        ?? throw new ForbiddenException("Only an active customer account can order.");
++
++    private async Task<decimal> DistanceAsync(int hubId, int areaId, CancellationToken ct)
++    {
++        var d = await _db.HubDistances.Where(x => x.HubId == hubId && x.DeliveryAreaId == areaId)
++                                      .Select(x => (decimal?)x.DistanceKm).SingleOrDefaultAsync(ct);
++        return d ?? throw new BusinessRuleException("BR2", "This hub does not deliver to the chosen address.",
++                                                    "Bếp này không giao tới địa chỉ đã chọn.");
++    }
++
++    private async Task<(Dictionary<int, MenuItem> Items, List<PriceLine> Lines)> LoadLinesAsync(IReadOnlyList<CartLineInput> lines, CancellationToken ct)
++    {
++        var ids = lines.Select(l => l.MenuItemId).Distinct().ToList();
++        var items = await _db.MenuItems.Include(i => i.Brand).Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
++        if (items.Count != ids.Count)
++            throw new BusinessRuleException("BR12", "One of the items no longer exists.", "Có món không còn trong thực đơn.");
++        var priceLines = lines.Select(l =>
++        {
++            var i = items[l.MenuItemId];
++            return new PriceLine(i.Id, i.Name, i.Price, l.Quantity, i.IsAvailable && i.IsActive && i.Brand.IsActive, i.BrandId);
++        }).ToList();
++        return (items, priceLines);
++    }
++
++    private async Task<List<VoucherInfo>> VouchersAsync(string? codes, CancellationToken ct)
++    {
++        var list = new List<VoucherInfo>();
++        if (string.IsNullOrWhiteSpace(codes)) return list;
++        foreach (var code in codes.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
++        {
++            var c = code.Trim().ToUpperInvariant();
++            var v = await _db.Vouchers.AsNoTracking().SingleOrDefaultAsync(x => x.Code == c, ct);
++            list.Add(v is null
++                ? new VoucherInfo(c, VoucherType.Fixed, 0, null, 0, DateOnly.MinValue, DateOnly.MinValue, IsActive: false)
++                : new VoucherInfo(v.Code, v.Type, v.Value, v.MaxDiscount, v.MinSubtotal, v.ValidFrom, v.ValidTo, v.IsActive));
++        }
++        return list;
++    }
++
++    private async Task SaveAsync(CancellationToken ct)
++    {
++        try
++        {
++            await _db.SaveChangesAsync(ct);
++        }
++        catch (DbUpdateConcurrencyException)
++        {
++            // Two people moved the same order at once; RowVersion lets only the first one win (NFR5).
++            throw new BusinessRuleException("NFR5", "Someone else changed this order a moment ago. Reload and try again.",
++                                            "Đơn vừa được người khác cập nhật. Hãy tải lại trang và thử lại.");
++        }
++    }
++
++    private static Actor ToActor(Customer c) => new(c.Id, UserRole.Customer, c.FullName, null, c.CustomerType);
++}
+diff --git a/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs b/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
+new file mode 100644
+index 0000000..8000085
+--- /dev/null
++++ b/src/SaigonBite.Web/Infrastructure/OrderingRegistration.cs
+@@ -0,0 +1,32 @@
++using SaigonBite.Business.Orders;
++using SaigonBite.Business.Payments;
++using SaigonBite.Business.Payments.PayPal;
++using SaigonBite.Business.Pricing;
++using SaigonBite.Business.Reports;
++
++namespace SaigonBite.Web.Infrastructure;
++
++public static class OrderingRegistration
++{
++    // UC1 Place and Manage Orders (owner 524H0055) and Tier 4 (a) PayPal sandbox.
++    public static IServiceCollection AddSaigonBiteOrdering(this IServiceCollection services, IConfiguration config)
++    {
++        services.AddSingleton<IPricingService, PricingService>();
++        services.AddSingleton<IOrderStateMachine, OrderStateMachine>();
++        services.AddScoped<IOrderService, OrderService>();
++        services.AddScoped<IRevenueReportService, RevenueReportService>();
++
++        // Strategy pattern: one registration per payment method. The resolver receives all of them.
++        services.AddScoped<IPaymentStrategy, MoMoStrategy>();
++        services.AddScoped<IPaymentStrategy, VnPayStrategy>();
++        services.AddScoped<IPaymentStrategy, CashOnDeliveryStrategy>();
++        services.AddScoped<IPaymentStrategy, ApplePayStrategy>();
++        services.AddScoped<IPaymentStrategy, PayPalSandboxStrategy>();
++        services.AddScoped<IPaymentStrategyResolver, PaymentStrategyResolver>();
++
++        // PayPal sandbox: client id and secret come from user secrets or environment variables, never from Git.
++        services.Configure<PayPalOptions>(config.GetSection(PayPalOptions.Section));
++        services.AddHttpClient<IPayPalClient, PayPalClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
++        return services;
++    }
++}
+diff --git a/src/SaigonBite.Web/Program.cs b/src/SaigonBite.Web/Program.cs
+index bf05f8a..c910ceb 100644
+--- a/src/SaigonBite.Web/Program.cs
++++ b/src/SaigonBite.Web/Program.cs
+@@ -15,6 +15,7 @@ builder.Services.AddSingleton<IClock>(string.IsNullOrEmpty(start)
+     : new ShiftedClock(DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture)));
+ 
+ builder.Services.AddSaigonBiteCore();                            // accounts, hubs + load (UC2), catalogue, settings, R2, dashboard
++builder.Services.AddSaigonBiteOrdering(builder.Configuration);   // UC1: pricing, state machine, payment strategies, orders, R1, PayPal
+ builder.Services.AddSaigonBiteWeb();                             // language, cart, delivery area
+ 
+ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+diff --git a/src/SaigonBite.Web/Views/_ViewImports.cshtml b/src/SaigonBite.Web/Views/_ViewImports.cshtml
+index 119edce..d2f1157 100644
+--- a/src/SaigonBite.Web/Views/_ViewImports.cshtml
++++ b/src/SaigonBite.Web/Views/_ViewImports.cshtml
+@@ -2,6 +2,7 @@
+ @using SaigonBite.Web.Infrastructure
+ @using SaigonBite.Data.Entities
+ @using SaigonBite.Business.Hubs
++@using SaigonBite.Business.Orders
+ @using SaigonBite.Business.Reports
+ @using SaigonBite.Business.Catalog
+ @inject Lang L
+diff --git a/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs b/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs
+new file mode 100644
+index 0000000..eccddb4
+--- /dev/null
++++ b/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs
+@@ -0,0 +1,220 @@
++using Microsoft.EntityFrameworkCore;
++using SaigonBite.Business.Catalog;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Orders;
++using SaigonBite.Business.Payments;
++using SaigonBite.Business.Pricing;
++using SaigonBite.Data.Entities;
++using SaigonBite.Tests.Payments;
++using SaigonBite.Tests.Support;
++
++namespace SaigonBite.Tests.Orders;
++
++// UC1 Place and Manage Orders (owner 524H0055) through OrderService on a real (SQLite) database:
++// one transaction per operation (NFR5), snapshot re-pricing (BR17), refunds (BR16), access control (FR35).
++public class OrderServiceTests
++{
++    private static readonly DateTime Afternoon = new(2026, 11, 30, 15, 0, 0);
++
++    private sealed class FailingStrategy : IPaymentStrategy
++    {
++        public PaymentMethod Method => PaymentMethod.MoMo;
++        public CustomerType? Group => CustomerType.Local;
++        public Task<PaymentResult> PayAsync(Order o, PaymentContext c, CancellationToken ct = default) =>
++            Task.FromResult(new PaymentResult(PaymentStatus.Failed, FailureReason: "Wallet declined."));
++        public Task<PaymentResult> RefundAsync(Payment p, CancellationToken ct = default) => throw new NotSupportedException();
++    }
++
++    private static (OrderService Svc, TestDb Db, FixedClock Clock) Create(IEnumerable<IPaymentStrategy>? strategies = null, DateTime? at = null)
++    {
++        var clock = new FixedClock(at ?? Afternoon);
++        var t = new TestDb(clock);
++        var svc = new OrderService(t.Db, new PricingService(), new HubLoadService(t.Db),
++            new PaymentStrategyResolver(strategies ?? PaymentStrategyTests.Registered()),
++            new OrderStateMachine(clock), new SettingsService(t.Db, clock), clock);
++        return (svc, t, clock);
++    }
++
++    private static CheckoutRequest LocalExample(TestDb t) => new()
++    {
++        CustomerId = t.Local.Id,
++        HubId = t.Hub("TD").Id,
++        DeliveryAreaId = t.Area("Landmark 81").Id,
++        Lines = new[]
++        {
++            new CartLineInput(t.Item("Phở bò tái").Id, 2),
++            new CartLineInput(t.Item("Gỏi cuốn tôm thịt").Id, 1),
++            new CartLineInput(t.Item("Bánh mì thịt nướng").Id, 1)
++        }
++    };
++
++    private static PaymentContext Ctx(Order o) => new("http://test/return", "http://test/cancel", $"/checkout/paypal/simulate?orderId={o.Id}");
++
++    [Fact(DisplayName = "T-53 / UC1 Create: the specification example is placed at 205,000 with snapshot, payment and history")]
++    public async Task PlaceLocalExample()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        t.FillHub("TD", 4);   // 20% load
++        var result = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++
++        var order = await t.Db.Orders.Include(o => o.Lines).Include(o => o.History).Include(o => o.Payment).SingleAsync(o => o.Id == result.OrderId);
++        Assert.Equal(205_000m, order.Price.Total);
++        Assert.Equal(OrderStatus.Placed, order.Status);
++        Assert.Equal(3, order.Lines.Count);
++        Assert.Equal((Afternoon, 0.20m, false), (order.Snapshot.PlacedAtLocal, order.Snapshot.HubLoad, order.Snapshot.HeavyRain));
++        Assert.Equal(PaymentStatus.Pending, order.Payment!.Status);
++        Assert.Single(order.History);
++        Assert.Equal($"SB-26-{order.Id:00000}", result.Code);
++        Assert.Null(result.RedirectUrl);
++    }
++
++    [Fact(DisplayName = "BR8 / A1: a full hub (92%) refuses the order and nothing is stored")]
++    public async Task FullHubRefuses()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        t.FillHub("D1", 23);
++        var req = LocalExample(t);
++        req = new CheckoutRequest { CustomerId = req.CustomerId, HubId = t.Hub("D1").Id, DeliveryAreaId = req.DeliveryAreaId, Lines = req.Lines };
++        var before = await t.Db.Orders.CountAsync();
++        Assert.Equal("BR8", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PlaceAsync(req, PaymentMethod.CashOnDelivery, Ctx))).RuleId);
++        Assert.Equal(before, await t.Db.Orders.CountAsync());
++    }
++
++    [Fact(DisplayName = "E3 / NFR5: a failed payment rolls back; no order, line, payment or history row remains")]
++    public async Task FailedPaymentRollsBack()
++    {
++        var strategies = PaymentStrategyTests.Registered().Where(s => s.Method != PaymentMethod.MoMo).Append(new FailingStrategy());
++        var (svc, t, _) = Create(strategies);
++        using var _t = t;
++        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PlaceAsync(LocalExample(t), PaymentMethod.MoMo, Ctx));
++        Assert.Equal("NFR5", ex.RuleId);
++        Assert.Equal(0, await t.Db.Orders.CountAsync());
++        Assert.Equal(0, await t.Db.OrderStatusHistory.CountAsync());
++        Assert.Equal(0, await t.Db.Payments.CountAsync());
++    }
++
++    [Fact(DisplayName = "T-59 / BR13: a Local Customer cannot place an order paid with Apple Pay")]
++    public async Task WrongGroupMethod()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        Assert.Equal("BR13", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PlaceAsync(LocalExample(t), PaymentMethod.ApplePay, Ctx))).RuleId);
++    }
++
++    [Fact(DisplayName = "FR36: a tourist PayPal order waits for approval, then capture marks it Paid")]
++    public async Task PayPalApproveAndCapture()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var tourist = t.Tourist;
++        var req = new CheckoutRequest
++        {
++            CustomerId = tourist.Id, HubId = t.Hub("TD").Id, DeliveryAreaId = t.Area("Saigon Riverside").Id,
++            Lines = new[] { new CartLineInput(t.Item("Poke cá hồi").Id, 2), new CartLineInput(t.Item("Salad gà nướng").Id, 1), new CartLineInput(t.Item("Nước cam tươi").Id, 1) }
++        };
++        var placed = await svc.PlaceAsync(req, PaymentMethod.PayPal, Ctx);
++        Assert.StartsWith("/checkout/paypal/simulate", placed.RedirectUrl);
++        var actor = new Actor(tourist.Id, UserRole.Customer, tourist.FullName, null, CustomerType.Tourist);
++        var order = await svc.CompleteApprovalAsync(placed.OrderId, actor);
++        Assert.Equal(PaymentStatus.Paid, order.Payment!.Status);
++        Assert.NotNull(order.Payment.CaptureId);
++    }
++
++    [Fact(DisplayName = "T-56 / FR35: a customer cannot open another customer's order")]
++    public async Task T56()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++        var stranger = new Actor(t.Tourist.Id, UserRole.Customer, "Emma", null, CustomerType.Tourist);
++        await Assert.ThrowsAsync<ForbiddenException>(() => svc.GetAsync(placed.OrderId, stranger));
++    }
++
++    [Fact(DisplayName = "T-52 / BR17: an edit re-prices with the placement snapshot, not the current rain flag or load")]
++    public async Task EditUsesSnapshot()
++    {
++        var (svc, t, clock) = Create();
++        using var _t = t;
++        t.FillHub("TD", 4);
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++        var me = new Actor(t.Local.Id, UserRole.Customer, "Trần Minh Anh", null, CustomerType.Local);
++
++        await new SettingsService(t.Db, clock).SetHeavyRainAsync(true, Actor.System);  // rain now
++        t.FillHub("TD", 10);                                                           // and the kitchen is busier
++        clock.VietnamNow = new DateTime(2026, 11, 30, 18, 0, 0);                       // and it is rush hour
++
++        var lines = new[] { new CartLineInput(t.Item("Phở bò tái").Id, 3), new CartLineInput(t.Item("Gỏi cuốn tôm thịt").Id, 1) };
++        await svc.EditAsync(placed.OrderId, me, lines, null);
++        var order = await t.Db.Orders.AsNoTracking().SingleAsync(o => o.Id == placed.OrderId);
++        // S = 230,000; Q = 23,000 (snapshot 20%); D = 25,000; no rush, no rain -> 232,000
++        Assert.Equal((230_000m, 23_000m, 0m, 0m, 232_000m),
++                     (order.Price.Subtotal, order.Price.QuietKitchenDiscount, order.Price.RushHourSurcharge, order.Price.RainSurcharge, order.Price.Total));
++    }
++
++    [Fact(DisplayName = "A-08 / BR14: an edit that pushes a COD order above 1,000,000 needs another method")]
++    public async Task EditAboveCodLimit()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++        var me = new Actor(t.Local.Id, UserRole.Customer, "Trần Minh Anh", null, CustomerType.Local);
++        var big = new[] { new CartLineInput(t.Item("Phở bò tái").Id, 20) };   // 1,300,000 of items
++        Assert.Equal("BR14", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.EditAsync(placed.OrderId, me, big, null))).RuleId);
++        await svc.EditAsync(placed.OrderId, me, big, PaymentMethod.MoMo);
++        var order = await t.Db.Orders.Include(o => o.Payment).AsNoTracking().SingleAsync(o => o.Id == placed.OrderId);
++        Assert.Equal((PaymentMethod.MoMo, PaymentStatus.Paid), (order.PaymentMethod, order.Payment!.Status));
++    }
++
++    [Fact(DisplayName = "BR16 / FR23: cancelling an online-paid order refunds it in full")]
++    public async Task CancelRefunds()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.MoMo, Ctx);
++        var me = new Actor(t.Local.Id, UserRole.Customer, "Trần Minh Anh", null, CustomerType.Local);
++        await svc.CancelAsync(placed.OrderId, me, "Changed my mind");
++        var order = await t.Db.Orders.Include(o => o.Payment).Include(o => o.History).AsNoTracking().SingleAsync(o => o.Id == placed.OrderId);
++        Assert.Equal(OrderStatus.Cancelled, order.Status);
++        Assert.Equal(PaymentStatus.Refunded, order.Payment!.Status);
++        Assert.Equal(2, order.History.Count);
++    }
++
++    [Fact(DisplayName = "BR16: a Preparing order can no longer be cancelled by the customer")]
++    public async Task CancelTooLate()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++        var kitchen = t.Staff("kitchen.td@saigonbite.vn");
++        var k = new Actor(kitchen.Id, UserRole.KitchenStaff, kitchen.FullName, kitchen.HubId);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Confirmed, k);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Preparing, k);
++        var me = new Actor(t.Local.Id, UserRole.Customer, "Trần Minh Anh", null, CustomerType.Local);
++        Assert.Equal("BR15", (await Assert.ThrowsAsync<InvalidTransitionException>(() => svc.CancelAsync(placed.OrderId, me, null))).RuleId);
++    }
++
++    [Fact(DisplayName = "Supporting use case F: full delivery of a COD order, cash confirmed, payment Paid, 6 history rows")]
++    public async Task FullDelivery()
++    {
++        var (svc, t, _) = Create();
++        using var _t = t;
++        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.CashOnDelivery, Ctx);
++        var kitchen = t.Staff("kitchen.td@saigonbite.vn");
++        var k = new Actor(kitchen.Id, UserRole.KitchenStaff, kitchen.FullName, kitchen.HubId);
++        var shipperUser = t.Staff("shipper.an@saigonbite.vn");
++        var s = new Actor(shipperUser.Id, UserRole.Shipper, shipperUser.FullName);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Confirmed, k);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Preparing, k);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Ready, k);
++        await svc.AssignShipperAsync(placed.OrderId, shipperUser.Id, new Actor(1, UserRole.Admin, "Admin"));
++        await svc.MoveAsync(placed.OrderId, OrderStatus.OutForDelivery, s);
++        await Assert.ThrowsAsync<InvalidTransitionException>(() => svc.MoveAsync(placed.OrderId, OrderStatus.Delivered, s));
++        await svc.ConfirmCashAsync(placed.OrderId, s);
++        await svc.MoveAsync(placed.OrderId, OrderStatus.Delivered, s);
++        var order = await t.Db.Orders.Include(o => o.Payment).Include(o => o.History).AsNoTracking().SingleAsync(o => o.Id == placed.OrderId);
++        Assert.Equal((OrderStatus.Delivered, PaymentStatus.Paid, 6), (order.Status, order.Payment!.Status, order.History.Count));
++    }
++}

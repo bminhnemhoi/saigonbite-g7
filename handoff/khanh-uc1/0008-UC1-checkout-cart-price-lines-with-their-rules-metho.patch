@@ -1,0 +1,527 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bminhnemhoi <bminhnemhoi@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:21:37 +0700
+Subject: [PATCH 08/14] UC1 checkout: cart, price lines with their rules,
+ methods of the customer's group
+
+Every BR10 line is shown with its rule tag; the other group's methods are shown locked (BR13) and COD above
+1,000,000 is locked (BR14). A full hub sends the customer to hubs below 90% within 8 km (A-04).
+PayPal return, cancel and confirmation pages.
+---
+ .../Controllers/CartController.cs             |  69 +++++++++
+ .../Controllers/CheckoutController.cs         | 137 ++++++++++++++++++
+ src/SaigonBite.Web/Models/BreakdownVm.cs      |  14 ++
+ .../Views/Checkout/Blocked.cshtml             |  28 ++++
+ .../Views/Checkout/Index.cshtml               | 112 ++++++++++++++
+ .../Views/Checkout/PayPalDone.cshtml          |  20 +++
+ .../Views/Checkout/PayPalSimulate.cshtml      |  22 +++
+ .../Views/Shared/_Breakdown.cshtml            |  49 +++++++
+ 8 files changed, 451 insertions(+)
+ create mode 100644 src/SaigonBite.Web/Controllers/CartController.cs
+ create mode 100644 src/SaigonBite.Web/Controllers/CheckoutController.cs
+ create mode 100644 src/SaigonBite.Web/Models/BreakdownVm.cs
+ create mode 100644 src/SaigonBite.Web/Views/Checkout/Blocked.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Checkout/Index.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Checkout/PayPalDone.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Checkout/PayPalSimulate.cshtml
+ create mode 100644 src/SaigonBite.Web/Views/Shared/_Breakdown.cshtml
+
+diff --git a/src/SaigonBite.Web/Controllers/CartController.cs b/src/SaigonBite.Web/Controllers/CartController.cs
+new file mode 100644
+index 0000000..e8443a3
+--- /dev/null
++++ b/src/SaigonBite.Web/Controllers/CartController.cs
+@@ -0,0 +1,69 @@
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using SaigonBite.Business.Pricing;
++using SaigonBite.Web.Infrastructure;
++
++namespace SaigonBite.Web.Controllers;
++
++// Builds the order lines before checkout. Limits are checked again by PricingService (BR12).
++[Authorize(Roles = "Customer")]
++[Route("cart")]
++public class CartController : AppController
++{
++    private readonly CartStore _cart;
++    public CartController(CartStore cart) => _cart = cart;
++
++    [HttpPost("add")]
++    [ValidateAntiForgeryToken]
++    public IActionResult Add(int hubId, int menuItemId, int quantity = 1)
++    {
++        var cart = _cart.Get();
++        if (cart.HubId is not null && cart.HubId != hubId && cart.Items.Count > 0)
++        {
++            TempData["err"] = L["BR12 · Giỏ hàng chỉ chứa món của một bếp. Hãy thanh toán hoặc xoá giỏ trước khi đổi bếp.",
++                                 "BR12 · A cart holds items of one hub. Check out or empty the cart before changing hub."];
++            return Redirect($"/hubs/{hubId}/menu");
++        }
++        cart.HubId = hubId;
++        var line = cart.Items.FirstOrDefault(i => i.MenuItemId == menuItemId);
++        if (line is null)
++        {
++            if (cart.Items.Count >= PricingService.MaxLines)
++            {
++                TempData["err"] = L["BR12 · Một đơn có tối đa 30 dòng món.", "BR12 · An order can have at most 30 lines."];
++                return Redirect($"/hubs/{hubId}/menu");
++            }
++            cart.Items.Add(new CartItem { MenuItemId = menuItemId, Quantity = Math.Clamp(quantity, 1, PricingService.MaxQuantityPerLine) });
++        }
++        else
++        {
++            line.Quantity = Math.Min(line.Quantity + Math.Max(quantity, 1), PricingService.MaxQuantityPerLine);
++        }
++        _cart.Save(cart);
++        return Redirect($"/hubs/{hubId}/menu#cart");
++    }
++
++    [HttpPost("set")]
++    [ValidateAntiForgeryToken]
++    public IActionResult Set(int menuItemId, int quantity, string? back)
++    {
++        var cart = _cart.Get();
++        var line = cart.Items.FirstOrDefault(i => i.MenuItemId == menuItemId);
++        if (line is not null)
++        {
++            if (quantity <= 0) cart.Items.Remove(line);
++            else line.Quantity = Math.Min(quantity, PricingService.MaxQuantityPerLine);
++        }
++        if (cart.Items.Count == 0) cart.HubId = null;
++        _cart.Save(cart);
++        return LocalRedirect(back is not null && Url.IsLocalUrl(back) ? back : "/checkout");
++    }
++
++    [HttpPost("clear")]
++    [ValidateAntiForgeryToken]
++    public IActionResult Clear()
++    {
++        _cart.Clear();
++        return Redirect("/hubs");
++    }
++}
+diff --git a/src/SaigonBite.Web/Controllers/CheckoutController.cs b/src/SaigonBite.Web/Controllers/CheckoutController.cs
+new file mode 100644
+index 0000000..515695a
+--- /dev/null
++++ b/src/SaigonBite.Web/Controllers/CheckoutController.cs
+@@ -0,0 +1,137 @@
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Mvc;
++using SaigonBite.Business.Common;
++using SaigonBite.Business.Hubs;
++using SaigonBite.Business.Orders;
++using SaigonBite.Business.Payments;
++using SaigonBite.Data.Entities;
++using SaigonBite.Web.Infrastructure;
++
++namespace SaigonBite.Web.Controllers;
++
++// UC1 Create: checkout shows every BR10 line and only the payment methods of the customer's group (BR13, BR14).
++[Authorize(Roles = "Customer")]
++[Route("checkout")]
++public class CheckoutController : AppController
++{
++    private readonly IOrderService _orders;
++    private readonly IHubLoadService _load;
++    private readonly CartStore _cart;
++    private readonly AreaSelection _area;
++
++    public CheckoutController(IOrderService orders, IHubLoadService load, CartStore cart, AreaSelection area)
++    {
++        _orders = orders;
++        _load = load;
++        _cart = cart;
++        _area = area;
++    }
++
++    [HttpGet("")]
++    public async Task<IActionResult> Index()
++    {
++        var cart = _cart.Get();
++        if (cart.HubId is null || cart.Items.Count == 0) return Redirect("/hubs");
++        var areaId = await _area.CurrentIdAsync();
++        try
++        {
++            var preview = await _orders.PreviewAsync(Request(cart, areaId));
++            ViewBag.Cart = cart;
++            return View(preview);
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++            // A-04: a full hub (or one out of range) suggests active hubs below 90% within 8 km.
++            if (ex.RuleId is "BR8" or "BR2" or "FR24")
++            {
++                ViewBag.Alternatives = await _load.AlternativesAsync(areaId, cart.HubId.Value);
++                ViewBag.RuleId = ex.RuleId;
++                return View("Blocked");
++            }
++            return Redirect($"/hubs/{cart.HubId}/menu");
++        }
++    }
++
++    [HttpPost("details")]
++    [ValidateAntiForgeryToken]
++    public IActionResult Details(string? voucherCode, string? addressNote)
++    {
++        var cart = _cart.Get();
++        cart.VoucherCode = string.IsNullOrWhiteSpace(voucherCode) ? null : voucherCode.Trim().ToUpperInvariant();
++        cart.AddressNote = addressNote?.Trim();
++        _cart.Save(cart);
++        return Redirect("/checkout");
++    }
++
++    [HttpPost("place")]
++    [ValidateAntiForgeryToken]
++    public async Task<IActionResult> Place(PaymentMethod method, string? addressNote)
++    {
++        var cart = _cart.Get();
++        if (cart.HubId is null || cart.Items.Count == 0) return Redirect("/hubs");
++        cart.AddressNote = addressNote?.Trim();
++        _cart.Save(cart);
++        try
++        {
++            var result = await _orders.PlaceAsync(Request(cart, await _area.CurrentIdAsync()), method, order => new PaymentContext(
++                ReturnUrl: Absolute($"/checkout/paypal/return?orderId={order.Id}"),
++                CancelUrl: Absolute($"/checkout/paypal/cancel?orderId={order.Id}"),
++                SimulatedApprovalUrl: $"/checkout/paypal/simulate?orderId={order.Id}"));
++            _cart.Clear();
++            if (result.RedirectUrl is not null) return Redirect(result.RedirectUrl);   // PayPal approval (FR36)
++            Ok($"Đặt đơn {result.Code} thành công.", $"Order {result.Code} is placed.");
++            return Redirect($"/orders/{result.OrderId}");
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++            return Redirect("/checkout");
++        }
++    }
++
++    // ---- PayPal sandbox return (FR36) ----
++
++    [HttpGet("paypal/return")]
++    public async Task<IActionResult> PayPalReturn(int orderId)
++    {
++        try
++        {
++            var order = await _orders.CompleteApprovalAsync(orderId, Me);
++            return Redirect($"/checkout/paypal/done/{order.Id}");
++        }
++        catch (BusinessRuleException ex)
++        {
++            Fail(ex);
++            return Redirect($"/orders/{orderId}");
++        }
++    }
++
++    [HttpGet("paypal/cancel")]
++    public async Task<IActionResult> PayPalCancel(int orderId)
++    {
++        await _orders.AbandonApprovalAsync(orderId, Me, "Buyer cancelled on PayPal");
++        TempData["err"] = L["FR36 · Bạn đã hủy thanh toán PayPal. Đơn đã được hủy và bạn không bị trừ tiền.",
++                             "FR36 · You cancelled the PayPal payment. The order was cancelled and nothing was charged."];
++        return Redirect($"/orders/{orderId}");
++    }
++
++    [HttpGet("paypal/done/{orderId:int}")]
++    public async Task<IActionResult> PayPalDone(int orderId) => View(await _orders.GetAsync(orderId, Me));
++
++    // Shown only when PayPal sandbox keys are not configured. Clearly marked as a simulation.
++    [HttpGet("paypal/simulate")]
++    public async Task<IActionResult> PayPalSimulate(int orderId) => View(await _orders.GetAsync(orderId, Me));
++
++    private CheckoutRequest Request(Cart cart, int areaId) => new()
++    {
++        CustomerId = User.UserId(),
++        HubId = cart.HubId!.Value,
++        DeliveryAreaId = areaId,
++        AddressNote = cart.AddressNote ?? "",
++        Lines = cart.Items.Select(i => new CartLineInput(i.MenuItemId, i.Quantity)).ToList(),
++        VoucherCode = cart.VoucherCode
++    };
++
++    private string Absolute(string path) => $"{base.Request.Scheme}://{base.Request.Host}{path}";
++}
+diff --git a/src/SaigonBite.Web/Models/BreakdownVm.cs b/src/SaigonBite.Web/Models/BreakdownVm.cs
+new file mode 100644
+index 0000000..1fd32d7
+--- /dev/null
++++ b/src/SaigonBite.Web/Models/BreakdownVm.cs
+@@ -0,0 +1,14 @@
++using SaigonBite.Data.Entities;
++
++namespace SaigonBite.Web.Models;
++
++// What the price partial needs: the stored or quoted breakdown plus the inputs that explain each line.
++public sealed record BreakdownVm(
++    PriceBreakdown Price,
++    decimal DistanceKm,
++    decimal HubLoad,
++    bool HeavyRain,
++    DateTime PricedAtLocal,
++    string? VoucherCode,
++    string? VoucherProblem = null,
++    bool IsSnapshot = false);
+diff --git a/src/SaigonBite.Web/Views/Checkout/Blocked.cshtml b/src/SaigonBite.Web/Views/Checkout/Blocked.cshtml
+new file mode 100644
+index 0000000..2e7b96b
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Checkout/Blocked.cshtml
+@@ -0,0 +1,28 @@
++@{
++    ViewData["Title"] = L["Chọn bếp khác", "Choose another hub"];
++    var alternatives = (IReadOnlyList<HubOption>)ViewBag.Alternatives;
++    var rule = (string)ViewBag.RuleId;
++}
++<div class="cardx p-4 p-md-5 mx-auto" style="max-width:760px">
++    <span class="pill pill-red mb-2">@rule</span>
++    <h1 class="section-title" style="font-size:24px">@(rule == "BR8" ? L["Bếp này đang quá tải", "This kitchen is full right now"] : L["Bếp này không nhận đơn cho địa chỉ của bạn", "This hub cannot take your order"])</h1>
++    <p class="text-slate">@L["Giỏ hàng vẫn được giữ. Các bếp dưới đây đang dưới 90% tải và giao tới địa chỉ của bạn trong 8 km (A-04). Khi đổi bếp, giỏ chỉ giữ món mà bếp mới phục vụ.",
++                            "Your cart is kept. The hubs below are under 90% load and deliver to your address within 8 km (A-04). When you switch, the cart keeps only items the new hub serves."]</p>
++    @if (alternatives.Count == 0)
++    {
++        <div class="empty">@L["Hiện chưa có bếp thay thế. Bạn thử lại sau ít phút nhé.", "No other hub is available right now. Please try again in a few minutes."]</div>
++    }
++    <div class="d-flex flex-column gap-2">
++    @foreach (var o in alternatives)
++    {
++        <div class="hub">
++            <div class="flex-grow-1">
++                <div class="fw-bold">@o.Hub.Name</div>
++                <div class="small text-slate">@L.Km(o.DistanceKm) · @L["tải", "load"] @L.Percent(o.Load.Load) @(o.Load.Band == LoadBand.Quiet ? L[" · giảm 10%", " · 10% off"] : "")</div>
++            </div>
++            <a class="btn btn-primary btn-sm" href="/hubs/@o.Hub.Id/menu">@L["Xem thực đơn", "View menu"]</a>
++        </div>
++    }
++    </div>
++    <a class="btn btn-soft mt-4" href="/hubs">@L["Quay lại danh sách bếp", "Back to all hubs"]</a>
++</div>
+diff --git a/src/SaigonBite.Web/Views/Checkout/Index.cshtml b/src/SaigonBite.Web/Views/Checkout/Index.cshtml
+new file mode 100644
+index 0000000..ab8a215
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Checkout/Index.cshtml
+@@ -0,0 +1,112 @@
++@model CheckoutPreview
++@using SaigonBite.Web.Models
++@using SaigonBite.Business.Payments.PayPal
++@{
++    ViewData["Title"] = L["Thanh toán", "Checkout"];
++    var cart = (Cart)ViewBag.Cart;
++    var b = Model.Quote.Breakdown;
++    var local = Model.CustomerType == CustomerType.Local;
++    // The customer's own methods first (COD first for locals), then the other group's methods shown locked (BR13).
++    var allMethods = Model.AllMethods.Select(s => s.Method)
++        .OrderBy(m => Model.Methods.Any(s => s.Method == m) ? 0 : 1)
++        .ThenBy(m => local && m == PaymentMethod.CashOnDelivery ? 0 : 1).ToList();
++    var allowed = Model.Methods.Select(m => m.Method).ToHashSet();
++    // Default choice as in the prototype: cash for local customers, PayPal for tourists.
++    var first = local && Model.CashOnDeliveryAllowed ? PaymentMethod.CashOnDelivery
++              : !local && allowed.Contains(PaymentMethod.PayPal) ? PaymentMethod.PayPal
++              : Model.Methods.Select(m => m.Method).First(m => m != PaymentMethod.CashOnDelivery);
++    var paypalLive = Model.Methods.OfType<PayPalSandboxStrategy>().FirstOrDefault()?.IsLive == true;
++    string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
++}
++<div class="stepper mb-4">
++    <div class="s done"><div class="d"><i class="bi bi-check"></i></div>@L["Giỏ hàng", "Cart"]</div><div class="bar"></div>
++    <div class="s now"><div class="d">2</div>@L["Thanh toán", "Checkout"]</div><div class="bar"></div>
++    <div class="s"><div class="d">3</div>@L["Theo dõi", "Track"]</div>
++</div>
++<form method="post" action="/checkout/place" id="placeForm">
++@Html.AntiForgeryToken()
++<div class="row g-4">
++    <div class="col-12 col-lg-7 d-flex flex-column gap-4">
++        <div class="cardx p-4">
++            <div class="eyebrow mb-1">@L["Giao đến", "Deliver to"]</div>
++            <div class="fw-bold fs-6">@Model.Area.Name</div>
++            <div class="small text-slate">@Model.Area.Address</div>
++            <div class="small text-slate mt-1">@L["Từ", "From"] @Model.Hub.Name · <b class="text-navy" data-testid="distance">@L.Km(Model.DistanceKm)</b> @L["(trong vùng giao 8 km)", "(within the 8 km area)"]</div>
++            <input class="form-control mt-3" name="addressNote" value="@cart.AddressNote" maxlength="120"
++                   placeholder="@(local ? "Số nhà, tầng, ghi chú cho shipper" : "Hotel name and room number, notes for the rider")">
++        </div>
++
++        <div class="cardx p-4">
++            <div class="eyebrow mb-2">@L["Mã giảm giá", "Voucher"]</div>
++            <div class="d-flex gap-2">
++                <input class="form-control" name="voucherCode" form="voucherForm" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
++                <button class="btn btn-navy px-4" form="voucherForm" data-testid="voucher-apply">@L["Áp dụng", "Apply"]</button>
++            </div>
++            @if (Model.Quote.AppliedVoucherCode is not null)
++            {
++                <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@L[$"Đã áp dụng {Model.Quote.AppliedVoucherCode}", $"{Model.Quote.AppliedVoucherCode} applied"]</div>
++            }
++        </div>
++
++        <div class="cardx p-4">
++            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
++                <div class="eyebrow">@L["Phương thức thanh toán", "Payment method"]</div>
++                <span class="pill pill-blue"><i class="bi bi-person-check"></i>@(local ? L["Dành cho khách nội địa", "For local customers"] : L["Dành cho khách du lịch", "Options for foreign tourists"])</span>
++            </div>
++            <div class="d-flex flex-column gap-2" data-testid="methods">
++            @foreach (var m in allMethods)
++            {
++                var ok = allowed.Contains(m);
++                var codBlocked = m == PaymentMethod.CashOnDelivery && !Model.CashOnDeliveryAllowed;
++                var disabled = !ok || codBlocked;
++                <div class="pay @(disabled ? "dis" : "")" data-method="@m">
++                    <label>
++                        <input type="radio" name="method" value="@m" @(disabled ? "disabled" : "") @(m == first && !disabled ? "checked" : "")>
++                        <div class="radio"></div>
++                        @switch (m)
++                        {
++                            case PaymentMethod.CashOnDelivery: <div class="logo cash"><i class="bi bi-cash-coin"></i></div> break;
++                            case PaymentMethod.MoMo: <div class="logo momo">momo</div> break;
++                            case PaymentMethod.VnPay: <div class="logo vnpay"><span><span class="r">VN</span><span class="b">PAY</span></span></div> break;
++                            case PaymentMethod.ApplePay: <div class="logo"><img src="~/img/pay/apple-pay.svg" alt="Apple Pay"></div> break;
++                            case PaymentMethod.PayPal: <div class="logo"><img src="~/img/pay/paypal.svg" alt="PayPal"></div> break;
++                            default: <div class="logo"><i class="bi bi-wallet2"></i></div> break;
++                        }
++                        <div class="flex-grow-1">
++                            <div class="nm">@L.Method(m)
++                                @if (m == PaymentMethod.PayPal && ok) { <span class="pill @(paypalLive ? "pill-green" : "pill-amber") ms-1">@(paypalLive ? "Live sandbox · Tier 4" : L["Sandbox chưa cấu hình – mô phỏng", "Sandbox not configured – simulated"])</span> }
++                            </div>
++                            <div class="ds">
++                                @if (!ok) { @(Model.AllMethods.First(s => s.Method == m).Group == CustomerType.Tourist ? L["Dành cho khách du lịch", "Foreign tourists only"] : L["Dành cho khách nội địa", "Local customers only"]) }
++                                else if (codBlocked) { @L["Chỉ cho đơn đến 1.000.000đ (BR14)", "Orders up to 1,000,000 ₫ only (BR14)"] }
++                                else if (m == PaymentMethod.CashOnDelivery) { @L["Trả shipper khi nhận hàng · đơn đến 1.000.000đ", "Pay the rider in VND · orders up to 1,000,000 ₫"] }
++                                else if (m == PaymentMethod.PayPal) { @L["Duyệt trên PayPal rồi quay lại SaigonBite", "Approve on PayPal and come back here"] }
++                                else if (m == PaymentMethod.ApplePay) { @L["Face ID hoặc Touch ID (mô phỏng)", "Face ID or Touch ID (simulated)"] }
++                                else { @L["Thanh toán ngay (mô phỏng)", "Pay now (simulated)"] }
++                            </div>
++                        </div>
++                        @if (!ok) { <div class="lock"><i class="bi bi-lock"></i>BR13</div> }
++                        else if (codBlocked) { <div class="lock"><i class="bi bi-lock"></i>BR14</div> }
++                    </label>
++                </div>
++            }
++            </div>
++        </div>
++    </div>
++
++    <div class="col-12 col-lg-5">
++        <div class="cardx p-4">
++            <h2 class="section-title mb-2" style="font-size:18px">@L["Đơn của bạn", "Your order"] · @Model.Hub.Name</h2>
++            @foreach (var line in Model.Lines)
++            {
++                <div class="d-flex justify-content-between small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
++            }
++            <hr>
++            <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason)" />
++            <button class="btn btn-primary w-100 mt-3 py-3 fs-6" type="submit" data-testid="place-order">@L["Đặt đơn", "Place order"] · @L.Money(b.Total)</button>
++            <div class="small text-slate mt-2 text-center">@L["Giá được chốt theo thời điểm đặt, tải bếp và thời tiết (BR17).", "The price is frozen with the time, kitchen load and weather at placement (BR17)."]</div>
++        </div>
++    </div>
++</div>
++</form>
++<form method="post" action="/checkout/details" id="voucherForm">@Html.AntiForgeryToken()<input type="hidden" name="addressNote" value="@cart.AddressNote"></form>
+diff --git a/src/SaigonBite.Web/Views/Checkout/PayPalDone.cshtml b/src/SaigonBite.Web/Views/Checkout/PayPalDone.cshtml
+new file mode 100644
+index 0000000..73bd75b
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Checkout/PayPalDone.cshtml
+@@ -0,0 +1,20 @@
++@model Order
++@{
++    ViewData["Title"] = L["Đã thanh toán", "Payment confirmed"];
++    var p = Model.Payment!;
++}
++<div class="cardx p-4 p-md-5 mx-auto text-center" style="max-width:620px" data-testid="paypal-done">
++    <div class="mx-auto mb-3" style="width:64px;height:64px;border-radius:50%;background:var(--sb-green-50);display:grid;place-items:center;color:var(--sb-green);font-size:32px"><i class="bi bi-check-lg"></i></div>
++    <h1 class="section-title" style="font-size:26px">@L["Thanh toán thành công", "Payment confirmed"]</h1>
++    <p class="text-slate">@L[$"PayPal đã nhận tiền. {Model.Hub.Name} sẽ xác nhận đơn ngay.", $"PayPal captured your payment. {Model.Hub.Name} will confirm your order in a moment."]</p>
++    <dl class="kv text-start mx-auto my-4" style="max-width:420px">
++        <dt>@L["Đơn hàng", "Order"]</dt><dd class="mono">@Model.Code</dd>
++        <dt>@L["Số tiền", "Amount"]</dt><dd>@L.Money(p.Amount) <span class="text-slate fw-normal">(US$@p.AmountUsd?.ToString("0.00"))</span></dd>
++        <dt>@L["Thanh toán qua", "Paid with"]</dt><dd>PayPal @(p.CaptureId?.StartsWith("SIMCAP") == true ? L["(mô phỏng)", "(simulated)"] : "sandbox")</dd>
++        <dt>PayPal order ID</dt><dd class="mono">@p.ProviderReference</dd>
++        <dt>Capture ID</dt><dd class="mono" data-testid="capture-id">@p.CaptureId</dd>
++        <dt>@L["Trạng thái đơn", "Order status"]</dt><dd>@L.Status(Model.Status)</dd>
++    </dl>
++    <a class="btn btn-primary" href="/orders/@Model.Id">@L["Theo dõi đơn", "Track my order"]</a>
++    <div class="small text-slate mt-3">@L["Nếu bạn hủy trước khi bếp bắt đầu nấu, PayPal hoàn đủ tiền (BR16).", "If you cancel before the kitchen starts cooking, PayPal refunds the full amount (BR16)."]</div>
++</div>
+diff --git a/src/SaigonBite.Web/Views/Checkout/PayPalSimulate.cshtml b/src/SaigonBite.Web/Views/Checkout/PayPalSimulate.cshtml
+new file mode 100644
+index 0000000..829fde0
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Checkout/PayPalSimulate.cshtml
+@@ -0,0 +1,22 @@
++@model Order
++@{
++    ViewData["Title"] = "PayPal";
++    ViewData["Bare"] = true;
++}
++<div style="min-height:100vh;background:#F2F4F7;display:flex;align-items:center;justify-content:center;padding:24px">
++    <div class="cardx p-4" style="max-width:440px;width:100%">
++        <div class="sim-banner mb-3" data-testid="paypal-sim">
++            <b>Simulated approval.</b> PayPal sandbox keys are not set on this machine, so this page stands in for the PayPal window.
++            With keys in user secrets, SaigonBite redirects to sandbox.paypal.com instead (see README).
++        </div>
++        <img src="~/img/pay/paypal.svg" alt="PayPal" style="height:34px">
++        <h1 class="fs-5 fw-bold mt-3 mb-1">Pay SaigonBite</h1>
++        <div class="text-slate small mb-3">Order @Model.Code · @Model.Hub.Name</div>
++        <div class="d-flex justify-content-between align-items-baseline border-top border-bottom py-3 mb-3">
++            <span class="text-slate">Total</span>
++            <span><b class="fs-4">US$@(Model.Payment?.AmountUsd?.ToString("0.00"))</b> <span class="text-slate small">(@L.Money(Model.Price.Total))</span></span>
++        </div>
++        <a class="btn btn-primary w-100 mb-2" style="background:#0070BA;border-color:#0070BA" href="/checkout/paypal/return?orderId=@Model.Id" data-testid="paypal-approve">Approve payment</a>
++        <a class="btn btn-soft w-100" href="/checkout/paypal/cancel?orderId=@Model.Id">Cancel and return to SaigonBite</a>
++    </div>
++</div>
+diff --git a/src/SaigonBite.Web/Views/Shared/_Breakdown.cshtml b/src/SaigonBite.Web/Views/Shared/_Breakdown.cshtml
+new file mode 100644
+index 0000000..766a0bf
+--- /dev/null
++++ b/src/SaigonBite.Web/Views/Shared/_Breakdown.cshtml
+@@ -0,0 +1,49 @@
++@model SaigonBite.Web.Models.BreakdownVm
++@using SaigonBite.Business.Pricing
++@{
++    var p = Model.Price;
++    var waived = PricingService.IsFreeDelivery(p.Subtotal);
++    var rush = PricingService.IsRushHour(Model.PricedAtLocal);
++    var d = Model.DistanceKm;
++    string feeRule = d <= 2.0m ? "15.000 (≤ 2 km)"
++        : d <= 5.0m ? $"15.000 + 5.000 × {Math.Ceiling(d - 2.0m):0}"
++        : $"30.000 + 7.000 × {Math.Ceiling(d - 5.0m):0}";
++}
++<div data-testid="breakdown">
++    <div class="sum-row"><span class="k">@L["Tạm tính (S)", "Item subtotal (S)"]<span class="br">BR1</span></span><span data-testid="S">@L.Money(p.Subtotal)</span></div>
++    <div class="sum-row @(p.QuietKitchenDiscount > 0 ? "minus" : "")">
++        <span class="k">@(p.QuietKitchenDiscount > 0 ? L[$"Bếp vắng – tải {L.Percent(Model.HubLoad)} < 30%", $"Quiet kitchen – load {L.Percent(Model.HubLoad)} < 30%"] : L[$"Giảm bếp vắng (tải {L.Percent(Model.HubLoad)})", $"Quiet kitchen (load {L.Percent(Model.HubLoad)})"])<span class="br">BR7</span></span>
++        <span class="v" data-testid="Q">@(p.QuietKitchenDiscount > 0 ? "−" + L.MoneyExact(p.QuietKitchenDiscount) : L.Money(0))</span>
++    </div>
++    <div class="sum-row @(p.VoucherDiscount > 0 ? "minus" : "")">
++        <span class="k">@(Model.VoucherCode is null ? L["Mã giảm giá", "Voucher"] : L[$"Mã {Model.VoucherCode}", $"Voucher {Model.VoucherCode}"])<span class="br">BR9</span></span>
++        <span class="v" data-testid="V">@(p.VoucherDiscount > 0 ? "−" + L.MoneyExact(p.VoucherDiscount) : L.Money(0))</span>
++    </div>
++    @if (Model.VoucherProblem is not null)
++    {
++        <div class="small text-danger mb-1" data-testid="voucher-problem"><i class="bi bi-x-circle me-1"></i>@Model.VoucherProblem</div>
++    }
++    <div class="sum-row">
++        <span class="k">@(waived ? L["Phí giao – miễn vì món từ 300.000đ", "Delivery – free from 300,000 ₫ of items"] : L[$"Phí giao {L.Km(d)} · {feeRule}", $"Delivery {L.Km(d)} · {feeRule}"])<span class="br">@(waived ? "BR6" : "BR3")</span></span>
++        <span data-testid="D">@L.Money(p.DeliveryFee)</span>
++    </div>
++    <div class="sum-row">
++        <span class="k">@(rush ? (waived ? L["Giờ cao điểm – miễn cùng phí giao", "Rush hour – waived with delivery"] : L["Phụ phí giờ cao điểm 20% phí giao", "Rush-hour surcharge, 20% of delivery"]) : L["Phụ phí giờ cao điểm", "Rush-hour surcharge"])<span class="br">BR4</span></span>
++        <span data-testid="R">@L.MoneyExact(p.RushHourSurcharge)</span>
++    </div>
++    <div class="sum-row"><span class="k">@L["Phụ phí mưa lớn", "Heavy-rain surcharge"]<span class="br">BR5</span></span><span data-testid="R2">@L.Money(p.RainSurcharge)</span></div>
++    <div class="sum-total">
++        <div>
++            <div class="fw-bold">@L["Tổng cộng", "Total"]</div>
++            <div class="small text-slate">@L[$"chưa làm tròn {L.MoneyExact(p.RawTotal)} · làm tròn 1 lần (BR11)", $"raw {L.MoneyExact(p.RawTotal)} · rounded once (BR11)"]</div>
++        </div>
++        <div class="v" data-testid="total">@L.Money(p.Total)</div>
++    </div>
++    <div class="d-flex flex-wrap gap-2 mt-3 small text-slate">
++        <span><i class="bi bi-clock me-1"></i>@(Model.IsSnapshot ? L["Giá chốt lúc", "Priced at"] : L["Tính giá lúc", "Priced at"]) @L.Time(Model.PricedAtLocal)@(rush ? L[" · giờ cao điểm", " · rush hour"] : "")</span>
++        <span>·</span>
++        <span><i class="bi bi-speedometer2 me-1"></i>@L["Tải bếp", "Hub load"] @L.Percent(Model.HubLoad)</span>
++        <span>·</span>
++        <span><i class="bi @(Model.HeavyRain ? "bi-cloud-rain-heavy" : "bi-sun") me-1"></i>@(Model.HeavyRain ? L["Mưa lớn", "Heavy rain"] : L["Không mưa", "No rain"])</span>
++    </div>
++</div>
