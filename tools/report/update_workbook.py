@@ -152,7 +152,7 @@ evidence = {6: "Delivered: ASP.NET Core MVC .NET 8, EF Core 8 Code First, SQL Se
             12: "R1 and R2 pages with CSV export; E2E-06, E2E-07",
             13: f"Tag {C.RELEASE} on {C.REPO}",
             15: "PayPal Orders v2 client and strategy (FR36); " + (
-                "approval simulated until sandbox keys are set" if SIMULATED else "create, approve, capture and refund checked on the PayPal sandbox"),
+                "approval simulated (no PayPal keys); the live gateway is VNPay Sandbox on the hosted app (VnPaySandbox, VnPayController; VP-01…VP-04)" if SIMULATED else "create, approve, capture and refund checked on the PayPal sandbox"),
             16: "DashboardService + live endpoint, filters, heavy-rain switch (FR37); E2E-06, E2E-07",
             17: "tests/SaigonBite.E2E: 8 Playwright tests, all passed; GitHub Actions on every push"}
 for r, e in evidence.items():
