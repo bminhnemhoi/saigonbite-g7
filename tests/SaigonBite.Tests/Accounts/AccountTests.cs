@@ -9,7 +9,7 @@ public class AccountTests
 {
     private static readonly FixedClock Clock = new(new DateTime(2026, 11, 30, 15, 0, 0));
 
-    [Theory(DisplayName = "BR18 BVA/EP: Vietnamese mobile number = 10 digits starting 03, 05, 07, 08 or 09")]
+    [Theory(DisplayName = "AC-01 BR18 BVA/EP: Vietnamese mobile number = 10 digits starting 03, 05, 07, 08 or 09")]
     [InlineData("0912345678", true)]
     [InlineData("0312345678", true)]
     [InlineData("0212345678", false)]   // wrong prefix
@@ -18,7 +18,7 @@ public class AccountTests
     [InlineData("09a2345678", false)]
     public void Phone(string phone, bool ok) => Assert.Equal(ok, AccountService.VietnamesePhone.IsMatch(phone));
 
-    [Theory(DisplayName = "BR18 BVA: passport number of 6 to 9 letters or digits")]
+    [Theory(DisplayName = "AC-02 BR18 BVA: passport number of 6 to 9 letters or digits")]
     [InlineData("AB1234", true)]
     [InlineData("AB12345", true)]
     [InlineData("GB4827193", true)]
@@ -27,7 +27,7 @@ public class AccountTests
     [InlineData("AB-1234", false)]
     public void Passport(string passport, bool ok) => Assert.Equal(ok, AccountService.Passport.IsMatch(passport));
 
-    [Theory(DisplayName = "BR18 BVA: password of at least 8 characters")]
+    [Theory(DisplayName = "AC-03 BR18 BVA: password of at least 8 characters")]
     [InlineData("1234567", false)]
     [InlineData("12345678", true)]
     public async Task PasswordLength(string password, bool ok)
@@ -38,7 +38,7 @@ public class AccountTests
         else Assert.Equal("BR18", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.RegisterLocalAsync("Nguyễn Văn A", "0901112223", password))).RuleId);
     }
 
-    [Fact(DisplayName = "BR18 / FR2: the identifier is unique and the password is stored only as a salted hash")]
+    [Fact(DisplayName = "AC-04 BR18 / FR2: the identifier is unique and the password is stored only as a salted hash")]
     public async Task UniqueAndHashed()
     {
         using var t = new TestDb(Clock, seed: false);
@@ -52,7 +52,7 @@ public class AccountTests
         await Assert.ThrowsAsync<BusinessRuleException>(() => svc.RegisterTouristAsync("Other", "FR1234567", "FR", "emma@example.com", "Secret#2026"));
     }
 
-    [Fact(DisplayName = "A-03: an unverified account cannot sign in; the right code verifies it")]
+    [Fact(DisplayName = "AC-05 A-03: an unverified account cannot sign in; the right code verifies it")]
     public async Task VerifyThenSignIn()
     {
         using var t = new TestDb(Clock, seed: false);
@@ -63,7 +63,7 @@ public class AccountTests
         Assert.Equal("Nguyễn Văn A", (await svc.SignInAsync("0901112223", "Secret#2026")).Name);
     }
 
-    [Fact(DisplayName = "A-03 BVA: the code expires after 5 minutes")]
+    [Fact(DisplayName = "AC-06 A-03 BVA: the code expires after 5 minutes")]
     public async Task CodeExpires()
     {
         using var t = new TestDb(Clock, seed: false);
@@ -74,7 +74,7 @@ public class AccountTests
         Assert.Equal("A-03", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.VerifyAsync(r.UserId, r.SimulatedCode))).RuleId);
     }
 
-    [Fact(DisplayName = "A-03 BVA: after 5 wrong codes even the right code is refused")]
+    [Fact(DisplayName = "AC-07 A-03 BVA: after 5 wrong codes even the right code is refused")]
     public async Task FiveAttempts()
     {
         using var t = new TestDb(Clock, seed: false);
