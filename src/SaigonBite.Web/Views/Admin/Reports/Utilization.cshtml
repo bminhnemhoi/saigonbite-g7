@@ -1,0 +1,55 @@
+@model HubUtilizationReport
+@{
+    ViewData["Title"] = L["Báo cáo hiệu suất bếp (R2)", "Hub utilization report (R2)"];
+    ViewData["Subtitle"] = L["Số đơn đã xử lý, thời gian chuẩn bị TB (Confirmed → Ready), tải hiện tại và số lần giảm bếp vắng của từng bếp.", "Orders handled, average preparation time (Confirmed → Ready), current load and Quiet Kitchen discounts per hub."];
+    ViewData["Action"] = "/admin/reports/utilization";
+}
+<partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="cardx kpi"><div class="lbl">@L["Đơn đã xử lý", "Orders handled"]</div><div class="val" data-testid="r2-orders">@Model.TotalOrders.ToString("N0", L.Culture)</div></div></div>
+    <div class="col-md-4"><div class="cardx kpi"><div class="lbl">@L["Chuẩn bị TB (theo số đơn)", "Avg prep (weighted)"]</div><div class="val" data-testid="r2-prep">@(Model.AvgPrepMinutes?.ToString("0.0", L.Culture) ?? "–") <span class="fs-6 text-slate">@L["phút", "min"]</span></div></div></div>
+    <div class="col-md-4"><div class="cardx kpi"><div class="lbl">@L["Lần giảm bếp vắng", "Quiet Kitchen discounts"]</div><div class="val">@Model.TotalQuietDiscounts.ToString("N0", L.Culture)</div></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="cardx overflow-auto">
+            <table class="sb" data-testid="r2-table">
+                <thead><tr><th>Hub</th><th>@L["Đơn đã xử lý", "Orders handled"]</th><th>@L["Chuẩn bị TB", "Avg prep"]</th><th>@L["Tải hiện tại", "Current load"]</th><th>@L["Giảm bếp vắng", "Quiet discounts"]</th><th>@L["Nhận xét", "Reading"]</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    var b = r.CurrentLoad.Band;
+                    var reading = !r.Hub.IsActive ? L["Đã tắt – giữ số liệu cũ", "Inactive – history kept"]
+                        : b == LoadBand.Full ? L["Quá tải – nên tăng sức chứa", "Overloaded – add capacity"]
+                        : b == LoadBand.Quiet ? L["Vắng – giảm giá kéo đơn", "Quiet – discounts pull demand"]
+                        : L["Ổn định", "Healthy"];
+                    <tr data-hub="@r.Hub.Code">
+                        <td><b>@r.Hub.Name</b>@if (!r.Hub.IsActive) { <span class="pill pill-gray ms-1">@L["Ngưng", "Inactive"]</span> }</td>
+                        <td>@r.OrdersHandled.ToString("N0", L.Culture)</td>
+                        <td>@(r.AvgPrepMinutes?.ToString("0.0", L.Culture) ?? "–") @L["phút", "min"]</td>
+                        <td>@(r.Hub.IsActive ? L.Percent(Math.Round(r.CurrentLoad.Load, 4)) : "–")</td>
+                        <td>@r.QuietKitchenDiscounts</td>
+                        <td class="small">@reading</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="cardx p-4">
+            <h2 class="section-title" style="font-size:16px">@L["Thời gian chuẩn bị TB (phút)", "Average preparation time (min)"]</h2>
+            <div class="chart-box" style="height:240px"><canvas id="prep"></canvas></div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+new Chart(document.getElementById('prep'), {
+  type: 'bar',
+  data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => r.Hub.Code))),
+          datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => Math.Round(r.AvgPrepMinutes ?? 0, 1)))), backgroundColor: '#12263A', borderRadius: 6 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#EEF1F4' } }, x: { grid: { display: false } } } }
+});
+</script>
+}
