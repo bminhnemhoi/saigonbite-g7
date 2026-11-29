@@ -1,0 +1,78 @@
+name: UC1 verification
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - '.github/workflows/uc1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sql-server-e2e:
+    name: Unit and Playwright tests on SQL Server
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and run unit tests
+        run: |
+          dotnet build src/SaigonBite.sln --nologo -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test src/SaigonBite.Tests --no-build --nologo
+      - name: Run Playwright against SQL Server LocalDB
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $localDb = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+          if (-not $localDb) {
+            $localDb = Get-ChildItem "${env:ProgramFiles}\Microsoft SQL Server" -Filter SqlLocalDB.exe -Recurse |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $localDb) { throw 'SQL Server LocalDB is unavailable on the runner.' }
+          & $localDb start MSSQLLocalDB
+
+          $env:ASPNETCORE_ENVIRONMENT = 'Development'
+          $env:Demo__Seed = 'true'
+          $env:Demo__Password = [guid]::NewGuid().ToString('N') + 'Aa1!'
+          Write-Output "::add-mask::$env:Demo__Password"
+          $database = "SaigonBite_$env:GITHUB_RUN_ID`_$env:GITHUB_RUN_ATTEMPT"
+          $env:ConnectionStrings__SaigonBite = "Server=(localdb)\MSSQLLocalDB;Database=$database;Integrated Security=true;TrustServerCertificate=true"
+          $env:SAIGONBITE_E2E_URL = 'http://127.0.0.1:5080'
+          $env:SAIGONBITE_E2E_BROWSER = 'chrome'
+          $web = (Resolve-Path 'src/SaigonBite.Web').Path
+          $stdout = Join-Path $env:RUNNER_TEMP 'saigonbite-out.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'saigonbite-error.log'
+          $server = Start-Process dotnet -PassThru -WorkingDirectory $web `
+            -ArgumentList @('bin/Debug/net8.0/SaigonBite.Web.dll', '--urls', $env:SAIGONBITE_E2E_URL) `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            $ready = $false
+            $deadline = [DateTime]::UtcNow.AddSeconds(90)
+            while ([DateTime]::UtcNow -lt $deadline -and -not $server.HasExited) {
+              try {
+                $response = Invoke-WebRequest "${env:SAIGONBITE_E2E_URL}/account/signin" -TimeoutSec 2
+                if ($response.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
+              } catch {
+                Start-Sleep -Seconds 2
+              }
+            }
+            if (-not $ready) { throw 'SaigonBite did not become ready with LocalDB.' }
+            dotnet test src/SaigonBite.E2E --no-build --nologo --filter Category=E2E
+          } catch {
+            Get-Content $stdout -Tail 60
+            Get-Content $stderr -Tail 60
+            throw
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id }
+          }
