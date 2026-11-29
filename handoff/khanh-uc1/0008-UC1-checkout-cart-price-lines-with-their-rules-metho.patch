@@ -103,7 +103,7 @@ index 0000000..e8443a3
 +}
 diff --git a/src/SaigonBite.Web/Controllers/CheckoutController.cs b/src/SaigonBite.Web/Controllers/CheckoutController.cs
 new file mode 100644
-index 0000000..515695a
+index 0000000..c13dcf1
 --- /dev/null
 +++ b/src/SaigonBite.Web/Controllers/CheckoutController.cs
 @@ -0,0 +1,137 @@
@@ -144,7 +144,7 @@ index 0000000..515695a
 +        var areaId = await _area.CurrentIdAsync();
 +        try
 +        {
-+            var preview = await _orders.PreviewAsync(Request(cart, areaId));
++            var preview = await _orders.PreviewAsync(BuildRequest(cart, areaId));
 +            ViewBag.Cart = cart;
 +            return View(preview);
 +        }
@@ -183,7 +183,7 @@ index 0000000..515695a
 +        _cart.Save(cart);
 +        try
 +        {
-+            var result = await _orders.PlaceAsync(Request(cart, await _area.CurrentIdAsync()), method, order => new PaymentContext(
++            var result = await _orders.PlaceAsync(BuildRequest(cart, await _area.CurrentIdAsync()), method, order => new PaymentContext(
 +                ReturnUrl: Absolute($"/checkout/paypal/return?orderId={order.Id}"),
 +                CancelUrl: Absolute($"/checkout/paypal/cancel?orderId={order.Id}"),
 +                SimulatedApprovalUrl: $"/checkout/paypal/simulate?orderId={order.Id}"));
@@ -232,7 +232,7 @@ index 0000000..515695a
 +    [HttpGet("paypal/simulate")]
 +    public async Task<IActionResult> PayPalSimulate(int orderId) => View(await _orders.GetAsync(orderId, Me));
 +
-+    private CheckoutRequest Request(Cart cart, int areaId) => new()
++    private CheckoutRequest BuildRequest(Cart cart, int areaId) => new()
 +    {
 +        CustomerId = User.UserId(),
 +        HubId = cart.HubId!.Value,

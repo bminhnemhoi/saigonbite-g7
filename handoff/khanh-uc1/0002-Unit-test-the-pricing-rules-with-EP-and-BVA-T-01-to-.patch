@@ -6,16 +6,16 @@ Subject: [PATCH 02/14] Unit-test the pricing rules with EP and BVA (T-01 to
 
 Every row of the Test Cases sheet for BR1-BR12, both worked examples (205,000 and 269,000) and NFR1.
 ---
- .../Pricing/PricingServiceTests.cs            | 232 ++++++++++++++++++
- 1 file changed, 232 insertions(+)
+ .../Pricing/PricingServiceTests.cs            | 235 ++++++++++++++++++
+ 1 file changed, 235 insertions(+)
  create mode 100644 tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs
 
 diff --git a/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs b/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs
 new file mode 100644
-index 0000000..b160e7d
+index 0000000..b2416e1
 --- /dev/null
 +++ b/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,235 @@
 +using SaigonBite.Business.Common;
 +using SaigonBite.Business.Pricing;
 +using SaigonBite.Data.Entities;
@@ -46,6 +46,9 @@ index 0000000..b160e7d
 +
 +    private static string RuleOf(Action act) => Assert.Throws<BusinessRuleException>(act).RuleId;
 +
++    // Boundary values are written as text so the test names show them exactly (2.01, not 2.0099999999999998).
++    private static decimal D(string s) => decimal.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
++
 +    // ---- BR1 minimum order ----
 +    [Fact(DisplayName = "T-01 BR1 BVA: S = 49,999 is rejected")]
 +    public void T01() => Assert.Equal("BR1", RuleOf(() => _pricing.Quote(Request(49_999))));
@@ -68,14 +71,14 @@ index 0000000..b160e7d
 +
 +    // ---- BR3 delivery fee tiers ----
 +    [Theory(DisplayName = "T-07..T-13 BR3 BVA: delivery fee at every tier boundary")]
-+    [InlineData(2.00, 15_000)]   // T-07
-+    [InlineData(2.01, 20_000)]   // T-08
-+    [InlineData(3.00, 20_000)]   // T-09
-+    [InlineData(3.01, 25_000)]   // T-10
-+    [InlineData(5.00, 30_000)]   // T-11
-+    [InlineData(5.01, 37_000)]   // T-12
-+    [InlineData(8.00, 51_000)]   // T-13
-+    public void T07_T13(double km, int fee) => Assert.Equal(fee, _pricing.Quote(Request(km: (decimal)km)).Breakdown.DeliveryFee);
++    [InlineData("2.00", 15_000)]   // T-07
++    [InlineData("2.01", 20_000)]   // T-08
++    [InlineData("3.00", 20_000)]   // T-09
++    [InlineData("3.01", 25_000)]   // T-10
++    [InlineData("5.00", 30_000)]   // T-11
++    [InlineData("5.01", 37_000)]   // T-12
++    [InlineData("8.00", 51_000)]   // T-13
++    public void T07_T13(string km, int fee) => Assert.Equal(fee, _pricing.Quote(Request(km: D(km))).Breakdown.DeliveryFee);
 +
 +    // ---- BR4 rush hour, D = 15,000 at 2.0 km ----
 +    [Theory(DisplayName = "T-14..T-21 BR4 BVA: rush-hour windows [11:00, 13:00) and [17:30, 19:30)")]
@@ -109,11 +112,11 @@ index 0000000..b160e7d
 +
 +    // ---- BR7 Quiet Kitchen ----
 +    [Theory(DisplayName = "T-25..T-27 BR7 BVA: Q = 10% of S only below 30% load")]
-+    [InlineData(0.29, 10_000)]   // T-25
-+    [InlineData(0.30, 0)]        // T-26
-+    [InlineData(0.31, 0)]        // T-27
-+    public void T25_T27(double load, int q) =>
-+        Assert.Equal(q, _pricing.Quote(Request(100_000, load: (decimal)load)).Breakdown.QuietKitchenDiscount);
++    [InlineData("0.29", 10_000)]   // T-25
++    [InlineData("0.30", 0)]        // T-26
++    [InlineData("0.31", 0)]        // T-27
++    public void T25_T27(string load, int q) =>
++        Assert.Equal(q, _pricing.Quote(Request(100_000, load: D(load))).Breakdown.QuietKitchenDiscount);
 +
 +    [Fact(DisplayName = "BR7 A-06: 29.6% is still below 30% because the load is not rounded")]
 +    public void QuietKitchenUnrounded() =>
@@ -121,14 +124,14 @@ index 0000000..b160e7d
 +
 +    // ---- BR8 hub protection ----
 +    [Theory(DisplayName = "T-28, T-29 BR8 BVA: 89% and 89.5% are accepted")]
-+    [InlineData(0.89)]
-+    [InlineData(0.895)]
-+    public void T28_T29(double load) => Assert.NotNull(_pricing.Quote(Request(load: (decimal)load)));
++    [InlineData("0.89")]
++    [InlineData("0.895")]
++    public void T28_T29(string load) => Assert.NotNull(_pricing.Quote(Request(load: D(load))));
 +
 +    [Theory(DisplayName = "T-30, T-31 BR8 BVA: 90% and 91% refuse the order")]
-+    [InlineData(0.90)]
-+    [InlineData(0.91)]
-+    public void T30_T31(double load) => Assert.Equal("BR8", RuleOf(() => _pricing.Quote(Request(load: (decimal)load))));
++    [InlineData("0.90")]
++    [InlineData("0.91")]
++    public void T30_T31(string load) => Assert.Equal("BR8", RuleOf(() => _pricing.Quote(Request(load: D(load)))));
 +
 +    [Fact(DisplayName = "BR8 A-06: 26/29 = 89.66% is accepted (it would be refused if rounded to 90%)")]
 +    public void FullHubUnrounded() => Assert.NotNull(_pricing.Quote(Request(load: 26m / 29m)));
@@ -143,13 +146,13 @@ index 0000000..b160e7d
 +    }
 +
 +    [Theory(DisplayName = "T-33..T-37 BR9 BVA: V = 10% of (S - Q), capped at 30,000, no intermediate rounding")]
-+    [InlineData(100_000, 10_000)]      // T-33
-+    [InlineData(100_001, 10_000.1)]    // T-34
-+    [InlineData(299_990, 29_999)]      // T-35
-+    [InlineData(300_000, 30_000)]      // T-36
-+    [InlineData(300_010, 30_000)]      // T-37
-+    public void T33_T37(int s, double v) =>
-+        Assert.Equal((decimal)v, _pricing.Quote(Request(s, vouchers: new[] { TenPercent() })).Breakdown.VoucherDiscount);
++    [InlineData(100_000, "10000")]      // T-33
++    [InlineData(100_001, "10000.1")]    // T-34
++    [InlineData(299_990, "29999")]      // T-35
++    [InlineData(300_000, "30000")]      // T-36
++    [InlineData(300_010, "30000")]      // T-37
++    public void T33_T37(int s, string v) =>
++        Assert.Equal(D(v), _pricing.Quote(Request(s, vouchers: new[] { TenPercent() })).Breakdown.VoucherDiscount);
 +
 +    [Fact(DisplayName = "T-54 BR9 EP: a FIXED voucher never exceeds S - Q (V = 90,000, F = 0)")]
 +    public void T54()
