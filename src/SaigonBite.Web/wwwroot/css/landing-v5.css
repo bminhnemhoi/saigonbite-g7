@@ -686,57 +686,15 @@
     display: none !important;
   }
 }
-@media (max-width: 430px) {
-  .v5-brand {
-    min-height: 124px;
-    grid-template-columns: minmax(0, 1fr) minmax(94px, 42%);
-    grid-template-rows: auto;
-    align-items: center;
-  }
-  .v5-brands {
-    grid-template-columns: 1fr;
-  }
-  .v5-brand > div {
-    padding-bottom: 12px;
-  }
-  .v5-brand img,
-  .v5-brand.green img {
-    width: 100%;
-    height: 116px;
-  }
-  .v5-hub {
-    padding: 10px;
-  }
-  .v5-hub-head h3 {
-    font-size: 15px;
-  }
-  .v5-hub-head {
-    min-height: 44px;
-  }
-  .v5-meter {
-    width: 88px;
-  }
-  .v5-meter b {
-    font-size: 18px;
-  }
-  .v5-discount strong {
-    font-size: 16px;
-  }
-  .v5-hero-content .v5-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .v5-footer-copy .v5-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .sb-v5 * {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+.sb-home-v5 .sb-login-link i {
+  display: none;
 }
 .sb-home-v5 .v5-layout-links {
   display: flex;
@@ -790,9 +748,6 @@
   .sb-home-v5 .sb-logo .mk {
     width: 28px;
     height: 28px;
-  }
-  .sb-home-v5 .v5-layout-links a[aria-current] {
-    display: none;
   }
   .sb-home-v5 .sb-nav-actions {
     gap: 8px !important;
@@ -1026,5 +981,281 @@
   }
   .v5-hub-head p {
     line-height: 1.25;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sb-home-v5 .sb-nav {
+    flex-wrap: nowrap;
+    min-height: 60px;
+    padding-block: 7px;
+  }
+
+  .sb-home-v5 .v5-layout-links {
+    display: none;
+  }
+
+  .sb-home-v5 .sb-logo span {
+    color: var(--v5-dark-orange);
+  }
+
+  .sb-home-v5 .sb-lang a {
+    padding-block: 8px;
+  }
+
+  .v5-mobile-nav .sb-icon-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    background: var(--v5-cream);
+  }
+
+  .v5-mobile-nav .dropdown-menu {
+    background: #fffaf1;
+    border-color: var(--v5-border);
+    border-radius: 15px;
+  }
+
+  .v5-mobile-nav .dropdown-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .v5-wrap {
+    width: calc(100% - 36px);
+  }
+
+  .v5-hero {
+    background:
+      linear-gradient(
+        180deg,
+        #fff0d5 0 24%,
+        #fff0d500 47%,
+        #fff0d500 74%,
+        #fff0d5 96%
+      ),
+      url("../img/landing-v5/hero-saigon-mobile.webp") center 52% / auto 86%
+        no-repeat,
+      #fff0d5;
+  }
+
+  .v5-hero::after {
+    display: none;
+  }
+
+  .v5-hero-content {
+    width: calc(100% - 36px);
+    min-height: clamp(424px, 114vw, 505px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 0 30px;
+    text-align: center;
+  }
+
+  .v5-hero h1 {
+    font-size: clamp(30px, 9vw, 45px);
+    line-height: 0.98;
+  }
+
+  .v5-hero h1 strong {
+    font-size: 1.46em;
+  }
+
+  .v5-hero-content > .v5-actions {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 5px;
+    width: min(100%, 340px);
+    margin: 0;
+  }
+
+  .v5-hero .v5-primary {
+    min-height: 50px;
+    background: var(--v5-dark-orange);
+    box-shadow: 0 4px 12px #75441938;
+  }
+
+  .v5-hero .v5-outline {
+    min-height: 42px;
+    border: 0;
+    box-shadow: none;
+    background: #fff8e8df;
+  }
+
+  .v5-hero .v5-wave {
+    height: 21px;
+  }
+
+  .v5-how-layout {
+    padding-block: 22px 24px;
+  }
+
+  .v5-how h2 {
+    margin-bottom: 14px;
+    text-align: left;
+  }
+
+  .v5-steps {
+    gap: 0;
+    margin-bottom: 0;
+  }
+
+  .v5-step {
+    display: grid;
+    grid-template-columns: 27px 28px minmax(0, 1fr);
+    gap: 9px;
+    min-height: 0;
+    padding: 13px 0;
+    border-radius: 0;
+    border-top: 1px solid #eadcc4;
+    background: transparent;
+  }
+
+  .v5-number {
+    position: static;
+    width: 25px;
+    height: 25px;
+    border: 0;
+    color: #823006;
+    background: #fbe2be;
+    font-size: 12px;
+  }
+
+  .v5-step > .v5-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .v5-step p {
+    margin-top: 3px;
+  }
+
+  .v5-section {
+    padding-block: 26px;
+  }
+
+  .v5-hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .v5-hub {
+    display: grid;
+    grid-template-areas: "heading load" "status load" "menu menu";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 9px;
+    align-items: center;
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .v5-hub.full {
+    grid-template-areas: "heading load" "status load";
+  }
+
+  .v5-hub.off {
+    grid-template-areas: "heading status";
+  }
+
+  .v5-hub-head {
+    grid-area: heading;
+    min-height: 0;
+  }
+
+  .v5-hub-head h3 {
+    font-size: 17px;
+  }
+
+  .v5-status {
+    grid-area: status;
+    justify-self: start;
+    margin: 0;
+    text-align: left;
+  }
+
+  .v5-hub:not(.off) .v5-status {
+    margin-left: 28px;
+  }
+
+  .v5-meter-row {
+    grid-area: load;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .v5-meter {
+    width: clamp(49px, 16vw, 75px);
+  }
+
+  .v5-meter b {
+    font-size: 16px;
+  }
+
+  .v5-meter small {
+    font-size: 9px;
+  }
+
+  .v5-discount {
+    padding: 5px 4px;
+    font-size: 9px;
+  }
+
+  .v5-discount strong {
+    font-size: 14px;
+  }
+
+  .v5-hub-menu {
+    grid-area: menu;
+    justify-content: space-between;
+    min-height: 44px;
+    margin-top: 3px;
+    width: 100%;
+  }
+
+  .v5-brands {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .v5-brand {
+    min-height: 106px;
+    grid-template-columns: minmax(0, 1fr) 42%;
+    grid-template-rows: auto;
+    align-items: center;
+  }
+
+  .v5-brand img,
+  .v5-brand.green img {
+    width: 100%;
+    height: 106px;
+  }
+
+  .v5-footer-copy .v5-actions {
+    align-items: stretch;
+    flex-direction: column;
+    max-width: 340px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .sb-home-v5 .sb-login-link {
+    width: 40px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+
+  .sb-home-v5 .sb-login-link i {
+    display: block;
+    font-size: 18px;
+  }
+
+  .sb-home-v5 .sb-login-link span {
+    display: none;
   }
 }

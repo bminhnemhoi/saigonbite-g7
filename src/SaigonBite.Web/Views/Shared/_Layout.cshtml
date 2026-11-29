@@ -19,7 +19,7 @@
 @if (ViewData["Bare"] is not true)
 {
     <nav class="sb-nav" aria-label="@L["Điều hướng chính", "Main navigation"]">
-        <a class="sb-logo" href="/"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
+        <a class="sb-logo" href="/" aria-label="SaigonBite"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
         @if (isLanding)
         {
             <div class="v5-layout-links">
@@ -35,9 +35,23 @@
         }
         <div class="sb-nav-actions ms-auto d-flex align-items-center gap-3">
             <partial name="_LangSwitch" />
+            @if (isLanding)
+            {
+                <div class="dropdown v5-mobile-nav d-sm-none">
+                    <button type="button" class="sb-icon-btn" data-bs-toggle="dropdown" aria-expanded="false"
+                            aria-label="@L["Mở điều hướng", "Open navigation"]">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#brands">@L["Thương hiệu", "Brands"]</a></li>
+                        <li><a class="dropdown-item" href="#hubs">@L["Bếp gần bạn", "Nearby kitchens"]</a></li>
+                        <li><a class="dropdown-item" href="#offers">@L["Ví dụ giá", "Price example"]</a></li>
+                    </ul>
+                </div>
+            }
             @if (isCustomer)
             {
-                <a class="sb-icon-btn" href="/checkout" title="@L["Giỏ hàng", "Cart"]" data-testid="cart-link">
+                <a class="sb-icon-btn sb-cart-link" href="/checkout" title="@L["Giỏ hàng", "Cart"]" data-testid="cart-link">
                     <i class="bi bi-bag"></i>@if (cart!.Count > 0) {<span class="sb-badge">@cart.Count</span>}
                 </a>
             }
@@ -64,7 +78,11 @@
             }
             else if (!isLogin)
             {
-                <a class="btn btn-soft btn-sm" href="/account/login">@L["Đăng nhập", "Sign in"]</a>
+                <a class="btn btn-soft btn-sm sb-login-link" href="/account/login" aria-label="@L["Đăng nhập", "Sign in"]">
+                    @if (isLanding)
+                    { <i class="bi bi-person" aria-hidden="true"></i> }
+                    <span>@L["Đăng nhập", "Sign in"]</span>
+                </a>
                 <a class="btn btn-primary btn-sm d-none d-sm-inline-block" href="/account/register">@L["Tạo tài khoản", "Sign up"]</a>
             }
         </div>

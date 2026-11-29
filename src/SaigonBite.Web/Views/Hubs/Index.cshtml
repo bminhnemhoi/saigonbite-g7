@@ -14,7 +14,9 @@
     </div>
 </div>
 
-<div class="d-flex flex-column gap-3" data-testid="hub-list">
+<partial name="_AreaPicker" model='("sb-addr hub-area d-flex d-md-none", "/hubs")' />
+
+<div class="hub-list d-flex flex-column gap-3" data-testid="hub-list">
 @foreach (var o in Model)
 {
     var band = o.Load.Band;
@@ -31,7 +33,7 @@
             </div>
             <div class="small text-slate mt-1">@o.Hub.Address · @string.Join(", ", o.Hub.HubBrands.Select(b => b.Brand.Name))</div>
             <div class="d-flex flex-wrap align-items-center gap-3 mt-2 small">
-                <div class="d-flex align-items-center gap-2" style="min-width:220px">
+                <div class="hub-load d-flex align-items-center gap-2">
                     <div class="loadbar flex-grow-1"><i class="@(band == LoadBand.Full ? "lb-red" : band == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(o.Load.Load * 100)))%"></i></div>
                     <b data-testid="load">@L.Percent(o.Load.Load)</b><span class="text-mute">· @o.Load.ActiveOrders/@o.Load.Capacity @L["đơn", "orders"]</span>
                 </div>
