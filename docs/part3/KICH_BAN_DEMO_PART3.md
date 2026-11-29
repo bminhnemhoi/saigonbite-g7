@@ -21,7 +21,7 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
    dotnet run --project src/SaigonBite.Web     # http://localhost:5080
    ```
    Lúc 7:00 không phải giờ cao điểm nên ví dụ đầu tiên ra đúng **205.000đ** (giờ cao điểm 11:00–13:00 và 17:30–19:30 sẽ cộng R).
-2. **Mở sẵn 4 cửa sổ trình duyệt** (mỗi cửa sổ một tài khoản, dùng cửa sổ InPrivate cho từng vai để không bị đăng xuất lẫn nhau):
+2. **Mở sẵn các cửa sổ trình duyệt, mỗi vai một profile riêng** (Edge/Chrome → Thêm hồ sơ, hoặc dùng hai trình duyệt khác nhau). Các cửa sổ InPrivate trong cùng một phiên dùng chung cookie nên sẽ đăng xuất lẫn nhau:
 
    | Vai | Tài khoản (bản local) | Mật khẩu |
    |---|---|---|
@@ -32,7 +32,8 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
    | Admin | admin@saigonbite.vn | Admin@2026 |
 
    Bản Somee dùng mật khẩu riêng do Khánh đặt (xem tin nhắn riêng / readme.txt nộp eLearning).
-3. **PayPal:** nếu đã có Client ID/Secret sandbox thì đặt trước:
+3. **VNPay Sandbox (Tier 4 a):** chạy trên bản Somee (host đã có key). Mở sẵn một tab Somee, bấm *Xem tài khoản demo* ở trang đăng nhập để lấy tài khoản khách nội địa. Thử trước một lần ở mạng của phòng demo; nếu trang VNPay không mở được thì dùng ảnh chụp lần thanh toán thành công.
+   **PayPal:** nhóm không có key sandbox (không nhận được mã SMS). Nếu sau này có Client ID/Secret thì đặt trước:
    `dotnet user-secrets set "PayPal:ClientId" "<Client ID>" --project src/SaigonBite.Web` và
    `dotnet user-secrets set "PayPal:Secret" "<Secret>" --project src/SaigonBite.Web`. Không có key thì app dùng trang duyệt mô phỏng có ghi rõ – vẫn demo được, nói rõ với thầy.
 4. Mở sẵn video `SaigonBite_Part3_Demo.mp4` để chiếu nếu máy hoặc mạng gặp sự cố.
@@ -71,10 +72,11 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 6. **Sửa món** → đổi số lượng → *Tính lại giá* → *Lưu thay đổi*. Nói: giá tính theo snapshot lúc đặt (BR17). → *Update*.
 7. Đặt nhanh đơn thứ hai (2 × Cơm tấm) → **Huỷ đơn** → *Đã huỷ*. Nói: chỉ huỷ được khi Placed/Confirmed (BR16); đơn trả online thì hoàn tiền đủ. → *Delete*.
 
-### PayPal, bếp, shipper – Khánh
-1. Cửa sổ admin: **bật Mưa lớn** trên dashboard.
+### VNPay Sandbox, PayPal, bếp, shipper – Khánh
+0. **VNPay trên Somee:** đăng nhập tài khoản demo khách nội địa → Hub TD → vài món → Thanh toán → chọn **VNPay** → Đặt đơn → trang test của VNPay → thẻ nội địa, ngân hàng NCB, thẻ test `9704198526191432198`, tên `NGUYEN VAN A`, ngày `07/15`, OTP `123456` → quay về SaigonBite. Tải lại trang đơn: thanh toán **Đã thanh toán** kèm mã giao dịch VNPay. Nói: link có chữ ký HMAC-SHA512, trạng thái chỉ đổi khi IPN có chữ ký đúng (VP-01, VP-03). Chữ "mô phỏng" dưới VNPay ở checkout là nhãn cũ chưa đổi.
+1. Cửa sổ admin (bản local): **bật Mưa lớn** trên dashboard.
 2. Khách du lịch `emma.wilson@example.com`: Hub TD → 2 × Poke cá hồi, Salad gà nướng, Nước cam tươi (S = 320.000) → nhập **WELCOME10** → chỉ V = 28.800 (10 % của S − Q), phí giao 0 (BR6), mưa +10.000 → **269.000đ**.
-3. Chọn **PayPal** → Đặt đơn → trang duyệt PayPal (sandbox hoặc mô phỏng) → **Approve** → trang *Payment confirmed* có Capture ID.
+3. Chọn **PayPal** → Đặt đơn → trang duyệt PayPal **mô phỏng** (có ghi rõ) → **Approve** → trang *Payment confirmed* có Capture ID. Nói: không mở được tài khoản PayPal sandbox vì không nhận được mã SMS, nên cổng thật của nhóm là VNPay.
 4. Admin **tắt Mưa lớn**.
 5. Bếp `kitchen.td`: đơn nội địa vừa đặt → **Confirm → Start cooking → Mark ready**. (Đơn PayPal chưa capture thì nút Confirm bị chặn – SM-05.)
 6. Admin → **Shipper assignment** → chọn *Phạm Văn An* → **Assign**.
@@ -101,7 +103,9 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 - *Voucher tính trên gì?* – Trên S − Q (sau giảm Bếp vắng), có trần 30.000; FIXED không vượt quá S − Q (T-54).
 - *COD 1.000.000 có được không?* – Được, biên là ≤ 1.000.000 (T-50); 1.001.000 thì không (T-51).
 - *Thêm phương thức thanh toán mới thì sửa gì?* – Một class mới cài IPaymentStrategy và một dòng đăng ký DI; resolver không đổi (Change Request ZaloPay, CR-01…CR-04).
-- *Vì sao bếp không xác nhận được đơn PayPal chưa capture?* – Tránh nấu đơn chưa thanh toán (FR36); guard trong OrderStateMachine (SM-05).
+- *Vì sao bếp không xác nhận được đơn PayPal chưa capture hay đơn VNPay chưa có IPN?* – Tránh nấu đơn chưa thanh toán (FR36); guard trong OrderStateMachine (SM-05).
+- *IPN của VNPay kiểm tra gì?* – Chữ ký HMAC-SHA512 trên toàn bộ tham số, mã merchant, mã đơn, số tiền; IPN lặp lại không đổi gì nữa (VP-01, VP-03). Trang Return chỉ đọc kết quả, không tự ghi Đã thanh toán.
+- *Vì sao đổi từ PayPal sang VNPay?* – Không mở được tài khoản PayPal sandbox (không nhận mã SMS); VNPay đăng ký sandbox bằng email và là phương thức khách nội địa vẫn dùng (BR13). Thêm VNPay chỉ cần một strategy mới, resolver không đổi.
 - *Chuyển trạng thái sai bị chặn ở đâu?* – Ở OrderStateMachine trong business layer, không phải ở giao diện; E2E-05 thử từ trang cũ và server từ chối.
 - *Đặt đơn có rollback không?* – Có, đơn, dòng món, thanh toán, lịch sử nằm trong một transaction; thanh toán lỗi thì không còn gì (OS-02, NFR5).
 
@@ -122,6 +126,7 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 |---|---|
 | Somee chậm hoặc ngủ | Dùng bản local (đã mở sẵn) |
 | Máy local lỗi | Mở bản Somee; nếu cũng lỗi thì chiếu video demo |
-| PayPal sandbox không vào được | Dùng trang mô phỏng (bỏ key), nói rõ đây là bước duyệt mô phỏng, phần code gọi PayPal giống hệt |
+| Trang VNPay Sandbox không mở được ở mạng phòng demo | Chiếu ảnh chụp lần thanh toán thành công và chỉ code VnPaySandbox, VnPayController; nói rõ trạng thái chỉ đổi khi có IPN |
+| PayPal | Luôn dùng trang mô phỏng có ghi rõ; nói lý do không có key sandbox |
 | Dữ liệu đã bị thay đổi khi tập | Chạy lại lệnh xoá DB ở mục 1 rồi `dotnet run` |
 | Đang giờ cao điểm (tổng không ra 205.000) | Giải thích R = 20 % của D theo BR4; ví dụ đúng ngoài giờ cao điểm |

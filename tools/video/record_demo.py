@@ -1,12 +1,13 @@
 """Record the Part 3 demo video: every flow of UC1, UC2, Tier 4 and both reports, with captions.
 
-  python record_demo.py <base_url> <out_dir>
+  python record_demo.py <base_url> <out_dir> <facts.json>
 
 Run it against a fresh demo database with the clock at 15:00 (tools: tests/run-e2e.ps1 shows how), so the worked
 examples are 205,000 and 269,000. Each actor gets its own browser context; Playwright records one video per context.
 A caption bar and a cursor are drawn by a small script injected into every page. ffmpeg then adds title cards and
 joins everything into <out_dir>/SaigonBite_Part3_Demo.mp4 (1440 x 900, H.264).
 """
+import json
 import pathlib
 import shutil
 import subprocess
@@ -16,6 +17,8 @@ from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1].rstrip("/")
 OUT = pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
+# the closing card shows the counts of the final test run (facts.json from build_part3.py), never typed numbers
+FACTS = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
 RAW = OUT / "raw"
 shutil.rmtree(RAW, ignore_errors=True); RAW.mkdir()
 W, H = 1440, 900
@@ -156,7 +159,7 @@ with sync_playwright() as p:
     segments.append(("video", a.close()))
 
     # ---------------- Foreign Tourist with PayPal
-    segments.append(("card", ("Tier 4 (a) · PayPal Orders v2 sandbox", "Foreign Tourist · voucher, free delivery, rain surcharge · owner 524H0055")))
+    segments.append(("card", ("Tier 4 (a) · payment gateway", "Foreign Tourist with PayPal (simulated approval) · the live VNPay Sandbox runs on the hosted app · owner 524H0055")))
     t = Actor(b, "3-tourist")
     t.cap("<b>Foreign Tourist</b> signs in with an e-mail address (registered with passport and nationality, BR18)")
     t.login("emma.wilson@example.com", "Customer@2026")
@@ -172,7 +175,7 @@ with sync_playwright() as p:
     t.click(".pay[data-method=PayPal] label", 500)
     t.click("[data-testid=place-order]", 1800)
     if "simulate" in t.pg.url:
-        t.cap("PayPal buyer approval – <b>simulated page</b> (no sandbox keys on this machine); with keys this is sandbox.paypal.com", 3500)
+        t.cap("PayPal buyer approval – <b>simulated page</b>: we have no PayPal sandbox keys; the live gateway is VNPay Sandbox on the hosted app", 3800)
         t.click("[data-testid=paypal-approve]", 1800)
     else:
         t.cap("PayPal sandbox – the buyer approves the payment", 3500)
@@ -290,9 +293,9 @@ def ff(*args):
 
 ENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-an"]
 parts = []
-intro = [("card", ("SaigonBite · Final Product Demo", "Cloud-kitchen food delivery for Ho Chi Minh City · Part 3 · Tier 4: PayPal sandbox, "
+intro = [("card", ("SaigonBite · Final Product Demo", "Cloud-kitchen food delivery for Ho Chi Minh City · Part 3 · Tier 4: VNPay Sandbox, "
                    "admin dashboard, Playwright tests"))]
-outro = [("card", ("151 unit tests · 8 Playwright tests · all passed",
+outro = [("card", (f"{FACTS['unit_pass']} of {FACTS['unit_total']} unit tests · {FACTS['e2e_pass']} of {FACTS['e2e_total']} Playwright tests passed",
                    "Source: github.com/bminhnemhoi/saigonbite-g7 (tag v1.0.0) · Live: saigonbite-g7.somee.com"))]
 for i, (kind, val) in enumerate(intro + segments + outro):
     out = OUT / f"part{i:02d}.mp4"

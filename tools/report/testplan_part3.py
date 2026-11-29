@@ -141,6 +141,15 @@ UNIT_UC1 = [
      "COD order of Phở bò ×2, Gỏi cuốn ×1 or ×3, Poke ×3; R1 for that day and hub",
      "Category sum = KPI revenue = payment-method sum, in whole đồng",
      "419,000 = 117,140 + 31,538 + 270,322; 482,000 = 117,122 + 94,598 + 270,280", "FR25"),
+    # ---- VNPay Sandbox gateway (Tier 4 a, added after the first release candidate) ----
+    ("VP-01", "VNPay IPN with a changed amount", "signed IPN for order 12, 205,000 ₫; then the amount altered",
+     "First notification read; the altered one rejected (signature)", "Read: order 12, 20,500,000 (minor units), paid; altered: rejected", "FR36 / BR13"),
+    ("VP-02", "VNPay refund answer: finished or only accepted", "refund API returns status 00, then 05",
+     "00 → Refunded; 05 → Refund pending; request signed and sent to sandbox.vnpayment.vn", "Refunded / RefundPending as expected", "FR23 / BR16"),
+    ("VP-03", "Signed IPN settles a VNPay order once", "Local Customer pays with VNPay; IPN success or failure, sent twice",
+     "Paid (or Failed) after the first IPN; the repeat changes nothing", "Settled once in both cases", "FR36"),
+    ("VP-04", "Cancel a paid VNPay order when the refund API is unavailable", "Placed, VNPay paid; customer cancels; demo flag on / off",
+     "Flag on: Cancelled, Refund pending; flag off: refused, order unchanged", "As expected in both cases", "FR22, FR23 / BR16"),
 ]
 
 UNIT_UC2 = [

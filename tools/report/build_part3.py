@@ -62,7 +62,7 @@ body = doc.element.body
 def ids_in(text):
     """'T-07..T-13', 'S-01…S-15', 'SM-01' -> list of single IDs."""
     out = []
-    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
+    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|VP|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
         p, lo, hi = m.group(1), int(m.group(2)), m.group(3)
         out += [f"{p}-{n:02d}" for n in (range(lo, int(hi) + 1) if hi else [lo])]
     return out
@@ -80,7 +80,7 @@ E2ERES = read_trx(E2E / "e2e.trx")
 MANUAL = json.loads((EV / "manual" / "manual-results.json").read_text(encoding="utf-8"))
 OUTCOMES = {}
 for name, outcome, _ in UNIT + E2ERES:
-    for i in set(ids_in(name)):
+    for i in set(ids_in(name) + [v for k, v in C.TEST_ALIASES.items() if k in name]):
         OUTCOMES.setdefault(i, []).append(outcome)
 for mid, r in MANUAL.items():
     OUTCOMES.setdefault(mid, []).append("Passed" if r["pass"] else "Failed")
@@ -464,8 +464,9 @@ table_caption("Part 2 design compared with the final implementation.")
 t = tpl_table(14, len(C.DESIGN_ROWS), widths=[1.0, 1.65, 2.05, 1.8])
 fill(t, C.DESIGN_ROWS, size=8.5)
 section(True)
-figure(DIAG / "p3_strategy.png", "Payment Strategy pattern as built. The dashed class is the Change Request; the resolver receives "
-       "every registered strategy, so it did not change.", *LAND)
+figure(DIAG / "p3_strategy.png", "Payment Strategy pattern as built. The dashed class is the Change Request; VnPayCheckoutStrategy is the live VNPay "
+       "gateway, which falls back to the simulated VnPayStrategy without keys. The resolver receives every registered strategy, "
+       "so neither change touched it.", *LAND)
 section(True)
 figure(DIAG / "p3_erd_accounts.png", "ER diagram read from SQL Server (part 1): accounts with table-per-type customers, hubs, catalogue, "
        "delivery areas and vouchers.", *LAND)
@@ -572,8 +573,8 @@ p = para(bold_lead="Deployed link: "); link(p, DEPLOY) if DEPLOY.startswith("htt
 para(C.HOSTING_TEXT, bold_lead="Hosting: ")
 para(a.video, bold_lead="Video demo: ")
 para(C.RUN_TEXT.replace("`", ""), bold_lead="Run it yourself: ")
-figure(DIAG / "p3_deployment.png", "Deployment: browser, ASP.NET Core web server, SQL Server and the PayPal sandbox; the Playwright "
-       "runner drives the same web server in the tests.", 6.5, 2.0)
+figure(DIAG / "p3_deployment.png", "Deployment: browser, web server, SQL Server and the VNPay Sandbox (pay page, signed IPN, refund API); "
+       "PayPal is called only when keys are set. The Playwright runner drives the same web server in the tests.", 6.5, 2.0)
 para(C.DEMO_TEXT, bold_lead="Live demo plan. ")
 section(True)
 figure(SHOTS / "p3-r1.png", "Report R1 Revenue (owner 524H0055): revenue by brand category and payment method; Cancelled and "

@@ -121,7 +121,7 @@ pres.addSection({ title: "Opening" });
   s.addText("SaigonBite, built and tested at Tier 4", { x: 0.7, y: 2.95, w: 6.6, h: 0.6, fontSize: 21, color: "D5DEE7", isTextBox: true });
   chip(s, 0.7, 3.75, 3.2, "Live: " + host, C.accent1, C.background1);
   chip(s, 4.0, 3.75, 3.1, "GitHub tag v1.0.0", "24384C", "D5DEE7");
-  const ppl = [["Lê Xuân Khánh", "524H0055", "UC1 Place and Manage Orders · R1 · Tier 4 (a) PayPal"], ["Ngô Bình Minh", "524H0169", "UC2 Manage Hubs & Capacity · R2 · Tier 4 (b) dashboard"]];
+  const ppl = [["Lê Xuân Khánh", "524H0055", "UC1 Place and Manage Orders · R1 · Tier 4 (a) VNPay Sandbox"], ["Ngô Bình Minh", "524H0169", "UC2 Manage Hubs & Capacity · R2 · Tier 4 (b) dashboard"]];
   ppl.forEach((p, i) => {
     const y = 4.55 + i * 0.98;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.7, y, w: 6.4, h: 0.88, rectRadius: 0.1, fill: { color: "FFFFFF", transparency: 90 }, line: { color: "FFFFFF", transparency: 75 } });
@@ -151,7 +151,7 @@ pres.addSection({ title: "Overview" });
   table(s, [
     ["Time", "Presenter", "What we show", "Accounts"],
     ["1:25", "Khánh", "UC1 Create, Read, Update, Delete – Local Customer, 205,000 ₫ with COD", "0912345678"],
-    ["3:30", "Khánh", "Tier 4 (a) PayPal – Foreign Tourist, 269,000 ₫; kitchen and shipper finish an order", "emma.wilson@example.com · kitchen.td · shipper.an"],
+    ["3:30", "Khánh", "Tier 4 (a) VNPay Sandbox on the hosted app; PayPal (simulated) for the Foreign Tourist, 269,000 ₫; kitchen and shipper finish an order", "hosted demo account · emma.wilson@example.com · kitchen.td · shipper.an"],
     ["4:50", "Khánh", "Order state machine: a forbidden move is rejected by the server", "–"],
     ["5:30", "Minh", "UC2 Create, Read, Update, Delete hubs; busy Hub D1 cannot be deactivated (A-07)", "admin@saigonbite.vn"],
     ["7:30", "Minh", "Tier 4 (b) dashboard: KPIs, live hub load, filters, heavy-rain switch", "admin"],
@@ -176,18 +176,26 @@ pres.addSection({ title: "UC1" });
   card(s, 7.3, 5.4, 5.55, 1.55, "Specification example, line by line", "S 200,000 − Q 20,000 (load 20 % < 30 %) + D 25,000 (3.2 km) = 205,000 ₫. Apple Pay and PayPal locked for a Local Customer (BR13).", { bs: 12 });
 }
 
-// ---------------------------------------------------------------- 5 PayPal
+// ---------------------------------------------------------------- 5 Tier 4 (a) payment gateway
 {
-  const s = content("UC1", "TIER 4 (a) PAYPAL ORDERS V2 SANDBOX · FR36 · OWNER 524H0055", "PayPal sandbox: approve first, then capture", "Khánh");
-  const shots = [["p3-checkout-tourist.png", "Checkout: voucher on S − Q, free delivery, rain, 269,000 ₫"], ["p3-paypal-approval.png", "Buyer approval (sandbox, or the labelled simulation without keys)"], ["p3-paypal-done.png", "Back in SaigonBite: captured, capture ID stored"]];
-  shots.forEach((x, i) => {
-    shot(s, SHOT(x[0]), 0.5 + i * 4.15, 1.45, 3.95, 2.47, x[1]);
-    s.addText(x[1], { x: 0.5 + i * 4.15, y: 4.0, w: 3.95, h: 0.6, fontSize: 11.5, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+  const s = content("UC1", "TIER 4 (a) PAYMENT GATEWAY · FR36 · OWNER 524H0055", "VNPay Sandbox live on the host; PayPal kept", "Khánh");
+  s.addText("VNPay Sandbox · Local Customer · on the hosted app", { x: 0.5, y: 1.42, w: 12.35, h: 0.35, fontSize: 13, bold: true, color: C.text2, margin: 0, isTextBox: true });
+  const flow = [["SaigonBite", "builds the pay URL and signs it with HMAC-SHA512"], ["VNPay test page", "the customer pays with the sandbox test card"],
+                ["Signed IPN", "VnPayController checks signature, amount and order"], ["Payment Paid", "only now can the kitchen confirm the order (SM-05)"]];
+  flow.forEach((f, i) => {
+    const x = 0.5 + i * 3.17;
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 1.85, w: 2.75, h: 1.1, fill: { color: C.background1 }, line: { color: LINE, width: 1 } });
+    s.addText([{ text: f[0] + "\n", options: { bold: true, fontSize: 13, color: C.text2 } }, { text: f[1], options: { fontSize: 11, color: C.text1 } }],
+      { x: x + 0.12, y: 1.92, w: 2.52, h: 0.98, valign: "top", margin: 0, isTextBox: true });
+    if (i < flow.length - 1) s.addShape(pres.shapes.LINE, { x: x + 2.78, y: 2.4, w: 0.36, h: 0, line: { color: C.text2, width: 1.25, endArrowType: "triangle" } });
   });
-  const steps = ["OAuth2 token", "create order (intent CAPTURE)", "buyer approves", "capture on return", "capture ID on the payment; refund if cancelled"];
-  s.addText(steps.map((t, i) => ({ text: (i ? "  →  " : "") + t, options: { bold: i === 3 } })), { x: 0.5, y: 4.8, w: 12.35, h: 0.45, fontSize: 13, color: C.text2, isTextBox: true });
-  card(s, 0.5, 5.4, 6.05, 1.55, "Only one class talks to PayPal", "PayPalSandboxStrategy uses IPayPalClient; keys come from user secrets on each machine. Tests PS-04, OS-03, E2E-02.", { bs: 12 });
-  card(s, 6.8, 5.4, 6.05, 1.55, "Kitchen and shipper (supporting use case F)", "An unpaid PayPal order cannot be confirmed (SM-05). COD: the shipper confirms the cash before Delivered (BR14, T-58).", { bs: 12 });
+  const shots = [["p3-checkout-tourist.png", "PayPal checkout of the Foreign Tourist: 269,000 ₫"], ["p3-paypal-done.png", "Back in SaigonBite: approval simulated, capture stored"]];
+  shots.forEach((x, i) => {
+    shot(s, SHOT(x[0]), 0.5 + i * 3.4, 3.35, 3.2, 2.0, x[1]);
+    s.addText(x[1], { x: 0.5 + i * 3.4, y: 5.42, w: 3.2, h: 0.5, fontSize: 11, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+  });
+  card(s, 7.3, 3.35, 5.55, 1.55, "Same Strategy, nothing else changed", "VnPayCheckoutStrategy calls VnPaySandbox when the host has keys and the simulation otherwise. Keys live only in the host settings. Tests VP-01…VP-04.", { bs: 12 });
+  card(s, 7.3, 5.05, 5.55, 1.9, "PayPal kept, approval simulated", "We could not open a PayPal sandbox account: the SMS code never reached our phones. PayPalSandboxStrategy and IPayPalClient stay in the code; tests PS-04, OS-03, E2E-02.", { bs: 12 });
 }
 
 // ---------------------------------------------------------------- 6 state machine
@@ -279,7 +287,7 @@ pres.addSection({ title: "Delivery" });
 {
   const s = content("Delivery", "VERSION CONTROL · DEPLOYMENT · REPORT", "What we hand in", "Minh");
   card(s, 0.5, 1.5, 6.05, 1.7, "Source code: GitHub tag v1.0.0", GITHUB.replace("https://", "") + "\nThe .zip of the tag is attached as a backup.", { bs: 12.5 });
-  card(s, 6.8, 1.5, 6.05, 1.7, "Commits on main, each from the owner's account", `Lê Xuân Khánh: ${F.commits_k} (UC1, pricing, payments, PayPal, R1, CI, deployment)\nNgô Bình Minh: ${F.commits_m} (solution, UC2, catalogue, R2, dashboard, E2E harness)`, { bs: 12.5 });
+  card(s, 6.8, 1.5, 6.05, 1.7, "Commits on main, counted by Git author", `Lê Xuân Khánh: ${F.commits_k} – VNPay Sandbox, R1 fix, UI pass, CI, deployment; applied the UC1 patches\nNgô Bình Minh: ${F.commits_m} – solution, UC2, catalogue, R2, dashboard, E2E harness; wrote the UC1 patches`, { bs: 12 });
   card(s, 0.5, 3.4, 6.05, 1.7, "Deployed app", host + " (Somee Free, ASP.NET Core 8, SQL Server 2022 Express).\nVideo demo in case the free host sleeps.", { bs: 12.5 });
   card(s, 6.8, 3.4, 6.05, 1.7, "TeamG7_Part3_Report.pdf", "Design vs Part 2 · Change Request note · test plan · EP/BVA · invalid transitions · evidence · RTM · deployment.", { bs: 12.5 });
   card(s, 0.5, 5.3, 12.35, 1.6, "Also in the submission", "readme.txt (repository, tag, deployed link, database setup, demo accounts) · signed Contribution Statement · these slides · Appendix.pdf (AI usage log).", { bs: 12.5 });
@@ -296,7 +304,7 @@ pres.addSection({ title: "Close" });
   s.addImage({ path: BRAND("logo-horizontal-white.png"), x: 2.12, y: 0.41, w: 2.75, h: 0.8, altText: "SaigonBite logo" });
   s.addText("THANK YOU", { x: 0.7, y: 1.5, w: 5.5, h: 0.35, fontSize: 12, bold: true, color: C.accent1, charSpacing: 1.5, isTextBox: true });
   s.addText("Questions about UC1 or UC2", { x: 0.7, y: 1.85, w: 5.6, h: 1.1, fontSize: 32, bold: true, color: C.background1, isTextBox: true });
-  const owners = [["UC1 · Lê Xuân Khánh", "pricing BR1–BR14, payments, PayPal sandbox, R1, Change Request"], ["UC2 · Ngô Bình Minh", "hubs and capacity, load rules, dashboard, R2"]];
+  const owners = [["UC1 · Lê Xuân Khánh", "pricing BR1–BR14, payments, VNPay Sandbox, R1, Change Request"], ["UC2 · Ngô Bình Minh", "hubs and capacity, load rules, dashboard, R2"]];
   owners.forEach((o, i) => {
     s.addText([{ text: o[0] + "\n", options: { bold: true, color: C.background1, fontSize: 16 } }, { text: o[1], options: { color: "C9D4DF", fontSize: 13 } }],
       { x: 0.7, y: 3.25 + i * 1.15, w: 5.5, h: 1.0, valign: "top", margin: 0, isTextBox: true });

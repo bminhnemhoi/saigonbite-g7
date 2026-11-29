@@ -32,7 +32,7 @@ DATE = "29/11/2026"
 
 def ids_in(text):
     out = []
-    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
+    for m in re.finditer(r"\b(T|S|PR|SM|PS|OS|H|AC|CR|R1|VP|E2E|M)-(\d{2})(?:\s*(?:\.\.|…)\s*(?:\1-)?(\d{2}))?", text):
         p, lo, hi = m.group(1), int(m.group(2)), m.group(3)
         out += [f"{p}-{n:02d}" for n in (range(lo, int(hi) + 1) if hi else [lo])]
     return out
@@ -47,7 +47,7 @@ OUT = {}
 N_UNIT, N_E2E = len(read_trx(EV / "unit.trx")), len(read_trx(E2E / "e2e.trx"))
 C.AI_ROWS = [[c.replace("{UNIT}", str(N_UNIT)).replace("{E2E}", str(N_E2E)) for c in row] for row in C.AI_ROWS]
 for name, outcome in read_trx(EV / "unit.trx") + read_trx(E2E / "e2e.trx"):
-    for i in set(ids_in(name)):
+    for i in set(ids_in(name) + [v for k, v in C.TEST_ALIASES.items() if k in name]):
         OUT.setdefault(i, []).append(outcome)
 for mid, r in json.loads((EV / "manual" / "manual-results.json").read_text(encoding="utf-8")).items():
     OUT.setdefault(mid, []).append("Passed" if r["pass"] else "Failed")
