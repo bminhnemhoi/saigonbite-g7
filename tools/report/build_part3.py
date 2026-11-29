@@ -451,6 +451,10 @@ t = tpl_table(14, len(C.CRUD_ROWS), headers=["Operation", "UC1 Place and Manage 
               widths=[0.75, 2.35, 2.1, 1.3])
 fill(t, C.CRUD_ROWS, size=8.5)
 para()
+para("The two use cases step by step", bold_lead=None, keep=True).runs[0].bold = True
+for lead, txt in C.UC_FLOWS:
+    para(txt, bold_lead=lead)
+para()
 table_caption("The three Tier 4 parts.")
 t = tpl_table(14, len(C.TIER4_ROWS), headers=["Tier 4 part", "Owner", "Where in the code", "Evidence"],
               widths=[1.45, 0.8, 2.75, 1.5])
