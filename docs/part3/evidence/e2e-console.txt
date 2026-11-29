@@ -1,0 +1,30 @@
+﻿1/4 Reset database SaigonBite_E2E
+2/4 Build and start the app on http://localhost:5090 (Vietnam time starts at 15:00 today)
+3/4 Run the Playwright tests (Microsoft Edge, headless)
+Test run for D:\saigonbite-g7\tests\SaigonBite.E2E\bin\Release\net8.0\SaigonBite.E2E.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.5.3.1+6b60a9e56a (64-bit .NET 8.0.27)
+[xUnit.net 00:00:01.50]   Discovering: SaigonBite.E2E
+[xUnit.net 00:00:01.52]   Discovered:  SaigonBite.E2E
+[xUnit.net 00:00:01.52]   Starting:    SaigonBite.E2E
+  Passed E2E-08 UC2 hub CRUD: create, edit capacity, deactivate; a busy hub cannot be deactivated (A-07) [5 s]
+  Passed E2E-06 R1 Revenue: method rows add up to the total, and the dashboard shows the same revenue [2 s]
+  Passed E2E-07 R2 Hub utilization: average preparation time equals the dashboard; inactive hub kept (A-07) [1 s]
+  Passed E2E-01 Local customer orders the specification example with COD: 205,000 [6 s]
+  Passed E2E-03 Kitchen staff confirm, prepare and mark the order ready; the customer sees it [9 s]
+  Passed E2E-05 An invalid transition is rejected by the server: cancel after the kitchen started cooking (BR15) [10 s]
+  Passed E2E-02 Foreign tourist pays with PayPal sandbox: 269,000 with voucher, rain and free delivery [11 s]
+  Passed E2E-04 Admin assigns a shipper; the shipper confirms the cash and delivers the COD order [17 s]
+[xUnit.net 00:01:19.60]   Finished:    SaigonBite.E2E
+Results File: D:\saigonbite-g7\tests\e2e-results\e2e.trx
+Html test results file : D:\saigonbite-g7\tests\e2e-results\e2e.html
+
+Test Run Successful.
+Total tests: 8
+     Passed: 8
+ Total time: 1.3913 Minutes
+4/4 Stop the app
+Results: D:\saigonbite-g7\tests\e2e-results

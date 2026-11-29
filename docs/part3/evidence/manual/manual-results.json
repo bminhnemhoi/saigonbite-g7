@@ -1,0 +1,18 @@
+{
+  "M-01": {
+    "pass": true,
+    "actual": "Menu shows 38,000; Cơm tấm sườn shown as Hết món (Sold out), no Add button"
+  },
+  "M-02": {
+    "pass": true,
+    "actual": "WELCOME10 refused (Mã WELCOME10 đã ngừng áp dụng.); TEST20 gives V = 20.000đ"
+  },
+  "M-03": {
+    "pass": true,
+    "actual": "Sign-in refused (Tài khoản đã bị khoá. Vui lòng liên hệ SaigonBite.); row kept as Inactive"
+  },
+  "M-04": {
+    "pass": true,
+    "actual": "14 page views, widest 390 px; html lang = en, vi"
+  }
+}
