@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SaigonBite.Business.Catalog;
 using SaigonBite.Business.Common;
 using SaigonBite.Business.Hubs;
@@ -47,9 +48,10 @@ public sealed class OrderService : IOrderService
     private readonly IOrderStateMachine _state;
     private readonly ISettingsService _settings;
     private readonly IClock _clock;
+    private readonly bool _deferVnPayCancellationRefund;
 
     public OrderService(SaigonBiteDbContext db, IPricingService pricing, IHubLoadService load, IPaymentStrategyResolver payments,
-                        IOrderStateMachine state, ISettingsService settings, IClock clock)
+                        IOrderStateMachine state, ISettingsService settings, IClock clock, IOptions<VnPayOptions>? vnPay = null)
     {
         _db = db;
         _pricing = pricing;
@@ -58,6 +60,7 @@ public sealed class OrderService : IOrderService
         _state = state;
         _settings = settings;
         _clock = clock;
+        _deferVnPayCancellationRefund = vnPay?.Value is { IsConfigured: true, DeferCancellationRefundForDemo: true };
     }
 
     // ---------------- Create ----------------
@@ -311,7 +314,17 @@ public sealed class OrderService : IOrderService
         EnsureCanSee(order, actor);
         _state.Transition(order, OrderStatus.Cancelled, actor, reason);
         order.CancelReason = reason;
-        await SettleAfterStopAsync(order, "Order cancelled before payment", ct);   // full refund if paid online (FR23)
+        if (_deferVnPayCancellationRefund
+            && order.Payment is { Method: PaymentMethod.VnPay, Status: PaymentStatus.Paid, ProviderReference: { } reference } payment
+            && !reference.StartsWith("VNPAY-SIM-", StringComparison.Ordinal))
+        {
+            // Sandbox demo only. A refund still needs to be processed separately in the merchant portal.
+            payment.Status = PaymentStatus.RefundPending;
+        }
+        else
+        {
+            await SettleAfterStopAsync(order, "Order cancelled before payment", ct);   // full refund if paid online (FR23)
+        }
         await SaveAsync(ct);
         await tx.CommitAsync(ct);
     }

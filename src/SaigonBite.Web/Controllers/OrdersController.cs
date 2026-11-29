@@ -73,7 +73,7 @@ public class OrdersController : AppController
         try
         {
             await _orders.CancelAsync(id, Me, "Cancelled by customer");
-            Ok("Đã hủy đơn. Nếu bạn đã trả online, tiền được hoàn đủ.", "Order cancelled. An online payment is refunded in full.");
+            Ok("Đã hủy đơn.", "Order cancelled.");
         }
         catch (BusinessRuleException ex)
         {

@@ -57,7 +57,7 @@ public class AdminOrdersController : AppController
         try
         {
             await _orders.CancelAsync(id, Me, string.IsNullOrWhiteSpace(reason) ? "Cancelled by admin" : reason);
-            Ok("Đã hủy đơn; tiền online được hoàn đủ.", "Order cancelled; online payment refunded.");
+            Ok("Đã hủy đơn.", "Order cancelled.");
         }
         catch (BusinessRuleException ex)
         {

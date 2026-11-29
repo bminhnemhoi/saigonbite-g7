@@ -17,6 +17,7 @@ public sealed class VnPayOptions
     public string HashSecret { get; set; } = "";
     public string ReturnUrl { get; set; } = "";
     public string RefundIpAddress { get; set; } = "";
+    public bool DeferCancellationRefundForDemo { get; set; }
     public bool IsConfigured => TmnCode.Length == 8 && !string.IsNullOrWhiteSpace(HashSecret)
         && Uri.TryCreate(ReturnUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
         && IPAddress.TryParse(RefundIpAddress, out _);

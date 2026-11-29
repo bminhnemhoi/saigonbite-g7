@@ -24,6 +24,8 @@ IPN là đường dẫn VNPay gọi để ghi nhận kết quả vào ứng dụ
 
 Giữ lại kết nối SQL Server và các thiết lập hiện có khi cập nhật cấu hình. Sandbox dùng đồng hồ thực của máy chủ. Ứng dụng dùng luồng mô phỏng VNPay khi cả bốn biến đều bỏ trống.
 
+Riêng buổi demo, đặt `VnPay__DeferCancellationRefundForDemo=true` để hủy ngay đơn đã thanh toán qua VNPay Sandbox và ghi nhận **Chờ hoàn tiền**. Khi bật chế độ này, thao tác hủy không gửi yêu cầu hoàn tiền. Khoản hoàn cần được xử lý riêng trong portal Sandbox. Mặc định chế độ này tắt.
+
 ## Kiểm tra với cổng Sandbox
 
 1. Đăng nhập bằng vai khách nội địa và chọn VNPay ở checkout.

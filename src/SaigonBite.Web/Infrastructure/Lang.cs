@@ -79,7 +79,7 @@ public sealed class Lang
         Data.Entities.PaymentStatus.Paid => this["Đã thanh toán", "Paid"],
         Data.Entities.PaymentStatus.Failed => this["Không thu tiền", "Not charged"],
         Data.Entities.PaymentStatus.Refunded => this["Đã hoàn tiền", "Refunded"],
-        Data.Entities.PaymentStatus.RefundPending => this["Đang xử lý hoàn tiền", "Refund in progress"],
+        Data.Entities.PaymentStatus.RefundPending => this["Chờ hoàn tiền", "Refund pending"],
         _ => s.ToString()
     };
 

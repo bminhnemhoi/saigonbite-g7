@@ -29,13 +29,14 @@ public class OrderServiceTests
         public Task<PaymentResult> RefundAsync(Payment p, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
-    private static (OrderService Svc, TestDb Db, FixedClock Clock) Create(IEnumerable<IPaymentStrategy>? strategies = null, DateTime? at = null)
+    private static (OrderService Svc, TestDb Db, FixedClock Clock) Create(
+        IEnumerable<IPaymentStrategy>? strategies = null, DateTime? at = null, IOptions<VnPayOptions>? vnPay = null)
     {
         var clock = new FixedClock(at ?? Afternoon);
         var t = new TestDb(clock);
         var svc = new OrderService(t.Db, new PricingService(), new HubLoadService(t.Db),
             new PaymentStrategyResolver(strategies ?? PaymentStrategyTests.Registered()),
-            new OrderStateMachine(clock), new SettingsService(t.Db, clock), clock);
+            new OrderStateMachine(clock), new SettingsService(t.Db, clock), clock, vnPay);
         return (svc, t, clock);
     }
 
@@ -262,6 +263,61 @@ public class OrderServiceTests
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.Equal(PaymentStatus.Refunded, order.Payment!.Status);
         Assert.Equal(2, order.History.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelSandboxOrderWithUnavailableRefund(bool demoEnabled)
+    {
+        var options = Options.Create(new VnPayOptions
+        {
+            TmnCode = Guid.NewGuid().ToString("N")[..8],
+            HashSecret = Guid.NewGuid().ToString("N"),
+            ReturnUrl = "https://example.com/checkout/vnpay/return",
+            RefundIpAddress = "192.0.2.1",
+            DeferCancellationRefundForDemo = demoEnabled
+        });
+        using var gateway = new UnavailableRefundGateway();
+        using var http = new HttpClient(gateway, disposeHandler: false);
+        var sandbox = new VnPaySandbox(options, http, new FixedClock(Afternoon));
+        var strategies = PaymentStrategyTests.Registered().Where(strategy => strategy.Method != PaymentMethod.VnPay)
+            .Append(new VnPayCheckoutStrategy(sandbox));
+        var (svc, t, _) = Create(strategies, vnPay: options);
+        using var database = t;
+        var actor = new Actor(t.Local.Id, UserRole.Customer, t.Local.FullName, null, CustomerType.Local);
+        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.VnPay,
+            order => Ctx(order) with { ClientIp = "192.0.2.2" });
+        var payment = (await svc.GetAsync(placed.OrderId, actor)).Payment!;
+        var notification = new VnPayNotification(placed.OrderId, payment.ProviderReference!,
+            VnPaySandbox.MinorUnits(payment.Amount), true, "12345678");
+        Assert.Equal("00", await svc.ApplyVnPayNotificationAsync(notification));
+
+        if (demoEnabled)
+            await svc.CancelAsync(placed.OrderId, actor, "Demo cancellation");
+        else
+            Assert.Equal("FR23", (await Assert.ThrowsAsync<BusinessRuleException>(
+                () => svc.CancelAsync(placed.OrderId, actor, "Demo cancellation"))).RuleId);
+
+        t.Db.ChangeTracker.Clear();
+        var updated = await svc.GetAsync(placed.OrderId, actor);
+        Assert.Equal(demoEnabled ? OrderStatus.Cancelled : OrderStatus.Placed, updated.Status);
+        Assert.Equal(demoEnabled ? PaymentStatus.RefundPending : PaymentStatus.Paid, updated.Payment!.Status);
+        Assert.Equal(demoEnabled ? 0 : 1, gateway.Requests);
+        Assert.Null(updated.Payment.RefundId);
+        Assert.Null(updated.Payment.RefundedAtUtc);
+        Assert.Equal(demoEnabled ? 2 : 1, updated.History.Count);
+    }
+
+    private sealed class UnavailableRefundGateway : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden));
+        }
     }
 
     [Fact(DisplayName = "OS-06 BR16: a Preparing order can no longer be cancelled by the customer")]
