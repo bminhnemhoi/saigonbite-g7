@@ -188,11 +188,6 @@
   max-height: 211px;
   object-fit: contain;
   object-position: bottom;
-  mix-blend-mode: multiply;
-  mask-image:
-    linear-gradient(90deg, transparent, black 12%, black 88%, transparent),
-    linear-gradient(180deg, transparent, black 15%);
-  mask-composite: intersect;
 }
 .v5-how-layout > div {
   padding-bottom: 24px;
@@ -553,10 +548,6 @@
   height: auto;
   align-self: end;
   object-fit: contain;
-  mask-image:
-    linear-gradient(90deg, transparent, black 19%, black 81%, transparent),
-    linear-gradient(180deg, transparent, black 28%);
-  mask-composite: intersect;
 }
 .v5-footer-copy {
   text-align: center;
