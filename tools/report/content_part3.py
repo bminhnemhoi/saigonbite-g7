@@ -390,7 +390,7 @@ DEMO_TEXT = ("524H0055 runs UC1: a Local Customer places the specification examp
              "the demo.")
 
 CONTRIB_TEXT = ("We, the members of Team G7, agree on the ownership below. Each member is responsible for the work listed for them, "
-                "committed it from their own GitHub account and can explain it. The Playwright harness, this report and the slides are "
+                "committed it from their own GitHub account and can explain it. The Playwright harness, the Part 3 report and the slides are "
                 "shared and were reviewed by both members.")
 
 HOSTING_TEXT = ("Somee Free (Windows, IIS with the ASP.NET Core Module, .NET 8, SQL Server 2022 Express), set up by 524H0055. The "
