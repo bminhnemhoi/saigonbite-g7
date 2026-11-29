@@ -12,7 +12,7 @@ Every row of the Test Cases sheet for BR1-BR12, both worked examples (205,000 an
 
 diff --git a/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs b/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs
 new file mode 100644
-index 0000000..b2416e1
+index 0000000..134f4c5
 --- /dev/null
 +++ b/tests/SaigonBite.Tests/Pricing/PricingServiceTests.cs
 @@ -0,0 +1,235 @@
@@ -118,7 +118,7 @@ index 0000000..b2416e1
 +    public void T25_T27(string load, int q) =>
 +        Assert.Equal(q, _pricing.Quote(Request(100_000, load: D(load))).Breakdown.QuietKitchenDiscount);
 +
-+    [Fact(DisplayName = "BR7 A-06: 29.6% is still below 30% because the load is not rounded")]
++    [Fact(DisplayName = "PR-01 BR7 A-06: 29.6% is still below 30% because the load is not rounded")]
 +    public void QuietKitchenUnrounded() =>
 +        Assert.Equal(10_000, _pricing.Quote(Request(100_000, load: 8m / 27m)).Breakdown.QuietKitchenDiscount);
 +
@@ -133,7 +133,7 @@ index 0000000..b2416e1
 +    [InlineData("0.91")]
 +    public void T30_T31(string load) => Assert.Equal("BR8", RuleOf(() => _pricing.Quote(Request(load: D(load)))));
 +
-+    [Fact(DisplayName = "BR8 A-06: 26/29 = 89.66% is accepted (it would be refused if rounded to 90%)")]
++    [Fact(DisplayName = "PR-02 BR8 A-06: 26/29 = 89.66% is accepted (it would be refused if rounded to 90%)")]
 +    public void FullHubUnrounded() => Assert.NotNull(_pricing.Quote(Request(load: 26m / 29m)));
 +
 +    // ---- BR9 vouchers: 10%, cap 30,000, minimum subtotal 100,000 ----
@@ -172,7 +172,7 @@ index 0000000..b2416e1
 +    [Fact(DisplayName = "T-55 BR9 EP: a second voucher is refused")]
 +    public void T55Second() => Assert.Equal("BR9", RuleOf(() => _pricing.Quote(Request(vouchers: new[] { TenPercent(), TenPercent() }))));
 +
-+    [Fact(DisplayName = "BR9 A-05: a voucher is still valid on its last day")]
++    [Fact(DisplayName = "PR-03 BR9 A-05: a voucher is still valid on its last day")]
 +    public void VoucherLastDay() =>
 +        Assert.Null(_pricing.Quote(Request(vouchers: new[] { TenPercent(to: new DateOnly(2026, 11, 30)) })).VoucherRejectedReason);
 +
@@ -209,11 +209,11 @@ index 0000000..b2416e1
 +        else Assert.Equal("BR12", RuleOf(() => _pricing.Quote(req)));
 +    }
 +
-+    [Fact(DisplayName = "BR12 EP: an item marked not available is refused")]
++    [Fact(DisplayName = "PR-04 BR12 EP: an item marked not available is refused")]
 +    public void UnavailableItem() =>
 +        Assert.Equal("BR12", RuleOf(() => _pricing.Quote(Request(lines: new[] { new PriceLine(1, "Bún chả", 65_000, 1, false, 1) }))));
 +
-+    [Fact(DisplayName = "BR12 EP: an item of a brand the hub does not operate is refused")]
++    [Fact(DisplayName = "PR-05 BR12 EP: an item of a brand the hub does not operate is refused")]
 +    public void ForeignBrand() =>
 +        Assert.Equal("BR12", RuleOf(() => _pricing.Quote(Request(lines: new[] { new PriceLine(1, "Poke", 100_000, 1, true, 99) }))));
 +
@@ -233,7 +233,7 @@ index 0000000..b2416e1
 +                     (p.Subtotal, p.QuietKitchenDiscount, p.VoucherDiscount, p.FoodTotal, p.DeliveryFee, p.RushHourSurcharge, p.RainSurcharge, p.RawTotal, p.Total));
 +    }
 +
-+    [Fact(DisplayName = "BR10 order: tourist example 269,000 (voucher on S - Q, D and R waived, rain added)")]
++    [Fact(DisplayName = "PR-06 BR10 order: tourist example 269,000 (voucher on S - Q, D and R waived, rain added)")]
 +    public void TouristExample()
 +    {
 +        var p = _pricing.Quote(Request(320_000, km: 2.4m, at: new DateTime(2026, 11, 30, 18, 10, 0), load: 0.20m, rain: true,
@@ -242,7 +242,7 @@ index 0000000..b2416e1
 +                     (p.QuietKitchenDiscount, p.VoucherDiscount, p.DeliveryFee, p.RushHourSurcharge, p.RainSurcharge, p.RawTotal, p.Total));
 +    }
 +
-+    [Fact(DisplayName = "NFR1: pricing 30 lines takes well under 1.5 seconds")]
++    [Fact(DisplayName = "PR-07 NFR1: pricing 30 lines takes well under 1.5 seconds")]
 +    public void Performance()
 +    {
 +        var lines = Enumerable.Range(1, 30).Select(i => new PriceLine(i, $"Item {i}", 35_000, 20, true, 1)).ToList();

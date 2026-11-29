@@ -242,7 +242,7 @@ index 0000000..56683de
 +}
 diff --git a/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs b/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs
 new file mode 100644
-index 0000000..6358380
+index 0000000..09e8500
 --- /dev/null
 +++ b/tests/SaigonBite.Tests/Payments/PaymentStrategyTests.cs
 @@ -0,0 +1,81 @@
@@ -273,12 +273,12 @@ index 0000000..6358380
 +
 +    private readonly PaymentStrategyResolver _resolver = new(Registered());
 +
-+    [Fact(DisplayName = "BR13 Local Customer is offered MoMo, VNPay and COD")]
++    [Fact(DisplayName = "PS-01 BR13 Local Customer is offered MoMo, VNPay and COD")]
 +    public void LocalMethods() =>
 +        Assert.Equal(new[] { PaymentMethod.MoMo, PaymentMethod.VnPay, PaymentMethod.CashOnDelivery },
 +                     _resolver.AvailableFor(CustomerType.Local).Select(s => s.Method));
 +
-+    [Fact(DisplayName = "BR13 Foreign Tourist is offered Apple Pay, PayPal and COD")]
++    [Fact(DisplayName = "PS-02 BR13 Foreign Tourist is offered Apple Pay, PayPal and COD")]
 +    public void TouristMethods() =>
 +        Assert.Equal(new[] { PaymentMethod.ApplePay, PaymentMethod.PayPal, PaymentMethod.CashOnDelivery },
 +                     _resolver.AvailableFor(CustomerType.Tourist).Select(s => s.Method));
@@ -301,11 +301,11 @@ index 0000000..6358380
 +    public void T51() => Assert.Equal("BR14",
 +        Assert.Throws<BusinessRuleException>(() => _resolver.Resolve(PaymentMethod.CashOnDelivery, CustomerType.Tourist, 1_001_000)).RuleId);
 +
-+    [Fact(DisplayName = "BR14 COD stays Pending until the shipper confirms the cash")]
++    [Fact(DisplayName = "PS-03 BR14 COD stays Pending until the shipper confirms the cash")]
 +    public async Task CodPending() =>
 +        Assert.Equal(PaymentStatus.Pending, (await new CashOnDeliveryStrategy().PayAsync(new Order(), new PaymentContext("", "", ""))).Status);
 +
-+    [Fact(DisplayName = "FR36 PayPal returns ApprovalRequired with the approval link (simulated without keys)")]
++    [Fact(DisplayName = "PS-04 FR36 PayPal returns ApprovalRequired with the approval link (simulated without keys)")]
 +    public async Task PayPalNeedsApproval()
 +    {
 +        var paypal = (PayPalSandboxStrategy)Registered().Last();
@@ -316,11 +316,11 @@ index 0000000..6358380
 +        Assert.Equal("/checkout/paypal/simulate?orderId=9", r.ApprovalUrl);
 +    }
 +
-+    [Fact(DisplayName = "BR16 an online payment is refunded in full")]
++    [Fact(DisplayName = "PS-05 BR16 an online payment is refunded in full")]
 +    public async Task Refund() =>
 +        Assert.Equal(PaymentStatus.Refunded, (await new MoMoStrategy().RefundAsync(new Payment { Amount = 205_000 })).Status);
 +
-+    [Fact(DisplayName = "NFR2 the resolver needs no change for a new strategy: it receives every registered one")]
++    [Fact(DisplayName = "PS-06 NFR2 the resolver needs no change for a new strategy: it receives every registered one")]
 +    public void ResolverIsOpenForExtension()
 +    {
 +        var resolver = new PaymentStrategyResolver(Registered().Take(3));

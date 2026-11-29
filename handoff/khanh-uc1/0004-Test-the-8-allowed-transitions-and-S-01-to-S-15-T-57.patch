@@ -11,7 +11,7 @@ Subject: [PATCH 04/14] Test the 8 allowed transitions and S-01 to S-15, T-57,
 
 diff --git a/tests/SaigonBite.Tests/Orders/OrderStateMachineTests.cs b/tests/SaigonBite.Tests/Orders/OrderStateMachineTests.cs
 new file mode 100644
-index 0000000..c0a2a13
+index 0000000..b769cdf
 --- /dev/null
 +++ b/tests/SaigonBite.Tests/Orders/OrderStateMachineTests.cs
 @@ -0,0 +1,144 @@
@@ -57,7 +57,7 @@ index 0000000..c0a2a13
 +
 +    private static Actor Who(string who) => who switch { "kitchen" => Kitchen, "customer" => Customer, "admin" => Admin, _ => Shipper };
 +
-+    [Theory(DisplayName = "BR15 allowed transition succeeds and appends one history row")]
++    [Theory(DisplayName = "SM-01 BR15 allowed transition succeeds and appends one history row")]
 +    [MemberData(nameof(Allowed))]
 +    public void AllowedTransitions(OrderStatus from, OrderStatus to, string who, string? note)
 +    {
@@ -68,7 +68,7 @@ index 0000000..c0a2a13
 +        Assert.Equal((from, to), (h.FromStatus!.Value, h.ToStatus));
 +    }
 +
-+    [Fact(DisplayName = "BR15/BR14 Out for Delivery -> Delivered after the cash is confirmed")]
++    [Fact(DisplayName = "SM-02 BR15/BR14 Out for Delivery -> Delivered after the cash is confirmed")]
 +    public void DeliveredWithCash()
 +    {
 +        var order = OrderIn(OrderStatus.OutForDelivery, cash: true);
@@ -76,7 +76,7 @@ index 0000000..c0a2a13
 +        Assert.Equal(OrderStatus.Delivered, order.Status);
 +    }
 +
-+    [Fact(DisplayName = "BR15 Start writes the first history row (null -> Placed)")]
++    [Fact(DisplayName = "SM-03 BR15 Start writes the first history row (null -> Placed)")]
 +    public void StartWritesPlaced()
 +    {
 +        var order = new Order { CustomerId = CustomerId, HubId = Hub };
@@ -136,11 +136,11 @@ index 0000000..c0a2a13
 +        Assert.Equal(OrderStatus.OutForDelivery, order.Status);
 +    }
 +
-+    [Fact(DisplayName = "FR35: a customer cannot cancel another customer's order")]
++    [Fact(DisplayName = "SM-04 FR35: a customer cannot cancel another customer's order")]
 +    public void OtherCustomerCannotCancel() =>
 +        Assert.Throws<InvalidTransitionException>(() => _sm.Transition(OrderIn(OrderStatus.Placed), OrderStatus.Cancelled, OtherCustomer));
 +
-+    [Fact(DisplayName = "FR36: the kitchen cannot confirm a PayPal order that is still waiting for approval")]
++    [Fact(DisplayName = "SM-05 FR36: the kitchen cannot confirm a PayPal order that is still waiting for approval")]
 +    public void PayPalNotApproved()
 +    {
 +        var order = OrderIn(OrderStatus.Placed, PaymentMethod.PayPal);
@@ -148,7 +148,7 @@ index 0000000..c0a2a13
 +        Assert.Throws<InvalidTransitionException>(() => _sm.Transition(order, OrderStatus.Confirmed, Kitchen));
 +    }
 +
-+    [Fact(DisplayName = "BR15 terminal states have no next transition")]
++    [Fact(DisplayName = "SM-06 BR15 terminal states have no next transition")]
 +    public void TerminalStates()
 +    {
 +        foreach (var s in new[] { OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Failed })
@@ -156,6 +156,6 @@ index 0000000..c0a2a13
 +                Assert.Empty(_sm.AllowedNext(OrderIn(s, cash: true), actor));
 +    }
 +
-+    [Fact(DisplayName = "BR15 the transition table has exactly the 8 moves of Section C")]
++    [Fact(DisplayName = "SM-07 BR15 the transition table has exactly the 8 moves of Section C")]
 +    public void TableMatchesSpecification() => Assert.Equal(8, OrderStateMachine.Table.Count);
 +}

@@ -658,7 +658,7 @@ index 119edce..d2f1157 100644
  @inject Lang L
 diff --git a/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs b/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs
 new file mode 100644
-index 0000000..eccddb4
+index 0000000..161d720
 --- /dev/null
 +++ b/tests/SaigonBite.Tests/Orders/OrderServiceTests.cs
 @@ -0,0 +1,220 @@
@@ -734,7 +734,7 @@ index 0000000..eccddb4
 +        Assert.Null(result.RedirectUrl);
 +    }
 +
-+    [Fact(DisplayName = "BR8 / A1: a full hub (92%) refuses the order and nothing is stored")]
++    [Fact(DisplayName = "OS-01 BR8 / A1: a full hub (92%) refuses the order and nothing is stored")]
 +    public async Task FullHubRefuses()
 +    {
 +        var (svc, t, _) = Create();
@@ -747,7 +747,7 @@ index 0000000..eccddb4
 +        Assert.Equal(before, await t.Db.Orders.CountAsync());
 +    }
 +
-+    [Fact(DisplayName = "E3 / NFR5: a failed payment rolls back; no order, line, payment or history row remains")]
++    [Fact(DisplayName = "OS-02 E3 / NFR5: a failed payment rolls back; no order, line, payment or history row remains")]
 +    public async Task FailedPaymentRollsBack()
 +    {
 +        var strategies = PaymentStrategyTests.Registered().Where(s => s.Method != PaymentMethod.MoMo).Append(new FailingStrategy());
@@ -768,7 +768,7 @@ index 0000000..eccddb4
 +        Assert.Equal("BR13", (await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PlaceAsync(LocalExample(t), PaymentMethod.ApplePay, Ctx))).RuleId);
 +    }
 +
-+    [Fact(DisplayName = "FR36: a tourist PayPal order waits for approval, then capture marks it Paid")]
++    [Fact(DisplayName = "OS-03 FR36: a tourist PayPal order waits for approval, then capture marks it Paid")]
 +    public async Task PayPalApproveAndCapture()
 +    {
 +        var (svc, t, _) = Create();
@@ -818,7 +818,7 @@ index 0000000..eccddb4
 +                     (order.Price.Subtotal, order.Price.QuietKitchenDiscount, order.Price.RushHourSurcharge, order.Price.RainSurcharge, order.Price.Total));
 +    }
 +
-+    [Fact(DisplayName = "A-08 / BR14: an edit that pushes a COD order above 1,000,000 needs another method")]
++    [Fact(DisplayName = "OS-04 A-08 / BR14: an edit that pushes a COD order above 1,000,000 needs another method")]
 +    public async Task EditAboveCodLimit()
 +    {
 +        var (svc, t, _) = Create();
@@ -832,7 +832,7 @@ index 0000000..eccddb4
 +        Assert.Equal((PaymentMethod.MoMo, PaymentStatus.Paid), (order.PaymentMethod, order.Payment!.Status));
 +    }
 +
-+    [Fact(DisplayName = "BR16 / FR23: cancelling an online-paid order refunds it in full")]
++    [Fact(DisplayName = "OS-05 BR16 / FR23: cancelling an online-paid order refunds it in full")]
 +    public async Task CancelRefunds()
 +    {
 +        var (svc, t, _) = Create();
@@ -846,7 +846,7 @@ index 0000000..eccddb4
 +        Assert.Equal(2, order.History.Count);
 +    }
 +
-+    [Fact(DisplayName = "BR16: a Preparing order can no longer be cancelled by the customer")]
++    [Fact(DisplayName = "OS-06 BR16: a Preparing order can no longer be cancelled by the customer")]
 +    public async Task CancelTooLate()
 +    {
 +        var (svc, t, _) = Create();
@@ -860,7 +860,7 @@ index 0000000..eccddb4
 +        Assert.Equal("BR15", (await Assert.ThrowsAsync<InvalidTransitionException>(() => svc.CancelAsync(placed.OrderId, me, null))).RuleId);
 +    }
 +
-+    [Fact(DisplayName = "Supporting use case F: full delivery of a COD order, cash confirmed, payment Paid, 6 history rows")]
++    [Fact(DisplayName = "OS-07 Supporting use case F: full delivery of a COD order, cash confirmed, payment Paid, 6 history rows")]
 +    public async Task FullDelivery()
 +    {
 +        var (svc, t, _) = Create();
