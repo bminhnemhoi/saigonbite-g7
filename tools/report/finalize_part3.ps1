@@ -61,6 +61,24 @@ try {
   Remove-Item Env:ConnectionStrings__SaigonBite, Env:Clock__StartVietnamTime -ErrorAction SilentlyContinue
 }
 
+Step "4b/8 App screenshots for the report and slides (fresh database, demo clock 15:00, PayPal simulated)"
+$db = "SaigonBite_Shots"
+sqlcmd -S localhost -E -C -Q "IF DB_ID('$db') IS NOT NULL BEGIN ALTER DATABASE [$db] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$db]; END" | Out-Null
+$env:ConnectionStrings__SaigonBite = "Server=localhost;Database=$db;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+$env:Clock__StartVietnamTime = (Get-Date).ToUniversalTime().AddHours(7).ToString("yyyy-MM-dd") + "T15:00:00"
+$env:ASPNETCORE_ENVIRONMENT = "Production"     # no user secrets, so the run never depends on PayPal keys
+$app = Start-Process dotnet -PassThru -WindowStyle Hidden -WorkingDirectory "$Clone\src\SaigonBite.Web" `
+  -ArgumentList "bin\Release\net8.0\SaigonBite.Web.dll --urls http://localhost:5086"
+try {
+  for ($i = 0; $i -lt 90; $i++) { try { if ((Invoke-WebRequest http://localhost:5086/ -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { break } } catch { Start-Sleep 1 } }
+  python tools\report\app_shots.py "$Clone\design\part3\screens" http://localhost:5086
+  if ($LASTEXITCODE -ne 0) { throw "app_shots.py failed" }
+  Copy-Item "$ev\e2e\screens\E2E-05-rejected.png" "$Clone\design\part3\screens\" -Force
+} finally {
+  Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+  Remove-Item Env:ConnectionStrings__SaigonBite, Env:Clock__StartVietnamTime -ErrorAction SilentlyContinue
+}
+
 Step "5/8 Evidence images and GitHub history"
 python tools\report\evidence_shots.py $ev
 python tools\report\github_shot.py "$ev\github-commits.png" HEAD 40
@@ -79,7 +97,7 @@ Push-Location tools\slides; if (-not (Test-Path node_modules)) { npm ci --silent
 node build_slides_p3.js "$Out\TeamG7_Part3_Presentation.pptx" "$Out\_source\facts.json"; Pop-Location
 python tools\report\build_extras.py $Template "$Out\_source"
 foreach ($n in "TeamG7_Part3_Contribution_Statement", "TeamG7_Part3_Appendix") { cscript //nologo tools\report\docx2pdf.vbs "$Out\_source\$n.docx" "$Out\$n.pdf" }
-python tools\report\update_workbook.py . $Workbook "$Out\G7_SE_Sem01_2627_Team_Workbook.xlsx" --evidence $ev --e2e "$ev\e2e"
+python tools\report\update_workbook.py . $Workbook "$Out\G7_SE_Sem01_2627_Team_Workbook.xlsx" --evidence $ev --e2e "$ev\e2e" --paypal $PayPal
 cscript //nologo tools\report\recalc.vbs "$Out\G7_SE_Sem01_2627_Team_Workbook.xlsx"
 
 Step "8/8 Source zip"
