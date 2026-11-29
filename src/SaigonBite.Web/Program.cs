@@ -15,6 +15,7 @@ builder.Services.AddSingleton<IClock>(string.IsNullOrEmpty(start)
     : new ShiftedClock(DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture)));
 
 builder.Services.AddSaigonBiteCore();                            // accounts, hubs + load (UC2), catalogue, settings, R2, dashboard
+builder.Services.AddSaigonBiteOrdering(builder.Configuration);   // UC1: pricing, state machine, payment strategies, orders, R1, PayPal
 builder.Services.AddSaigonBiteWeb();                             // language, cart, delivery area
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
