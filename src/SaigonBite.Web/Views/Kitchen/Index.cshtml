@@ -1,0 +1,56 @@
+@model IReadOnlyList<Order>
+@{
+    ViewData["Title"] = L["Bảng đơn của bếp", "Kitchen board"];
+    ViewData["Subtitle"] = L["Xác nhận, nấu, báo sẵn sàng. Từ chối đơn mới phải ghi lý do (BR16).", "Confirm, cook, mark ready. Rejecting a new order needs a reason (BR16)."];
+    var cols = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready };
+}
+@section Actions { <a class="btn btn-soft btn-sm" href="/kitchen"><i class="bi bi-arrow-clockwise"></i></a> }
+<div class="row g-3">
+@foreach (var col in cols)
+{
+    var list = Model.Where(o => o.Status == col).ToList();
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kcol" data-col="@col">
+            <h5><span>@L.Status(col)</span><span>@list.Count</span></h5>
+            @foreach (var o in list)
+            {
+                var mins = (int)(DateTime.UtcNow - o.PlacedAtUtc).TotalMinutes;
+                <div class="ticket" data-order="@o.Code">
+                    <div class="d-flex justify-content-between"><span class="id mono">@o.Code</span><span class="tm">@mins @L["phút", "min"]</span></div>
+                    <ul>
+                        @foreach (var l in o.Lines) { <li><b>@l.Quantity×</b>@l.ItemName</li> }
+                    </ul>
+                    <div class="small text-slate mb-2">@o.Customer.FullName · @L.Method(o.PaymentMethod)</div>
+                    @if (col == OrderStatus.Placed)
+                    {
+                        <form method="post" action="/kitchen/@o.Id/move" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()<input type="hidden" name="to" value="Confirmed">
+                            <button class="btn btn-primary btn-sm flex-grow-1" data-testid="confirm-@o.Code">@L["Nhận đơn", "Confirm"]</button>
+                        </form>
+                        <form method="post" action="/kitchen/@o.Id/move" class="d-flex gap-2 mt-2">
+                            @Html.AntiForgeryToken()<input type="hidden" name="to" value="Cancelled">
+                            <input class="form-control form-control-sm" name="reason" placeholder="@L["Lý do từ chối", "Reason"]">
+                            <button class="btn btn-ghost btn-sm text-danger">@L["Từ chối", "Reject"]</button>
+                        </form>
+                    }
+                    else if (col == OrderStatus.Confirmed)
+                    {
+                        <form method="post" action="/kitchen/@o.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Preparing">
+                            <button class="btn btn-navy btn-sm w-100" data-testid="prepare-@o.Code">@L["Bắt đầu nấu", "Start cooking"]</button></form>
+                    }
+                    else if (col == OrderStatus.Preparing)
+                    {
+                        <form method="post" action="/kitchen/@o.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Ready">
+                            <button class="btn btn-navy btn-sm w-100" data-testid="ready-@o.Code">@L["Báo sẵn sàng", "Mark ready"]</button></form>
+                    }
+                    else
+                    {
+                        <div class="small"><i class="bi bi-bicycle me-1"></i>@(o.ShipperId is null ? L["Chờ Admin phân công shipper (A-01)", "Waiting for the admin to assign a rider (A-01)"] : L["Đã có shipper", "Rider assigned"])</div>
+                    }
+                </div>
+            }
+            @if (list.Count == 0) { <div class="empty small">—</div> }
+        </div>
+    </div>
+}
+</div>
