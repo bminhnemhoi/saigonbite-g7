@@ -20,5 +20,6 @@ public static class DatabaseSetup
             staffPassword: config["Seed:StaffPassword"],
             customerPassword: config["Seed:CustomerPassword"]);
         await OrderHistorySeeder.SeedAsync(db, clock, config.GetValue("Seed:HistoryDays", 30));
+        await scope.ServiceProvider.GetRequiredService<DemoCustomerAccounts>().PrepareAsync(db, clock.UtcNow);
     }
 }

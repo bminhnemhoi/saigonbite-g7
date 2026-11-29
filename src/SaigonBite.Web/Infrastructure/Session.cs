@@ -86,6 +86,7 @@ public static class WebRegistration
         services.AddScoped<Lang>();
         services.AddScoped<CartStore>();
         services.AddScoped<AreaSelection>();
+        services.AddSingleton<DemoCustomerAccounts>();
         return services;
     }
 }

@@ -63,7 +63,7 @@ public class AdminTests
         await a.Page.FillAsync("[data-testid=capacity]", "0");
         await a.Page.CheckAsync("input[name=BrandIds] >> nth=0");
         await a.Page.ClickAsync("[data-testid=save-hub]");
-        await Expect(a.Page.Locator("[data-testid=error]")).ToContainTextAsync("FR5");     // capacity must be positive
+        await Expect(a.Page.Locator("[data-testid=error]")).ToHaveTextAsync("Kitchen capacity must be a positive whole number of concurrent orders.");
 
         await a.Page.FillAsync("[data-testid=capacity]", "12");
         await a.Page.ClickAsync("[data-testid=save-hub]");
@@ -84,7 +84,8 @@ public class AdminTests
         await a.Page.ClickAsync("[data-testid=edit-D1]");
         await a.Page.ClickAsync("[data-testid=deactivate]");
         await a.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await Expect(a.Page.Locator("[data-testid=error]")).ToContainTextAsync("A-07");
+        await Expect(a.Page.Locator("[data-testid=error]")).ToContainTextAsync("active order(s)");
+        await Expect(a.Page.Locator("[data-testid=error]")).Not.ToContainTextAsync("A-07");
     }
 
     private static async Task<decimal> GetR1OrdersAsync(IPage page, string from, string to)

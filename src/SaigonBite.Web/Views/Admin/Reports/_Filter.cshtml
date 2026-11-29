@@ -8,7 +8,7 @@
     <div><label class="form-label small mb-1">@L["Đến ngày", "To"]</label><input class="form-control form-control-sm" type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")"></div>
     <div><label class="form-label small mb-1">Hub</label>
         <select class="form-select form-select-sm" name="hubId"><option value="">@L["Tất cả bếp", "All hubs"]</option>
-            @foreach (var h in hubs) { <option value="@h.Id" selected="@(Model.HubId == h.Id)">@h.Name</option> }
+            @foreach (var h in hubs) { <option value="@h.Id" selected="@(Model.HubId == h.Id)">@L.DisplayName(h.Name)</option> }
         </select></div>
     <button class="btn btn-navy btn-sm">@L["Xem", "Apply"]</button>
     <a class="btn btn-soft btn-sm ms-auto" href="@action?from=@Model.From.ToString("yyyy-MM-dd")&to=@Model.To.ToString("yyyy-MM-dd")@(Model.HubId is null ? "" : "&hubId=" + Model.HubId)&format=csv"><i class="bi bi-download me-1"></i>CSV</a>

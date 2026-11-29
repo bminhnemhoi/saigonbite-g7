@@ -5,7 +5,7 @@
     var hubs = (List<Hub>)ViewBag.Hubs;
     var shippers = (IReadOnlyList<User>)ViewBag.Shippers;
     ViewData["Title"] = status == OrderStatus.Ready ? L["Phân công shipper", "Shipper assignment"] : L["Đơn hàng", "Orders"];
-    ViewData["Subtitle"] = L["Admin phân công một shipper đang rảnh cho đơn Ready (A-01) và có thể hủy đơn đã xác nhận (BR16).", "Assign an available rider to a Ready order (A-01); cancel a Confirmed order if needed (BR16)."];
+    ViewData["Subtitle"] = L["Admin phân công một shipper đang rảnh cho đơn Ready và có thể hủy đơn đã xác nhận.", "Assign an available rider to a Ready order; cancel a Confirmed order if needed."];
 }
 <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="/admin/orders">
     <select class="form-select form-select-sm" style="width:auto" name="status" onchange="this.form.submit()">
@@ -14,7 +14,7 @@
     </select>
     <select class="form-select form-select-sm" style="width:auto" name="hubId" onchange="this.form.submit()">
         <option value="">@L["Mọi bếp", "All hubs"]</option>
-        @foreach (var h in hubs) { <option value="@h.Id" selected="@(hubId == h.Id)">@h.Name</option> }
+        @foreach (var h in hubs) { <option value="@h.Id" selected="@(hubId == h.Id)">@L.DisplayName(h.Name)</option> }
     </select>
     <span class="ms-auto small text-slate align-self-center">@L[$"{shippers.Count} shipper đang rảnh", $"{shippers.Count} rider(s) available"]</span>
 </form>

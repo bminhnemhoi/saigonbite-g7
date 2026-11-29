@@ -10,13 +10,13 @@
         : $"30.000 + 7.000 × {Math.Ceiling(d - 5.0m):0}";
 }
 <div data-testid="breakdown">
-    <div class="sum-row"><span class="k">@L["Tạm tính (S)", "Item subtotal (S)"]<span class="br">BR1</span></span><span data-testid="S">@L.Money(p.Subtotal)</span></div>
+    <div class="sum-row"><span class="k">@L["Tạm tính", "Item subtotal"]</span><span data-testid="S">@L.Money(p.Subtotal)</span></div>
     <div class="sum-row @(p.QuietKitchenDiscount > 0 ? "minus" : "")">
-        <span class="k">@(p.QuietKitchenDiscount > 0 ? L[$"Bếp vắng – tải {L.Percent(Model.HubLoad)} < 30%", $"Quiet kitchen – load {L.Percent(Model.HubLoad)} < 30%"] : L[$"Giảm bếp vắng (tải {L.Percent(Model.HubLoad)})", $"Quiet kitchen (load {L.Percent(Model.HubLoad)})"])<span class="br">BR7</span></span>
+        <span class="k">@(p.QuietKitchenDiscount > 0 ? L[$"Bếp vắng – tải {L.Percent(Model.HubLoad)} < 30%", $"Quiet kitchen – load {L.Percent(Model.HubLoad)} < 30%"] : L[$"Giảm bếp vắng (tải {L.Percent(Model.HubLoad)})", $"Quiet kitchen (load {L.Percent(Model.HubLoad)})"])</span>
         <span class="v" data-testid="Q">@(p.QuietKitchenDiscount > 0 ? "−" + L.MoneyExact(p.QuietKitchenDiscount) : L.Money(0))</span>
     </div>
     <div class="sum-row @(p.VoucherDiscount > 0 ? "minus" : "")">
-        <span class="k">@(Model.VoucherCode is null ? L["Mã giảm giá", "Voucher"] : L[$"Mã {Model.VoucherCode}", $"Voucher {Model.VoucherCode}"])<span class="br">BR9</span></span>
+        <span class="k">@(Model.VoucherCode is null ? L["Mã giảm giá", "Voucher"] : L[$"Mã {Model.VoucherCode}", $"Voucher {Model.VoucherCode}"])</span>
         <span class="v" data-testid="V">@(p.VoucherDiscount > 0 ? "−" + L.MoneyExact(p.VoucherDiscount) : L.Money(0))</span>
     </div>
     @if (Model.VoucherProblem is not null)
@@ -24,26 +24,24 @@
         <div class="small text-danger mb-1" data-testid="voucher-problem"><i class="bi bi-x-circle me-1"></i>@Model.VoucherProblem</div>
     }
     <div class="sum-row">
-        <span class="k">@(waived ? L["Phí giao – miễn vì món từ 300.000đ", "Delivery – free from 300,000 ₫ of items"] : L[$"Phí giao {L.Km(d)} · {feeRule}", $"Delivery {L.Km(d)} · {feeRule}"])<span class="br">@(waived ? "BR6" : "BR3")</span></span>
+        <span class="k">@(waived ? L["Phí giao – miễn vì món từ 300.000đ", "Delivery – free from 300,000 ₫ of items"] : L[$"Phí giao {L.Km(d)} – {feeRule}", $"Delivery {L.Km(d)} – {feeRule}"])</span>
         <span data-testid="D">@L.Money(p.DeliveryFee)</span>
     </div>
     <div class="sum-row">
-        <span class="k">@(rush ? (waived ? L["Giờ cao điểm – miễn cùng phí giao", "Rush hour – waived with delivery"] : L["Phụ phí giờ cao điểm 20% phí giao", "Rush-hour surcharge, 20% of delivery"]) : L["Phụ phí giờ cao điểm", "Rush-hour surcharge"])<span class="br">BR4</span></span>
+        <span class="k">@(rush ? (waived ? L["Giờ cao điểm – miễn cùng phí giao", "Rush hour – waived with delivery"] : L["Phụ phí giờ cao điểm 20% phí giao", "Rush-hour surcharge, 20% of delivery"]) : L["Phụ phí giờ cao điểm", "Rush-hour surcharge"])</span>
         <span data-testid="R">@L.MoneyExact(p.RushHourSurcharge)</span>
     </div>
-    <div class="sum-row"><span class="k">@L["Phụ phí mưa lớn", "Heavy-rain surcharge"]<span class="br">BR5</span></span><span data-testid="R2">@L.Money(p.RainSurcharge)</span></div>
+    <div class="sum-row"><span class="k">@L["Phụ phí mưa lớn", "Heavy-rain surcharge"]</span><span data-testid="R2">@L.Money(p.RainSurcharge)</span></div>
     <div class="sum-total">
         <div>
             <div class="fw-bold">@L["Tổng cộng", "Total"]</div>
-            <div class="small text-slate">@L[$"chưa làm tròn {L.MoneyExact(p.RawTotal)} · làm tròn 1 lần (BR11)", $"raw {L.MoneyExact(p.RawTotal)} · rounded once (BR11)"]</div>
+            <div class="small text-slate">@L[$"Trước khi làm tròn: {L.MoneyExact(p.RawTotal)}", $"Before rounding: {L.MoneyExact(p.RawTotal)}"]</div>
         </div>
         <div class="v" data-testid="total">@L.Money(p.Total)</div>
     </div>
     <div class="d-flex flex-wrap gap-2 mt-3 small text-slate">
-        <span><i class="bi bi-clock me-1"></i>@(Model.IsSnapshot ? L["Giá chốt lúc", "Priced at"] : L["Tính giá lúc", "Priced at"]) @L.Time(Model.PricedAtLocal)@(rush ? L[" · giờ cao điểm", " · rush hour"] : "")</span>
-        <span>·</span>
+        <span><i class="bi bi-clock me-1"></i>@(Model.IsSnapshot ? L["Giá chốt lúc", "Priced at"] : L["Tính giá lúc", "Priced at"]) @L.Time(Model.PricedAtLocal)@(rush ? L[" – giờ cao điểm", " – rush hour"] : "")</span>
         <span><i class="bi bi-speedometer2 me-1"></i>@L["Tải bếp", "Hub load"] @L.Percent(Model.HubLoad)</span>
-        <span>·</span>
         <span><i class="bi @(Model.HeavyRain ? "bi-cloud-rain-heavy" : "bi-sun") me-1"></i>@(Model.HeavyRain ? L["Mưa lớn", "Heavy rain"] : L["Không mưa", "No rain"])</span>
     </div>
 </div>

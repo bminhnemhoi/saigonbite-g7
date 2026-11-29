@@ -39,7 +39,7 @@ public class HubsController : AppController
         var option = (await _load.HubsForAreaAsync(areaId)).FirstOrDefault(o => o.Hub.Id == id);
         if (option is null)
         {
-            TempData["err"] = L["BR2 · Bếp này không giao tới địa chỉ bạn chọn.", "BR2 · This hub does not deliver to your address."];
+            TempData["err"] = L["Bếp này không giao tới địa chỉ bạn chọn.", "This hub does not deliver to your address."];
             return Redirect("/hubs");
         }
         ViewBag.Option = option;

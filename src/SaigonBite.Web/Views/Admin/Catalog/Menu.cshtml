@@ -1,13 +1,13 @@
 @model IReadOnlyList<Brand>
 @{
     ViewData["Title"] = L["Thương hiệu & món", "Brands & menu"];
-    ViewData["Subtitle"] = L["Món và thương hiệu đã có trong đơn chỉ được tắt, không xoá (FR24).", "Items and brands used by orders are deactivated, never deleted (FR24)."];
+    ViewData["Subtitle"] = L["Món và thương hiệu đã có trong đơn chỉ được tắt, không xoá.", "Items and brands used by orders are deactivated, never deleted."];
 }
 @foreach (var b in Model)
 {
     <div class="cardx mb-4 overflow-auto">
         <div class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
-            <div class="flex-grow-1"><b class="fs-6">@b.Name</b> <span class="pill pill-gray ms-1">@b.Code</span> <span class="small text-slate ms-2">@b.Category · @string.Join(", ", b.HubBrands.Select(h => h.Hub.Code))</span></div>
+            <div class="flex-grow-1"><b class="fs-6">@b.Name</b> <span class="pill pill-gray ms-1">@b.Code</span> <span class="small text-slate ms-2">@b.Category – @string.Join(", ", b.HubBrands.Select(h => h.Hub.Code))</span></div>
             <form method="post" action="/admin/menu/brands/@b.Id">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!b.IsActive).ToString().ToLowerInvariant())">
                 <button class="btn btn-sm @(b.IsActive ? "btn-ghost" : "btn-primary")">@(b.IsActive ? L["Tắt thương hiệu", "Deactivate brand"] : L["Bật thương hiệu", "Activate brand"])</button></form>
         </div>

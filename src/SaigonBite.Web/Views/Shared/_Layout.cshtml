@@ -12,7 +12,7 @@
 <html lang="@L.Code">
 <head>
     <partial name="_Head" />
-    <title>@(ViewData["Title"] is string t ? t + " · SaigonBite" : "SaigonBite")</title>
+    <title>@(ViewData["Title"] is string t ? t + " – SaigonBite" : "SaigonBite")</title>
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="@(ViewData["BodyClass"] ?? "")">
@@ -95,8 +95,8 @@
 @if (ViewData["Bare"] is not true && !isLanding && !isLogin)
 {
     <footer class="sb-foot">
-        <div><b>SaigonBite</b> · @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
-        <div class="text-mute">Team G7 · Software Engineering Sem01_2627 · TDTU</div>
+        <div><b>SaigonBite</b> – @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
+        <div class="text-mute">Team G7 – Software Engineering Sem01_2627 – TDTU</div>
     </footer>
 }
 <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>

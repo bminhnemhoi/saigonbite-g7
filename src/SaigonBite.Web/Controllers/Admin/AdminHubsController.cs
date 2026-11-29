@@ -86,7 +86,7 @@ public class AdminHubsController : AppController
         try
         {
             await _hubs.DeactivateAsync(id);
-            Ok("Đã tắt bếp. Bếp vẫn còn trong lịch sử đơn và báo cáo R2.", "Hub deactivated. It stays in order history and in R2.");
+            Ok("Đã tắt bếp. Bếp vẫn còn trong lịch sử đơn và báo cáo hiệu suất.", "Hub deactivated. It stays in order history and utilization reports.");
         }
         catch (BusinessRuleException ex)
         {

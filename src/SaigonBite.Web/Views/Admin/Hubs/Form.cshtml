@@ -5,8 +5,8 @@
     var row = ViewBag.Row as HubRow;
     var brands = (IReadOnlyList<Brand>)ViewBag.Brands;
     var areas = (IReadOnlyList<DeliveryArea>)ViewBag.Areas;
-    ViewData["Title"] = editing ? L["Sửa bếp", "Edit hub"] + " · " + Model.Name : L["Thêm bếp", "New hub"];
-    ViewData["Subtitle"] = L["UC2 · sức chứa là số đơn nấu cùng lúc; đổi sức chứa áp dụng ngay cho luật giảm giá và chặn đơn", "UC2 · capacity = concurrent orders; a new capacity applies at once to the discount and protection rules"];
+    ViewData["Title"] = editing ? L["Sửa bếp", "Edit hub"] + " – " + L.DisplayName(Model.Name) : L["Thêm bếp", "New hub"];
+    ViewData["Subtitle"] = L["sức chứa là số đơn nấu cùng lúc; đổi sức chứa áp dụng ngay cho luật giảm giá và chặn đơn", "capacity = concurrent orders; a new capacity applies at once to the discount and protection rules"];
 }
 @section Actions { <a class="btn btn-soft btn-sm" href="/admin/hubs"><i class="bi bi-arrow-left me-1"></i>@L["Danh sách bếp", "All hubs"]</a> }
 <div class="row g-4">
@@ -15,13 +15,13 @@
             @Html.AntiForgeryToken()
             <div class="row g-3">
                 <div class="col-sm-3"><label class="form-label">@L["Mã", "Code"]</label><input class="form-control" name="Code" value="@Model.Code" maxlength="10" required></div>
-                <div class="col-sm-9"><label class="form-label">@L["Tên bếp", "Hub name"]</label><input class="form-control" name="Name" value="@Model.Name" required></div>
+                <div class="col-sm-9"><label class="form-label">@L["Tên bếp", "Hub name"]</label><input class="form-control" name="Name" value="@L.DisplayName(Model.Name)" required></div>
                 <div class="col-sm-4"><label class="form-label">@L["Quận", "District"]</label><input class="form-control" name="District" value="@Model.District"></div>
                 <div class="col-sm-8"><label class="form-label">@L["Địa chỉ", "Address"]</label><input class="form-control" name="Address" value="@Model.Address" required></div>
                 <div class="col-sm-4">
                     <label class="form-label">@L["Sức chứa", "Kitchen capacity"] <span class="text-slate">(@L["đơn cùng lúc", "concurrent orders"])</span></label>
                     <input class="form-control" name="Capacity" type="number" step="1" value="@Model.Capacity" data-testid="capacity">
-                    <div class="form-text">@L["Số nguyên dương (FR5).", "A positive whole number (FR5)."]</div>
+                    <div class="form-text">@L["Số nguyên dương.", "A positive whole number."]</div>
                 </div>
                 <div class="col-sm-8">
                     <label class="form-label">@L["Thương hiệu", "Brands operated"]</label>
@@ -38,12 +38,12 @@
                 @foreach (var a in areas)
                 {
                     <div class="col-sm-6 d-flex align-items-center gap-2">
-                        <span class="small flex-grow-1">@a.Name</span>
+                        <span class="small flex-grow-1">@L.DisplayName(a.Name)</span>
                         <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
                     </div>
                 }
             </div>
-            <div class="form-text">@L["Để trống nếu bếp không giao tới khu vực đó. Trên 8 km khách sẽ thấy “ngoài vùng giao” (BR2).", "Leave empty if the hub does not serve the area. Above 8 km customers see it as out of range (BR2)."]</div>
+            <div class="form-text">@L["Để trống nếu bếp không giao tới khu vực đó. Trên 8 km khách sẽ thấy “ngoài vùng giao”.", "Leave empty if the hub does not serve the area. Above 8 km customers see it as out of range."]</div>
             <div class="d-flex gap-2 mt-4">
                 <button class="btn btn-primary" data-testid="save-hub">@L["Lưu", "Save"]</button>
                 <a class="btn btn-soft" href="/admin/hubs">@L["Hủy", "Cancel"]</a>
@@ -64,8 +64,8 @@
                 <div class="eyebrow mb-2 text-danger">@L["Vùng nguy hiểm", "Danger zone"]</div>
                 @if (row.Hub.IsActive)
                 {
-                    <p class="small text-slate">@L["Tắt bếp là soft-delete: bếp ngưng nhận đơn nhưng vẫn còn trong lịch sử đơn và báo cáo R2. Chỉ tắt được khi không còn đơn từ Placed đến Out for Delivery (A-07).",
-                                                   "Deactivation is a soft-delete: the hub stops taking orders but stays in order history and in R2. It is allowed only when no order is between Placed and Out for Delivery (A-07)."]</p>
+                    <p class="small text-slate">@L["Tắt bếp là soft-delete: bếp ngưng nhận đơn nhưng vẫn còn trong lịch sử đơn và báo cáo hiệu suất. Chỉ tắt được khi không còn đơn từ Placed đến Out for Delivery.",
+                                                   "Deactivation is a soft-delete: the hub stops taking orders but stays in order history and in utilization reports. It is allowed only when no order is between Placed and Out for Delivery."]</p>
                     @if (row.ActiveOrders > 0)
                     {
                         <div class="small fw-semibold text-danger mb-2">@L[$"Hiện còn {row.ActiveOrders} đơn đang chạy.", $"{row.ActiveOrders} order(s) are still running."]</div>

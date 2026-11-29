@@ -5,9 +5,9 @@
     var target = Model is LocalCustomer lc ? lc.PhoneNumber : Model.Email;
 }
 <div class="cardx p-4 p-md-5 mx-auto my-3" style="max-width:520px">
-    <div class="eyebrow mb-1">@(local ? "OTP · SMS" : "E-mail code")</div>
+    <div class="eyebrow mb-1">@(local ? "OTP – SMS" : "E-mail code")</div>
     <h1 class="section-title" style="font-size:24px">@L["Nhập mã 6 số", "Enter the 6-digit code"]</h1>
-    <p class="text-slate">@L[$"Mã đã gửi tới {target}. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần (A-03).", $"We sent a code to {target}. It is valid for 5 minutes and allows 5 wrong attempts (A-03)."]</p>
+    <p class="text-slate">@L[$"Mã đã gửi tới {target}. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần.", $"We sent a code to {target}. It is valid for 5 minutes and allows 5 wrong attempts."]</p>
     @if (TempData["code"] is string code)
     {
         <div class="sim-banner mb-3" data-testid="sim-code">
