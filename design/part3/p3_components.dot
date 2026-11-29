@@ -1,0 +1,23 @@
+digraph G {
+graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.3, nodesep=0.3, ranksep=0.65, splines=ortho];
+node [fontname="Arial", fontsize=11, color="black", fontcolor="black"];
+edge [fontname="Arial", fontsize=10, color="black", fontcolor="black", arrowsize=0.8];
+rankdir=TB; compound=true;
+node [shape=component, margin="0.12,0.06"];
+subgraph cluster_web { label="SaigonBite.Web  (presentation: ASP.NET Core MVC)"; labeljust=l;
+"Controllers\n(Account, Hubs, Cart, Checkout,\nOrders, Kitchen, Shipper, Admin)"; "Razor views\n(Bootstrap 5, EN / VI)"; "Infrastructure\n(cookie auth, roles, Lang,\nsession cart, DI)"; }
+subgraph cluster_bus { label="SaigonBite.Business  (business rules BR1-BR18)"; labeljust=l;
+"PricingService\n(BR1-BR12)"; "OrderService\n(UC1)"; "OrderStateMachine\n(BR15)"; "Payment strategies\n+ resolver (BR13, BR14)"; "HubService, HubLoadService\n(UC2)"; "Report services R1, R2\n+ DashboardService"; "AccountService, Catalog,\nSettings";
+"PricingService\n(BR1-BR12)" -> "HubService, HubLoadService\n(UC2)" [style=invis];
+"OrderService\n(UC1)" -> "Report services R1, R2\n+ DashboardService" [style=invis];
+"OrderStateMachine\n(BR15)" -> "AccountService, Catalog,\nSettings" [style=invis];
+}
+subgraph cluster_data { label="SaigonBite.Data  (data access)"; labeljust=l;
+"SaigonBiteDbContext\n(EF Core 8, Code First)"; "Entities + migrations"; }
+"SQL Server 2022" [shape=cylinder];
+"PayPal REST API\n(sandbox, Orders v2)" [shape=box3d];
+"Razor views\n(Bootstrap 5, EN / VI)" -> "OrderService\n(UC1)" [lhead=cluster_bus, ltail=cluster_web];
+"Report services R1, R2\n+ DashboardService" -> "SaigonBiteDbContext\n(EF Core 8, Code First)" [ltail=cluster_bus, lhead=cluster_data];
+"SaigonBiteDbContext\n(EF Core 8, Code First)" -> "SQL Server 2022";
+"AccountService, Catalog,\nSettings" -> "PayPal REST API\n(sandbox, Orders v2)" [ltail=cluster_bus, style=dashed, xlabel="HTTPS (PayPal strategy only)  "];
+}
