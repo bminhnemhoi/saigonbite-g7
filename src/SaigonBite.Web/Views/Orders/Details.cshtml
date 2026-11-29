@@ -5,8 +5,9 @@
     var flow = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered };
     var reached = Model.History.Select(h => h.ToStatus).ToHashSet();
     var stopped = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed;
-    var canCancel = Model.Status is OrderStatus.Placed or OrderStatus.Confirmed;
-    var canEdit = Model.Status == OrderStatus.Placed && !(Model.Payment?.Status == PaymentStatus.Paid && Model.PaymentMethod != PaymentMethod.CashOnDelivery);
+    var awaitingVnPay = Model.Payment is { Method: PaymentMethod.VnPay, Status: PaymentStatus.ApprovalRequired };
+    var canCancel = !awaitingVnPay && Model.Status is (OrderStatus.Placed or OrderStatus.Confirmed);
+    var canEdit = !awaitingVnPay && Model.Status == OrderStatus.Placed && !(Model.Payment?.Status == PaymentStatus.Paid && Model.PaymentMethod != PaymentMethod.CashOnDelivery);
     string Note(OrderStatus s) => s switch
     {
         OrderStatus.Placed => L["Bạn đặt đơn", "You placed the order"],
@@ -74,9 +75,9 @@
             <hr>
             <dl class="kv">
                 <dt>@L["Giao đến", "Deliver to"]</dt><dd>@Model.DeliveryAddress</dd>
-                <dt>@L["Thanh toán", "Payment"]</dt><dd>@L.Method(Model.PaymentMethod) – <span data-testid="payment-status">@L.PaymentStatus(Model.Payment!.Status)</span></dd>
-                @if (Model.Payment.CaptureId is not null) { <dt>PayPal capture</dt><dd class="mono">@Model.Payment.CaptureId</dd> }
-                @if (Model.Payment.RefundId is not null) { <dt>@L["Mã hoàn tiền", "Refund ID"]</dt><dd class="mono">@Model.Payment.RefundId</dd> }
+                <dt>@L["Thanh toán", "Payment"]</dt><dd>@L.Method(Model.PaymentMethod) – <span data-testid="payment-status">@(awaitingVnPay ? L["Chờ VNPay xác nhận", "Waiting for VNPay confirmation"] : L.PaymentStatus(Model.Payment!.Status))</span></dd>
+                @if (Model.Payment?.CaptureId is { } captureId) { <dt>@(Model.PaymentMethod == PaymentMethod.VnPay ? L["Mã giao dịch VNPay", "VNPay transaction"] : "PayPal capture")</dt><dd class="mono">@captureId</dd> }
+                @if (Model.Payment?.RefundId is { } refundId) { <dt>@L["Mã hoàn tiền", "Refund ID"]</dt><dd class="mono">@refundId</dd> }
                 @if (Model.Shipper is not null) { <dt>Shipper</dt><dd>@Model.Shipper.FullName</dd> }
             </dl>
         </div>

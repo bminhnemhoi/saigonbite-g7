@@ -45,7 +45,8 @@ public enum PaymentStatus
     ApprovalRequired = 2,
     Paid = 3,
     Failed = 4,
-    Refunded = 5
+    Refunded = 5,
+    RefundPending = 6
 }
 
 public enum VoucherType

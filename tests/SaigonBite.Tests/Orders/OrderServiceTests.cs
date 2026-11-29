@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SaigonBite.Business.Catalog;
 using SaigonBite.Business.Common;
 using SaigonBite.Business.Hubs;
 using SaigonBite.Business.Orders;
 using SaigonBite.Business.Payments;
+using SaigonBite.Business.Payments.VnPay;
 using SaigonBite.Business.Pricing;
 using SaigonBite.Business.Reports;
 using SaigonBite.Data.Entities;
@@ -156,6 +158,51 @@ public class OrderServiceTests
         var order = await svc.CompleteApprovalAsync(placed.OrderId, actor);
         Assert.Equal(PaymentStatus.Paid, order.Payment!.Status);
         Assert.NotNull(order.Payment.CaptureId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task VnPayNotificationSettlesExactlyOnce(bool succeeded)
+    {
+        using var http = new HttpClient();
+        var sandbox = new VnPaySandbox(Options.Create(new VnPayOptions
+        {
+            TmnCode = Guid.NewGuid().ToString("N")[..8],
+            HashSecret = Guid.NewGuid().ToString("N"),
+            ReturnUrl = "https://example.com/checkout/vnpay/return",
+            RefundIpAddress = "192.0.2.1"
+        }), http, new FixedClock(Afternoon));
+        var strategies = PaymentStrategyTests.Registered().Where(s => s.Method != PaymentMethod.VnPay)
+            .Append(new VnPayCheckoutStrategy(sandbox));
+        var (svc, t, _) = Create(strategies);
+        using var database = t;
+        var placed = await svc.PlaceAsync(LocalExample(t), PaymentMethod.VnPay,
+            order => Ctx(order) with { ClientIp = "192.0.2.2" });
+        var actor = new Actor(t.Local.Id, UserRole.Customer, t.Local.FullName, null, CustomerType.Local);
+        var order = await svc.GetAsync(placed.OrderId, actor);
+        var payment = order.Payment!;
+        var notification = new VnPayNotification(order.Id, payment.ProviderReference!,
+            VnPaySandbox.MinorUnits(payment.Amount), succeeded, "12345678");
+
+        Assert.StartsWith("https://sandbox.vnpaytest.vn/", placed.RedirectUrl);
+        Assert.Equal(PaymentStatus.ApprovalRequired, payment.Status);
+        Assert.Null(payment.ApprovalUrl);
+        Assert.Equal("04", await svc.ApplyVnPayNotificationAsync(notification with { Amount = notification.Amount + 1 }));
+        Assert.Equal("01", await svc.ApplyVnPayNotificationAsync(notification with { Reference = "other" }));
+        await svc.AbandonApprovalAsync(order.Id, actor, "PayPal cancellation cannot affect VNPay");
+        Assert.Equal(PaymentStatus.ApprovalRequired, payment.Status);
+        await Assert.ThrowsAsync<InvalidTransitionException>(() => svc.CancelAsync(order.Id, actor, null));
+        t.Db.ChangeTracker.Clear();
+
+        Assert.Equal("00", await svc.ApplyVnPayNotificationAsync(notification));
+        Assert.Equal("02", await svc.ApplyVnPayNotificationAsync(notification));
+        t.Db.ChangeTracker.Clear();
+        order = await svc.GetAsync(placed.OrderId, actor);
+        Assert.Equal(succeeded ? PaymentStatus.Paid : PaymentStatus.Failed, order.Payment!.Status);
+        Assert.Equal(succeeded ? "12345678" : null, order.Payment.CaptureId);
+        Assert.Equal(succeeded ? OrderStatus.Placed : OrderStatus.Cancelled, order.Status);
+        Assert.Equal(succeeded ? 1 : 2, order.History.Count);
     }
 
     [Fact(DisplayName = "T-56 / FR35: a customer cannot open another customer's order")]

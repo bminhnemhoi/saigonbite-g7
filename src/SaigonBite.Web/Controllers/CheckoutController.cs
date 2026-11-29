@@ -77,9 +77,10 @@ public class CheckoutController : AppController
             var result = await _orders.PlaceAsync(BuildRequest(cart, await _area.CurrentIdAsync()), method, order => new PaymentContext(
                 ReturnUrl: Absolute($"/checkout/paypal/return?orderId={order.Id}"),
                 CancelUrl: Absolute($"/checkout/paypal/cancel?orderId={order.Id}"),
-                SimulatedApprovalUrl: $"/checkout/paypal/simulate?orderId={order.Id}"));
+                SimulatedApprovalUrl: $"/checkout/paypal/simulate?orderId={order.Id}")
+                { ClientIp = HttpContext.Connection.RemoteIpAddress?.ToString() });
             _cart.Clear();
-            if (result.RedirectUrl is not null) return Redirect(result.RedirectUrl);   // PayPal approval (FR36)
+            if (result.RedirectUrl is not null) return Redirect(result.RedirectUrl);
             Ok($"Đặt đơn {result.Code} thành công.", $"Order {result.Code} is placed.");
             return Redirect($"/orders/{result.OrderId}");
         }

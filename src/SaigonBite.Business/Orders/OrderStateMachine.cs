@@ -101,10 +101,12 @@ public sealed class OrderStateMachine : IOrderStateMachine
         a.HubId == o.HubId ? null
         : new("Only kitchen staff of the order's hub can do this.", "Chỉ nhân viên bếp của hub nhận đơn mới được thao tác.");
 
-    // A PayPal order is cooked only after the buyer approved and the payment was captured (FR36).
+    // Orders awaiting approval can be cooked only after payment is recorded (FR36).
     private static TransitionProblem? ConfirmGuard(Order o, Actor a, string? note) =>
         OwnHub(o, a, note) ?? (o.Payment?.Status == PaymentStatus.ApprovalRequired
-            ? new("The PayPal payment has not been approved yet.", "Khách chưa duyệt thanh toán PayPal.")
+            ? o.PaymentMethod == PaymentMethod.VnPay
+                ? new("VNPay is still processing the payment.", "VNPay đang xử lý thanh toán.")
+                : new("The PayPal payment has not been approved yet.", "Khách chưa duyệt thanh toán PayPal.")
             : null);
 
     private static TransitionProblem? CustomerOwnsOrder(Order o, Actor a, string? _) =>
@@ -115,6 +117,9 @@ public sealed class OrderStateMachine : IOrderStateMachine
     // Customers cancel their own order; kitchen staff of the hub reject it with a reason (BR16).
     private static TransitionProblem? CancelWhilePlaced(Order o, Actor a, string? note)
     {
+        if (o.Payment is { Method: PaymentMethod.VnPay, Status: PaymentStatus.ApprovalRequired })
+            return new("Wait for the VNPay payment result before cancelling the order.",
+                       "Chờ kết quả thanh toán VNPay trước khi hủy đơn.");
         if (a.Role != UserRole.KitchenStaff) return CustomerOwnsOrder(o, a, note);
         if (a.HubId != o.HubId)
             return new("Only kitchen staff of the order's hub can reject it.", "Chỉ bếp của hub nhận đơn mới được từ chối đơn.");

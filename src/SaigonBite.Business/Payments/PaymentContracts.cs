@@ -2,7 +2,10 @@ using SaigonBite.Data.Entities;
 
 namespace SaigonBite.Business.Payments;
 
-public sealed record PaymentContext(string ReturnUrl, string CancelUrl, string SimulatedApprovalUrl);
+public sealed record PaymentContext(string ReturnUrl, string CancelUrl, string SimulatedApprovalUrl)
+{
+    public string? ClientIp { get; init; }
+}
 
 public sealed record PaymentResult(
     PaymentStatus Status,

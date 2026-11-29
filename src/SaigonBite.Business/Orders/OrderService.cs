@@ -1,8 +1,10 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SaigonBite.Business.Catalog;
 using SaigonBite.Business.Common;
 using SaigonBite.Business.Hubs;
 using SaigonBite.Business.Payments;
+using SaigonBite.Business.Payments.VnPay;
 using SaigonBite.Business.Pricing;
 using SaigonBite.Data;
 using SaigonBite.Data.Entities;
@@ -15,6 +17,7 @@ public interface IOrderService
     Task<PlaceOrderResult> PlaceAsync(CheckoutRequest request, PaymentMethod method, Func<Order, PaymentContext> context, CancellationToken ct = default);
     Task<Order> CompleteApprovalAsync(int orderId, Actor customer, CancellationToken ct = default);
     Task AbandonApprovalAsync(int orderId, Actor customer, string reason, CancellationToken ct = default);
+    Task<string> ApplyVnPayNotificationAsync(VnPayNotification notification, CancellationToken ct = default);
 
     Task<IReadOnlyList<Order>> ListForCustomerAsync(int customerId, CancellationToken ct = default);
     Task<Order> GetAsync(int orderId, Actor actor, CancellationToken ct = default);
@@ -159,6 +162,8 @@ public sealed class OrderService : IOrderService
         var order = await LoadOrderAsync(orderId, ct);
         EnsureCanSee(order, customer);
         var payment = order.Payment!;
+        if (payment.Method != PaymentMethod.PayPal)
+            throw new BusinessRuleException("FR36", "This is not a PayPal payment.", "Đơn này không thanh toán qua PayPal.");
         if (payment.Status == PaymentStatus.Paid) return order;
         if (payment.Status != PaymentStatus.ApprovalRequired || order.Status != OrderStatus.Placed)
             throw new BusinessRuleException("FR36", "This payment is no longer waiting for approval.", "Thanh toán này không còn chờ duyệt.");
@@ -190,13 +195,43 @@ public sealed class OrderService : IOrderService
     {
         var order = await LoadOrderAsync(orderId, ct);
         EnsureCanSee(order, customer);
-        if (order.Status != OrderStatus.Placed || order.Payment?.Status != PaymentStatus.ApprovalRequired) return;
+        if (order.Status != OrderStatus.Placed
+            || order.Payment is not { Method: PaymentMethod.PayPal, Status: PaymentStatus.ApprovalRequired }) return;
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         order.Payment.Status = PaymentStatus.Failed;
         order.Payment.FailureReason = reason;
         _state.Transition(order, OrderStatus.Cancelled, Actor.System, reason);
         await SaveAsync(ct);
         await tx.CommitAsync(ct);
+    }
+
+    public async Task<string> ApplyVnPayNotificationAsync(VnPayNotification notification, CancellationToken ct = default)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var order = await _db.Orders.Include(o => o.Payment)
+            .SingleOrDefaultAsync(o => o.Id == notification.OrderId, ct);
+        if (order?.Payment is not { Method: PaymentMethod.VnPay } payment
+            || payment.ProviderReference != notification.Reference)
+            return "01";
+        if (VnPaySandbox.MinorUnits(payment.Amount) != notification.Amount)
+            return "04";
+        if (payment.Status != PaymentStatus.ApprovalRequired || order.Status != OrderStatus.Placed)
+            return "02";
+
+        if (notification.Paid)
+        {
+            Apply(payment, new PaymentResult(PaymentStatus.Paid, CaptureId: notification.TransactionNo));
+        }
+        else
+        {
+            const string reason = "VNPay payment failed or was cancelled";
+            Apply(payment, new PaymentResult(PaymentStatus.Failed, FailureReason: reason));
+            _state.Transition(order, OrderStatus.Cancelled, Actor.System, reason);
+        }
+
+        await SaveAsync(ct);
+        await tx.CommitAsync(ct);
+        return "00";
     }
 
     // ---------------- Read ----------------
@@ -243,6 +278,9 @@ public sealed class OrderService : IOrderService
                 throw new BusinessRuleException("BR14", "PayPal is chosen at checkout only. Pick Apple Pay, or cancel and order again.",
                                                 "PayPal chỉ chọn được lúc đặt đơn. Hãy chọn Apple Pay, hoặc hủy và đặt lại.");
             var strategy = _payments.Resolve(newMethod.Value, order.Customer.CustomerType, total);
+            if (strategy is VnPayCheckoutStrategy { IsSandboxEnabled: true })
+                throw new BusinessRuleException("BR14", "VNPay Sandbox is available at checkout. Cancel and place a new order to use it.",
+                                                "VNPay Sandbox chỉ dùng khi đặt đơn. Hãy hủy rồi đặt đơn mới để sử dụng.");
             order.PaymentMethod = newMethod.Value;
             order.Payment!.Method = newMethod.Value;
             order.Payment.Amount = total;
@@ -413,7 +451,8 @@ public sealed class OrderService : IOrderService
             var refund = await _payments.Get(payment.Method).RefundAsync(payment, ct);
             payment.Status = refund.Status;
             payment.RefundId = refund.Reference;
-            payment.RefundedAtUtc = _clock.UtcNow;
+            if (refund.Status == PaymentStatus.Refunded)
+                payment.RefundedAtUtc = _clock.UtcNow;
         }
         else if (payment.Status is PaymentStatus.Pending or PaymentStatus.ApprovalRequired)
         {
@@ -426,7 +465,9 @@ public sealed class OrderService : IOrderService
     {
         payment.Status = result.Status;
         payment.ProviderReference = result.Reference ?? payment.ProviderReference;
-        payment.ApprovalUrl = result.ApprovalUrl ?? payment.ApprovalUrl;
+        // VNPay's signed URL is used for the immediate redirect and can exceed the stored URL column.
+        if (payment.Method != PaymentMethod.VnPay)
+            payment.ApprovalUrl = result.ApprovalUrl ?? payment.ApprovalUrl;
         payment.CaptureId = result.CaptureId ?? payment.CaptureId;
         payment.AmountUsd = result.AmountUsd ?? payment.AmountUsd;
         payment.FailureReason = result.FailureReason;
@@ -441,6 +482,9 @@ public sealed class OrderService : IOrderService
         if (order.Payment?.Status == PaymentStatus.Paid && order.PaymentMethod != PaymentMethod.CashOnDelivery)
             throw new BusinessRuleException("BR17", "This order is already paid online. Cancel it for a full refund and place a new order.",
                                             "Đơn đã thanh toán online. Hãy hủy để được hoàn tiền đủ rồi đặt đơn mới.");
+        if (order.Payment is { Method: PaymentMethod.VnPay, Status: PaymentStatus.ApprovalRequired })
+            throw new BusinessRuleException("BR17", "Wait for the VNPay payment result before editing the order.",
+                                            "Chờ kết quả thanh toán VNPay trước khi sửa đơn.");
     }
 
     // FR35: the owning customer, kitchen staff of the order's hub, the assigned shipper and admins.

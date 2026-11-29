@@ -34,7 +34,8 @@
             {
                 <div class="flash flash-err mt-3 mb-2"><i class="bi bi-cash-coin"></i><span>@L["Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt. Hãy chọn phương thức khác:", "The new total is above 1,000,000 ₫, so cash is no longer possible. Choose another method:"]</span></div>
                 <select class="form-select" name="newMethod">
-                    @foreach (var m in Model.Methods.Where(m => m.Method is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal)))
+                    @foreach (var m in Model.Methods.Where(m => m.Method is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal)
+                        && m is not SaigonBite.Business.Payments.VnPay.VnPayCheckoutStrategy { IsSandboxEnabled: true }))
                     {
                         <option value="@m.Method">@L.Method(m.Method)</option>
                     }
