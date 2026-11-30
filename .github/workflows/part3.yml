@@ -41,11 +41,17 @@ jobs:
               Select-Object -First 1 -ExpandProperty FullName
           }
           if (-not $localDb) { throw 'SQL Server LocalDB is unavailable on the runner.' }
-          & $localDb start MSSQLLocalDB
+          $instance = "SaigonBiteCI_${env:GITHUB_RUN_ID}_${env:GITHUB_RUN_ATTEMPT}"
+          & $localDb create $instance -s
+          $instanceInfo = & $localDb info $instance | Out-String
+          Write-Host $instanceInfo
+          if (-not $instanceInfo.Contains('\\.\pipe\')) {
+            throw "SQL Server LocalDB instance '$instance' did not start."
+          }
 
           $env:ASPNETCORE_ENVIRONMENT = 'Production'
           $database = "SaigonBite_${env:GITHUB_RUN_ID}_${env:GITHUB_RUN_ATTEMPT}"
-          $env:ConnectionStrings__SaigonBite = "Server=(localdb)\MSSQLLocalDB;Database=$database;Integrated Security=true;TrustServerCertificate=true;MultipleActiveResultSets=true"
+          $env:ConnectionStrings__SaigonBite = "Server=(localdb)\$instance;Database=$database;Integrated Security=true;TrustServerCertificate=true;MultipleActiveResultSets=true"
           $date = [DateTime]::UtcNow.AddHours(7).ToString('yyyy-MM-dd')
           $env:Clock__StartVietnamTime = "${date}T15:00:00"
           $env:Seed__HistoryDays = '14'
