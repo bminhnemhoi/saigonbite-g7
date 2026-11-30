@@ -82,7 +82,7 @@ public sealed class GradingDemo(IConfiguration config, IDataProtectionProvider p
             User user = profile.Key switch
             {
                 "local" => new LocalCustomer { PhoneNumber = "0000000001", IsVerified = true },
-                "tourist" => new ForeignTourist { PassportNumber = "SB-GRADE01", Nationality = "Demo", IsVerified = true },
+                "tourist" => new ForeignTourist { PassportNumber = "SBGRD0001", Nationality = "Demo", IsVerified = true },
                 "kitchen" => new User { HubId = kitchen.Id },
                 _ => new User()
             };
