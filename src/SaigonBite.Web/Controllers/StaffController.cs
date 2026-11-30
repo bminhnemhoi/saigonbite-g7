@@ -30,7 +30,7 @@ public class KitchenController : AppController
         {
             Fail(ex);
         }
-        return Redirect("/kitchen");
+        return Redirect(User.FindFirst(GradingDemo.Claim) is null ? "/kitchen" : $"/kitchen#order-{id}");
     }
 }
 
@@ -57,7 +57,7 @@ public class ShipperController : AppController
         {
             Fail(ex);
         }
-        return Redirect("/shipper");
+        return Redirect(User.FindFirst(GradingDemo.Claim) is null ? "/shipper" : $"/shipper#order-{id}");
     }
 
     [HttpPost("{id:int}/cash")]
@@ -73,6 +73,6 @@ public class ShipperController : AppController
         {
             Fail(ex);
         }
-        return Redirect("/shipper");
+        return Redirect(User.FindFirst(GradingDemo.Claim) is null ? "/shipper" : $"/shipper#order-{id}");
     }
 }

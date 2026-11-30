@@ -15,7 +15,7 @@
             @foreach (var o in list)
             {
                 var mins = (int)(DateTime.UtcNow - o.PlacedAtUtc).TotalMinutes;
-                <div class="ticket" data-order="@o.Code">
+                <div id="order-@o.Id" class="ticket" data-order="@o.Code">
                     <div class="d-flex justify-content-between"><span class="id mono">@o.Code</span><span class="tm">@mins @L["phút", "min"]</span></div>
                     <ul>
                         @foreach (var l in o.Lines) { <li><b>@l.Quantity×</b>@l.ItemName</li> }

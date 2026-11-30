@@ -1,4 +1,6 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SaigonBite.Business.Common;
 using SaigonBite.Data;
@@ -25,11 +27,29 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.AccessDeniedPath = "/account/denied";
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
+        o.Events.OnValidatePrincipal = context =>
+        {
+            var role = context.Principal?.FindFirst(GradingDemo.Claim)?.Value;
+            if (role is not null)
+            {
+                var demo = context.HttpContext.RequestServices.GetRequiredService<GradingDemo>();
+                if (!demo.Enabled || (role is not ("local" or "tourist") && !demo.HasGrant(context.HttpContext)))
+                    context.RejectPrincipal();
+            }
+            return Task.CompletedTask;
+        };
         o.Cookie.Name = "sb_auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
     });
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("grading-code", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(5) }));
+});
 builder.Services.AddSession(o =>
 {
     o.Cookie.Name = "sb_session";
@@ -48,6 +68,7 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();

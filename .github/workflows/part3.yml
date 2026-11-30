@@ -49,6 +49,9 @@ jobs:
           $date = [DateTime]::UtcNow.AddHours(7).ToString('yyyy-MM-dd')
           $env:Clock__StartVietnamTime = "${date}T15:00:00"
           $env:Seed__HistoryDays = '14'
+          $env:Grading__Enabled = 'true'
+          $env:Grading__Code = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+          $env:Grading__EndsUtc = [DateTimeOffset]::UtcNow.AddHours(1).ToString('o')
           $env:SAIGONBITE_URL = 'http://127.0.0.1:5090'
           $env:E2E_BROWSER_CHANNEL = 'chrome'
           $env:E2E_ARTIFACTS = Join-Path $env:RUNNER_TEMP 'saigonbite-results'

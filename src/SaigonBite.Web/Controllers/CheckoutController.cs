@@ -66,19 +66,26 @@ public class CheckoutController : AppController
 
     [HttpPost("place")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Place(PaymentMethod method, string? addressNote)
+    public async Task<IActionResult> Place(string method, string? addressNote)
     {
+        var grading = User.FindFirst(GradingDemo.Claim)?.Value;
+        var simulateVnPay = method == "VnPaySimulation";
+        if (simulateVnPay && grading != "local") return Forbid();
+        if (simulateVnPay) method = nameof(PaymentMethod.VnPay);
+        if (!Enum.TryParse<PaymentMethod>(method, out var selected) || !Enum.IsDefined(selected))
+            return BadRequest();
         var cart = _cart.Get();
         if (cart.HubId is null || cart.Items.Count == 0) return Redirect("/hubs");
         cart.AddressNote = addressNote?.Trim();
         _cart.Save(cart);
         try
         {
-            var result = await _orders.PlaceAsync(BuildRequest(cart, await _area.CurrentIdAsync()), method, order => new PaymentContext(
+            var result = await _orders.PlaceAsync(BuildRequest(cart, await _area.CurrentIdAsync()), selected, order => new PaymentContext(
                 ReturnUrl: Absolute($"/checkout/paypal/return?orderId={order.Id}"),
                 CancelUrl: Absolute($"/checkout/paypal/cancel?orderId={order.Id}"),
                 SimulatedApprovalUrl: $"/checkout/paypal/simulate?orderId={order.Id}")
-                { ClientIp = HttpContext.Connection.RemoteIpAddress?.ToString() });
+                { ClientIp = HttpContext.Connection.RemoteIpAddress?.ToString(), SimulateVnPay = simulateVnPay });
+            if (grading is not null) HttpContext.Session.SetInt32(GradingDemo.FocusKey, result.OrderId);
             _cart.Clear();
             if (result.RedirectUrl is not null) return Redirect(result.RedirectUrl);
             Ok($"Đặt đơn {result.Code} thành công.", $"Order {result.Code} is placed.");

@@ -5,6 +5,7 @@ namespace SaigonBite.Business.Payments;
 public sealed record PaymentContext(string ReturnUrl, string CancelUrl, string SimulatedApprovalUrl)
 {
     public string? ClientIp { get; init; }
+    public bool SimulateVnPay { get; init; }
 }
 
 public sealed record PaymentResult(

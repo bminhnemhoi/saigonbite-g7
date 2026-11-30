@@ -23,14 +23,17 @@ public class AccountController : AppController
         {
             var user = await _accounts.SignInAsync(identifier, password);
             await SignInAsync(user);
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
-            return Redirect(user.Role switch
+            var home = user.Role switch
             {
                 Data.Entities.UserRole.Admin => "/admin",
                 Data.Entities.UserRole.KitchenStaff => "/kitchen",
                 Data.Entities.UserRole.Shipper => "/shipper",
                 _ => "/hubs"
-            });
+            };
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+                && (user.Role == Data.Entities.UserRole.Customer || IsWithinStaffArea(returnUrl, home)))
+                return LocalRedirect(returnUrl);
+            return Redirect(home);
         }
         catch (UnverifiedAccountException ex)
         {
@@ -45,6 +48,9 @@ public class AccountController : AppController
             return View(model: returnUrl);
         }
     }
+
+    private static bool IsWithinStaffArea(string returnUrl, string home) =>
+        new PathString(returnUrl.Split('?', '#')[0]).StartsWithSegments(new PathString(home));
 
     [HttpGet("register")]
     public IActionResult Register(string? type) => View(model: type == "tourist" ? "tourist" : "local");
@@ -126,6 +132,7 @@ public class AccountController : AppController
     {
         await HttpContext.SignOutAsync();
         HttpContext.Session.Clear();
+        Response.Cookies.Delete(GradingDemo.GrantCookie);
         return Redirect("/");
     }
 

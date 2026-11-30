@@ -24,7 +24,7 @@
         <tbody>
         @foreach (var o in Model)
         {
-            <tr data-order="@o.Code">
+            <tr id="order-@o.Id" data-order="@o.Code">
                 <td><a class="fw-bold mono text-navy" href="/admin/orders/@o.Id">@o.Code</a></td>
                 <td>@o.Hub.Code</td>
                 <td>@o.Customer.FullName<div class="small text-slate">@(o.Customer is ForeignTourist ? L["Du lịch", "Tourist"] : L["Nội địa", "Local"])</div></td>
@@ -37,7 +37,7 @@
                         <form method="post" action="/admin/orders/@o.Id/assign" class="d-flex gap-2">
                             @Html.AntiForgeryToken()
                             <select class="form-select form-select-sm" name="shipperId" required>
-                                @foreach (var s in shippers) { <option value="@s.Id">@s.FullName</option> }
+                                @foreach (var s in shippers) { <option value="@s.Id" selected="@(User.FindFirst(GradingDemo.Claim) is not null && s.Email == GradingDemo.Profiles.Single(p => p.Key == "shipper").Email)">@s.FullName</option> }
                             </select>
                             <button class="btn btn-primary btn-sm" data-testid="assign-@o.Code" @(shippers.Count == 0 ? "disabled" : "")>@L["Giao", "Assign"]</button>
                         </form>

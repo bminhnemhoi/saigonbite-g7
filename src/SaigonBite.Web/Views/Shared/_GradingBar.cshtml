@@ -1,0 +1,11 @@
+@inject GradingDemo Demo
+@{
+    var role = User.FindFirst(GradingDemo.Claim)?.Value;
+}
+@if (Demo.Enabled && role is not null)
+{
+    <div class="grading-bar" aria-label="@L["Vai trò demo", "Demo role"]">
+        <span>@L["Đang dùng:", "You are using:"] <strong>@GradingDemo.Label(role, L)</strong></span>
+        <a class="btn btn-soft" href="/demo" data-testid="grading-switch">@L["Đổi vai trò", "Switch role"]</a>
+    </div>
+}

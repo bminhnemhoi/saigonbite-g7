@@ -1,4 +1,5 @@
 ﻿@inject CartStore Carts
+@inject GradingDemo Grading
 @{
     var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
     var isLogin = ViewData["BodyClass"] as string == "login-page";
@@ -87,6 +88,13 @@
             }
         </div>
     </nav>
+}
+<partial name="_GradingBar" />
+@if (Grading.Enabled && isLanding && User.FindFirst(GradingDemo.Claim) is null)
+{
+    <div class="grading-bar">
+        <a class="btn btn-soft" href="/demo">@L["Dùng thử chấm bài", "Open grading demo"]</a>
+    </div>
 }
 <main class="@(ViewData["Wide"] is true ? "" : "page")">
     @if (ViewData["NoFlash"] is not true) { <partial name="_Flash" /> }
