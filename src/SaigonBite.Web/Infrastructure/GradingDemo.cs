@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SaigonBite.Data;
@@ -9,17 +7,18 @@ using SaigonBite.Data.Entities;
 
 namespace SaigonBite.Web.Infrastructure;
 
-public sealed class GradingDemo(IConfiguration config, IDataProtectionProvider protection)
+public sealed class GradingDemo(IConfiguration config)
 {
     public const string Claim = "sb:grading";
-    public const string GrantCookie = "sb_grading";
     public const string FocusKey = "sb_grading_order";
-    private string Code => config["Grading:Code"] ?? "";
     private DateTimeOffset EndsUtc => DateTimeOffset.TryParse(config["Grading:EndsUtc"],
         CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var value) ? value : default;
 
-    public bool Enabled => config.GetValue<bool>("Grading:Enabled") && config.GetValue("Seed:DemoData", true);
-    public bool CanUnlock => Enabled && Code.Length >= 24 && EndsUtc > DateTimeOffset.UtcNow;
+    public bool Enabled => config.GetValue<bool>("Grading:Enabled")
+        && config.GetValue<bool>("Grading:PublicRoles")
+        && config.GetValue("Seed:DemoData", true) && EndsUtc > DateTimeOffset.UtcNow;
+
+    public const string FullAdminPolicy = "FullAdmin";
 
     public sealed record Profile(string Key, UserRole Role, string Path)
     {
@@ -42,33 +41,6 @@ public sealed class GradingDemo(IConfiguration config, IDataProtectionProvider p
         "shipper" => lang["Shipper", "Rider"],
         _ => ""
     };
-
-    private static byte[] Digest(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
-
-    private ITimeLimitedDataProtector Protector() =>
-        protection.CreateProtector("SaigonBite.Grading", Convert.ToHexString(Digest(Code))).ToTimeLimitedDataProtector();
-
-    public bool Unlock(HttpContext http, string? candidate)
-    {
-        if (!CanUnlock || candidate is null || candidate.Length > 256
-            || !CryptographicOperations.FixedTimeEquals(Digest(Code), Digest(candidate))) return false;
-
-        var until = EndsUtc;
-        var token = Protector().Protect("grading", until);
-        http.Response.Cookies.Append(GrantCookie, token, new CookieOptions
-        {
-            HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Strict, Expires = until,
-            IsEssential = true
-        });
-        return true;
-    }
-
-    public bool HasGrant(HttpContext http)
-    {
-        if (!CanUnlock || !http.Request.Cookies.TryGetValue(GrantCookie, out var token)) return false;
-        try { return Protector().Unprotect(token) == "grading"; }
-        catch (CryptographicException) { return false; }
-    }
 
     public async Task PrepareAsync(SaigonBiteDbContext db, DateTime now)
     {

@@ -1,6 +1,4 @@
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SaigonBite.Business.Common;
 using SaigonBite.Data;
@@ -13,7 +11,7 @@ var gradingFile = new ConfigurationBuilder()
     .SetBasePath(builder.Environment.ContentRootPath)
     .AddJsonFile("grading.settings.json", optional: true)
     .Build();
-foreach (var key in new[] { "Grading:Enabled", "Grading:Code", "Grading:EndsUtc" })
+foreach (var key in new[] { "Grading:Enabled", "Grading:PublicRoles", "Grading:EndsUtc" })
 {
     if (builder.Configuration[key] is null && gradingFile[key] is { } value)
         builder.Configuration[key] = value;
@@ -44,7 +42,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             if (role is not null)
             {
                 var demo = context.HttpContext.RequestServices.GetRequiredService<GradingDemo>();
-                if (!demo.Enabled || (role is not ("local" or "tourist") && !demo.HasGrant(context.HttpContext)))
+                if (!demo.Enabled)
                     context.RejectPrincipal();
             }
             return Task.CompletedTask;
@@ -53,14 +51,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
     });
-builder.Services.AddAuthorization();
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("grading-code", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(5) }));
-});
+builder.Services.AddAuthorization(options => options.AddPolicy(GradingDemo.FullAdminPolicy,
+    policy => policy.RequireRole("Admin").RequireAssertion(context => !context.User.HasClaim(claim => claim.Type == GradingDemo.Claim))));
 builder.Services.AddSession(o =>
 {
     o.Cookie.Name = "sb_session";
@@ -79,7 +71,6 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseStaticFiles();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();

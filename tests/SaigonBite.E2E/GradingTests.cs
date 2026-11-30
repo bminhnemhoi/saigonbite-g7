@@ -9,25 +9,17 @@ public sealed class GradingTests(E2EFixture fixture)
     [GradingFact(DisplayName = "E2E-09 Grading roles follow one order from checkout to delivery")]
     public async Task SwitchRolesAsync()
     {
-        var code = Environment.GetEnvironmentVariable("Grading__Code")!;
-
-        // Keep the grading code out of the Playwright trace. The browser context
-        // still gets the normal HTTP cookies and CSRF checks from the app.
         await using var context = await fixture.Browser.NewContextAsync(new()
         {
             BaseURL = E2EFixture.BaseUrl, ViewportSize = new() { Width = 360, Height = 800 }
         });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/demo");
-        await Expect(page.GetByTestId("grade-admin")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("grade-admin")).ToBeVisibleAsync();
+        await Expect(page.Locator("#grading-code")).ToHaveCountAsync(0);
         var denied = await page.GotoAsync("/admin");
         Assert.Contains("/account/login", denied!.Url);
         await page.GotoAsync("/demo");
-        await page.Locator("#grading-code").FillAsync("invalid-code");
-        await page.Locator(".grading-unlock button").ClickAsync();
-        await Expect(page.GetByTestId("error")).ToBeVisibleAsync();
-        await UnlockAsync(page, code);
-        await Expect(page.GetByTestId("grade-admin")).ToBeVisibleAsync();
 
         await page.GetByTestId("grade-local").ClickAsync();
         await Flows.AddItemsAsync(page, "TD", ("Phở bò tái", 2), ("Bánh mì thịt nướng", 1));
@@ -81,7 +73,6 @@ public sealed class GradingTests(E2EFixture fixture)
         await using var context = await fixture.Browser.NewContextAsync(new() { BaseURL = E2EFixture.BaseUrl });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/demo");
-        await UnlockAsync(page, Environment.GetEnvironmentVariable("Grading__Code")!);
 
         await page.GetByTestId("grade-local").ClickAsync();
         await Flows.AddItemsAsync(page, "TD", ("Phở bò tái", 2));
@@ -96,14 +87,9 @@ public sealed class GradingTests(E2EFixture fixture)
         }
 
         await SwitchAsync(page, "admin");
-        await context.ClearCookiesAsync(new BrowserContextClearCookiesOptions { Name = "sb_grading" });
-        Assert.Contains("/account/login", (await page.GotoAsync("/admin"))!.Url);
-    }
-
-    private static async Task UnlockAsync(IPage page, string code)
-    {
-        await page.Locator("#grading-code").FillAsync(code);
-        await page.Locator(".grading-unlock button").ClickAsync();
+        var denied = await page.GotoAsync("/admin/users");
+        Assert.Contains("/account/denied", denied!.Url);
+        Assert.Equal(403, denied.Status);
     }
 
     private static async Task CheckScreenAsync(IPage page, ILocator control)
@@ -126,7 +112,7 @@ public sealed class GradingTests(E2EFixture fixture)
     private static async Task SwitchAsync(IPage page, string role)
     {
         await page.GetByTestId("grading-switch").ClickAsync();
-        await page.GetByTestId($"grade-{role}").ClickAsync();
+        await page.GetByTestId($"switch-{role}").ClickAsync();
     }
 }
 
@@ -134,7 +120,7 @@ public sealed class GradingFactAttribute : FactAttribute
 {
     public GradingFactAttribute()
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("Grading__Code")))
+        if (!string.Equals(Environment.GetEnvironmentVariable("Grading__PublicRoles"), "true", StringComparison.OrdinalIgnoreCase))
             Skip = "Run with the grading demo enabled on an isolated demo database.";
     }
 }

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SaigonBite.Business.Accounts;
 using SaigonBite.Business.Common;
@@ -20,23 +19,12 @@ public sealed class DemoController(GradingDemo demo, SaigonBiteDbContext db, IOr
     [HttpGet("")]
     public IActionResult Index() => demo.Enabled ? View() : NotFound();
 
-    [HttpPost("unlock")]
-    [EnableRateLimiting("grading-code")]
-    public IActionResult Unlock(string? code, int? orderId)
-    {
-        if (!demo.Enabled) return NotFound();
-        if (!demo.Unlock(HttpContext, code))
-            TempData["err"] = L["Mã chưa đúng hoặc đã hết hạn.", "The code is incorrect or has expired."];
-        return RedirectToAction(nameof(Index), new { orderId });
-    }
-
     [HttpPost("switch")]
     public async Task<IActionResult> Switch(string role, int? orderId)
     {
         if (!demo.Enabled) return NotFound();
         var profile = GradingDemo.Profiles.FirstOrDefault(item => item.Key == role);
         if (profile is null) return BadRequest();
-        if (profile.Role != UserRole.Customer && !demo.HasGrant(HttpContext)) return Forbid();
 
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(item =>
             item.Email == profile.Email && item.Role == profile.Role && item.IsActive);

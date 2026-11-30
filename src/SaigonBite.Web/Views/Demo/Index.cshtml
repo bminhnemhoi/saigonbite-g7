@@ -1,7 +1,5 @@
-@inject GradingDemo Demo
 @{
     ViewData["Title"] = L["Dùng thử chấm bài", "Grading demo"];
-    var unlocked = Demo.HasGrant(Context);
     var orderId = int.TryParse(Context.Request.Query["orderId"], out var id) ? id : Context.Session.GetInt32(GradingDemo.FocusKey);
 }
 <section class="grading-hero cardx mb-4">
@@ -34,42 +32,24 @@
 </section>
 <section class="cardx p-3 p-sm-4" aria-labelledby="demo-staff">
     <h2 class="section-title" id="demo-staff">@L["2. Xử lý đơn và xem báo cáo", "2. Fulfil orders and view reports"]</h2>
-    @if (unlocked)
-    {
-        <div class="grading-buttons">
-            @foreach (var profile in GradingDemo.Profiles.Where(p => p.Role != UserRole.Customer))
-            {
-                <form method="post" asp-controller="Demo" asp-action="Switch">
-                    <input type="hidden" name="role" value="@profile.Key">
-                    <input type="hidden" name="orderId" value="@orderId">
-                    <button class="btn btn-soft w-100 text-start" data-testid="grade-@profile.Key">
-                        <strong>@GradingDemo.Label(profile.Key, L)</strong>
-                        <span class="d-block small">
-                        @(profile.Key switch
-                        {
-                            "kitchen" => L["Nhận đơn và báo món sẵn sàng", "Accept orders and mark meals ready"],
-                            "admin" => L["Phân công shipper và xem R1, R2", "Assign a rider and view R1 and R2"],
-                            _ => L["Nhận hàng, xác nhận thu tiền và giao", "Pick up, collect cash and deliver"]
-                        })
-                        </span>
-                    </button>
-                </form>
-            }
-        </div>
-    }
-    else if (Demo.CanUnlock)
-    {
-        <form class="grading-unlock" method="post" asp-controller="Demo" asp-action="Unlock">
-            <input type="hidden" name="orderId" value="@orderId">
-            <label class="form-label" for="grading-code">@L["Mã chấm bài", "Grading code"]</label>
-            <div class="grading-buttons">
-                <input type="password" class="form-control" id="grading-code" name="code" required maxlength="256" autocomplete="off">
-                <button class="btn btn-primary">@L["Mở vai trò chấm bài", "Unlock grading roles"]</button>
-            </div>
-        </form>
-    }
-    else
-    {
-        <p class="mb-0">@L["Mã mở các vai trò nội bộ hiện chưa khả dụng.", "The code for staff roles is currently unavailable."]</p>
-    }
+    <div class="grading-buttons">
+        @foreach (var profile in GradingDemo.Profiles.Where(p => p.Role != UserRole.Customer))
+        {
+            <form method="post" asp-controller="Demo" asp-action="Switch">
+                <input type="hidden" name="role" value="@profile.Key">
+                <input type="hidden" name="orderId" value="@orderId">
+                <button class="btn btn-soft w-100 text-start" data-testid="grade-@profile.Key">
+                    <strong>@GradingDemo.Label(profile.Key, L)</strong>
+                    <span class="d-block small">
+                    @(profile.Key switch
+                    {
+                        "kitchen" => L["Nhận đơn và báo món sẵn sàng", "Accept orders and mark meals ready"],
+                        "admin" => L["Phân công shipper và xem R1, R2", "Assign a rider and view R1 and R2"],
+                        _ => L["Nhận hàng, xác nhận thu tiền và giao", "Pick up, collect cash and deliver"]
+                    })
+                    </span>
+                </button>
+            </form>
+        }
+    </div>
 </section>

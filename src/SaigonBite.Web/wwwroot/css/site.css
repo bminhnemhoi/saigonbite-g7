@@ -85,3 +85,5 @@
     .grading-hero { grid-template-columns: 1fr; }
     .grading-hero img { min-height: 0; height: 8rem; }
 }
+
+.grading-bar .dropdown-item { min-height: 44px; }

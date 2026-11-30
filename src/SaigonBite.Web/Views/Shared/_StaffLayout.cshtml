@@ -22,14 +22,20 @@
         <a class="@On("/admin/hubs")" href="/admin/hubs"><i class="bi bi-shop"></i>@L["Bếp & sức chứa", "Hubs & capacity"]</a>
         <a class="@On("/admin/orders")" href="/admin/orders"><i class="bi bi-receipt"></i>@L["Đơn hàng", "Orders"]</a>
         <a class="@(path == "/admin/orders" && Context.Request.Query["status"] == "Ready" ? "on" : "")" href="/admin/orders?status=Ready"><i class="bi bi-bicycle"></i>@L["Phân công shipper", "Shipper assignment"]</a>
-        <div class="grp">@L["Danh mục", "Catalogue"]</div>
-        <a class="@On("/admin/menu")" href="/admin/menu"><i class="bi bi-collection"></i>@L["Thương hiệu & món", "Brands & menu"]</a>
-        <a class="@On("/admin/vouchers")" href="/admin/vouchers"><i class="bi bi-ticket-perforated"></i>@L["Mã giảm giá", "Vouchers"]</a>
+        @if (!User.HasClaim(claim => claim.Type == GradingDemo.Claim))
+        {
+            <div class="grp">@L["Danh mục", "Catalogue"]</div>
+            <a class="@On("/admin/menu")" href="/admin/menu"><i class="bi bi-collection"></i>@L["Thương hiệu & món", "Brands & menu"]</a>
+            <a class="@On("/admin/vouchers")" href="/admin/vouchers"><i class="bi bi-ticket-perforated"></i>@L["Mã giảm giá", "Vouchers"]</a>
+        }
         <div class="grp">@L["Báo cáo", "Reports"]</div>
         <a class="@On("/admin/reports/revenue")" href="/admin/reports/revenue"><i class="bi bi-graph-up-arrow"></i>@L["Doanh thu", "Revenue"]</a>
         <a class="@On("/admin/reports/utilization")" href="/admin/reports/utilization"><i class="bi bi-bar-chart-line"></i>@L["Hiệu suất bếp", "Hub utilization"]</a>
-        <div class="grp">@L["Hệ thống", "System"]</div>
-        <a class="@On("/admin/users")" href="/admin/users"><i class="bi bi-people"></i>@L["Tài khoản", "Users"]</a>
+        @if (!User.HasClaim(claim => claim.Type == GradingDemo.Claim))
+        {
+            <div class="grp">@L["Hệ thống", "System"]</div>
+            <a class="@On("/admin/users")" href="/admin/users"><i class="bi bi-people"></i>@L["Tài khoản", "Users"]</a>
+        }
     }
     else if (isKitchen)
     {

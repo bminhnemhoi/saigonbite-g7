@@ -132,7 +132,6 @@ public class AccountController : AppController
     {
         await HttpContext.SignOutAsync();
         HttpContext.Session.Clear();
-        Response.Cookies.Delete(GradingDemo.GrantCookie);
         return Redirect("/");
     }
 
