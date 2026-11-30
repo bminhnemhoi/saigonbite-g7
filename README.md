@@ -3,7 +3,7 @@
 # SaigonBite – cloud-kitchen food delivery hub
 
 [![Part 3 verification](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml/badge.svg)](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml)
-[![Release](https://img.shields.io/github/v/release/bminhnemhoi/saigonbite-g7)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0)
+[![Part 3 release](https://img.shields.io/badge/Part%203-v1.0.0-blue)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0)
 
 Team G7 · Introduction to Software Engineering · Sem01_2627 · Ton Duc Thang University
 Instructor: Phạm Thái Kỳ Trung · **Technology tier: Tier 4**
@@ -14,17 +14,17 @@ sign in with a passport and email and pay by Apple Pay, PayPal or COD. Prices fo
 a quiet hub gives 10% off, a hub at 90% or more stops taking orders, and every price is calculated in the fixed
 BR10 order. Kitchen staff, shippers and the System Admin each have their own pages.
 
-- **Live app:** <https://saigonbite-g7.somee.com/>
-- **Release:** [v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) – the hosted app runs this tag.
-  The release page also holds the Part 3 report, slides, demo video and Team Workbook.
+- **Chạy trực tiếp trên máy:** [Hướng dẫn Windows](#quick-start) · [macOS và Linux](#step-by-step-setup)
+- **Demo online:** [SaigonBite trên Somee](https://saigonbite-g7.somee.com/demo)
+- **Bản nộp Part 3:** [Release v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) có báo cáo, slide, video demo và Team Workbook.
 
 ## Contents
 
 1. [Team and use cases](#team-and-use-cases)
 2. [Technology](#technology)
-3. [Quick start](#quick-start)
-4. [Step-by-step setup](#step-by-step-setup)
-5. [Accounts and pages to try](#accounts-and-pages-to-try)
+3. [Chạy website trên Windows](#quick-start)
+4. [Dùng SQL Server khác, macOS hoặc Linux](#step-by-step-setup)
+5. [Tài khoản và luồng demo](#accounts-and-pages-to-try)
 6. [Configuration](#configuration)
 7. [Payment gateways](#payment-gateways)
 8. [Running the tests](#running-the-tests)
@@ -48,162 +48,113 @@ BR10 order. Kitchen staff, shippers and the System Admin each have their own pag
 | Web | ASP.NET Core MVC (.NET 8), Razor views, Bootstrap 5.3, Chart.js, cookie authentication with roles, Vietnamese / English switch |
 | Business rules | `SaigonBite.Business`: `PricingService` (BR1–BR12), `OrderStateMachine`, payment strategies and `PaymentStrategyResolver` (BR13, BR14) |
 | Data | Entity Framework Core 8 Code First, SQL Server (2019, 2022, Express or LocalDB) |
-| Payments | VNPay Sandbox (live on the hosted app), PayPal Orders v2 client (simulated approval without keys) |
+| Payments | VNPay Sandbox and PayPal Orders v2 integrations, with simulated payment for demos |
 | Tests | xUnit (160 unit tests), Playwright for .NET (8 end-to-end tests), GitHub Actions |
 | Hosting | Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express) |
 
 The solution has three projects, one per layer. Controllers only read the request and call one service; every
 business rule lives in `SaigonBite.Business`. More detail: [src/README.md](src/README.md).
 
-## Quick start
+<a name="quick-start"></a>
 
-On Windows with the .NET 8 SDK and a local SQL Server that accepts Windows sign-in:
+## Chạy website trên Windows
 
-```powershell
-git clone https://github.com/bminhnemhoi/saigonbite-g7.git
-cd saigonbite-g7
-dotnet run --project src/SaigonBite.Web
-```
+### 1. Cài công cụ
 
-Open <http://localhost:5080> and click **Xem tài khoản demo / View demo accounts** on the sign-in page.
-The first start creates the database `SaigonBite` and fills it with demo data. If your SQL Server is not the
-default instance on `localhost`, set the connection string first (step 3 below).
-
-## Step-by-step setup
-
-### 1. Install the tools
-
-| Tool | Needed for | Check |
-|---|---|---|
-| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | build and run | `dotnet --list-sdks` shows a line starting with `8.0` |
-| SQL Server 2019 or 2022 – Express, Developer or LocalDB | the database | `sqlcmd -S localhost -E -C -Q "SELECT @@VERSION"` (or connect in SSMS) |
-| Git | cloning | `git --version` |
-| Microsoft Edge (or Google Chrome) | end-to-end tests only | already installed on Windows 10/11 |
-| Visual Studio 2022 17.8+ or VS Code with C# Dev Kit | optional, for editing and debugging | |
-
-No separate database tool, SQL script or `dotnet ef` command is needed: the app applies its own migration on start.
-
-On macOS or Linux, run SQL Server in Docker and use a SQL login instead of Windows sign-in:
-
-```bash
-docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<a strong password>" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
-```
-
-### 2. Clone the repository
-
-```powershell
-git clone https://github.com/bminhnemhoi/saigonbite-g7.git
-cd saigonbite-g7
-git checkout v1.0.0        # optional: the exact code of the release
-```
-
-`src` and `tests` on `main` are identical to the tag; later commits on `main` change only documentation and the
-scripts that build the report.
-
-### 3. Point the app at your SQL Server
-
-The default connection string in [src/SaigonBite.Web/appsettings.json](src/SaigonBite.Web/appsettings.json) is
-
-```
-Server=localhost;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true
-```
-
-Keep it if SQL Server is the default instance on your machine. Otherwise pick the `Server=` part that matches
-your installation:
-
-| Your SQL Server | Connection string |
+| Công cụ | Cách kiểm tra trong PowerShell |
 |---|---|
-| Default instance | `Server=localhost;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` |
-| SQL Server Express | `Server=localhost\SQLEXPRESS;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` |
-| LocalDB (comes with Visual Studio) | `Server=(localdb)\MSSQLLocalDB;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` |
-| Docker or a SQL login | `Server=localhost,1433;Database=SaigonBite;User Id=sa;Password=<your password>;TrustServerCertificate=True;MultipleActiveResultSets=true` |
+| [Git for Windows](https://git-scm.com/install/windows) | `git --version` |
+| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | `dotnet --list-sdks` có dòng bắt đầu bằng `8.0` |
+| [SQL Server Express LocalDB](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb#installation-media) | `sqllocaldb info` |
 
-Set it in one of these ways instead of editing `appsettings.json`, so no password ends up in Git:
+Với SQL Server 2022 Express, chọn **Download Media → LocalDB** rồi chạy `SqlLocalDB.msi`. Nếu đã có Visual Studio,
+có thể cài thành phần **SQL Server Express LocalDB** trong Visual Studio Installer. Mở lại PowerShell sau khi cài.
+Khi chạy tay, chỉ cần ba công cụ trong bảng và trình duyệt.
 
-```powershell
-# PowerShell – for the current window only
-$env:ConnectionStrings__SaigonBite = "Server=(localdb)\MSSQLLocalDB;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+### 2. Clone và chạy
 
-# or keep it for this project on your machine (user secrets, read in Development)
-dotnet user-secrets set "ConnectionStrings:SaigonBite" "<connection string>" --project src/SaigonBite.Web
-```
-
-```bash
-# bash / zsh
-export ConnectionStrings__SaigonBite="Server=localhost,1433;Database=SaigonBite;User Id=sa;Password=<your password>;TrustServerCertificate=True;MultipleActiveResultSets=true"
-```
-
-With LocalDB, start the instance once if it is stopped: `sqllocaldb start MSSQLLocalDB`.
-The account in the connection string must be allowed to create a database (or own an empty database named in it).
-
-### 4. Build and run
+Mở **PowerShell**, đứng ở thư mục muốn lưu repo, rồi chạy các lệnh sau trong cùng cửa sổ.
 
 ```powershell
-dotnet build SaigonBite.sln
+git clone https://github.com/bminhnemhoi/saigonbite-g7.git
+cd saigonbite-g7
+sqllocaldb start MSSQLLocalDB
+$env:ConnectionStrings__SaigonBite = 'Server=(localdb)\MSSQLLocalDB;Database=SaigonBite_Local;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True'
 dotnet run --project src/SaigonBite.Web
 ```
 
-The app listens on <http://localhost:5080> in the Development environment. To use another port:
-`dotnet run --project src/SaigonBite.Web --urls http://localhost:5081`.
+- Nếu LocalDB báo chưa có instance `MSSQLLocalDB`, chạy `sqllocaldb create MSSQLLocalDB`, rồi chạy lại từ dòng `sqllocaldb start MSSQLLocalDB`.
+- Lần đầu, `dotnet run` tải các gói NuGet, build dự án, tạo database `SaigonBite_Local` và nạp dữ liệu mẫu. Ứng dụng tự áp dụng migration, seed bếp, menu, tài khoản và đơn mẫu cho hai báo cáo.
+- Khi PowerShell hiện **Now listening on: http://localhost:5080**, mở [trang chủ local](http://localhost:5080/) hoặc [trang đăng nhập local](http://localhost:5080/account/login). Giữ cửa sổ PowerShell mở trong lúc sử dụng.
+- Nếu cổng 5080 đang bận, chạy `dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5081` và truy cập [cổng 5081](http://localhost:5081/).
+- **Dừng server** bằng **Ctrl+C**. Lần chạy tiếp theo, dùng lại cùng chuỗi kết nối để giữ đơn đã tạo. Muốn thử với dữ liệu mẫu mới, đổi `Database=SaigonBite_Local` thành tên mới, chẳng hạn `Database=SaigonBite_Local_2`, rồi chạy lại.
 
-In Visual Studio: open `SaigonBite.sln`, set **SaigonBite.Web** as the startup project and press **F5**.
+Lệnh clone mở nhánh mặc định `main`. Nếu cần chạy đúng mã nguồn bản nộp, dùng `git checkout v1.0.0` sau khi clone và trước khi chạy website.
 
-On the first start the app:
+<a name="step-by-step-setup"></a>
 
-1. applies the EF Core migration `InitialCreate` (16 tables) to the database in the connection string;
-2. loads the demo data: 5 hubs (Hub GV inactive), 3 brands with their menus, 6 delivery areas with stored
-   distances, vouchers, one account per role and 30 days of priced orders for the reports;
-3. skips both steps on later starts, so your own orders stay.
+## Dùng SQL Server khác, macOS hoặc Linux
 
-The first start therefore takes longer than the next ones. Stop the app with **Ctrl+C**.
+**Windows có sẵn SQL Server:** thay phần `Server=` trong lệnh PowerShell bằng `Server=localhost\SQLEXPRESS` nếu
+dùng instance Express tên `SQLEXPRESS`, hoặc `Server=localhost` nếu dùng instance mặc định. Khởi động dịch vụ
+SQL Server của instance đó, rồi chạy `dotnet run`.
 
-### 5. Start again with fresh data
+**macOS và Linux:** cài Git và .NET 8 SDK, clone repo như trên, rồi kết nối tới một SQL Server qua TCP bằng tài
+khoản SQL. Tài khoản cần có quyền tạo database hoặc quyền `db_owner` trên một database trống đã tạo sẵn. Chạy từ
+thư mục gốc của repo, thay địa chỉ, tên đăng nhập và mật khẩu bằng thông tin SQL Server của mình.
 
-Drop the database and run the app again:
-
-```powershell
-sqlcmd -S localhost -E -C -Q "ALTER DATABASE [SaigonBite] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [SaigonBite];"
+```bash
+export ConnectionStrings__SaigonBite='Server=SQL_HOST,1433;Database=SaigonBite_Local;User Id=SQL_USER;Password=SQL_PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=True'
+dotnet run --project src/SaigonBite.Web
 ```
 
-(Use your own `-S` server name, or delete the database in SQL Server Management Studio.)
+**Linux x86-64 có Docker:** có thể tạo SQL Server 2022 ngay trên máy bằng Bash. Đặt mật khẩu mạnh có ít nhất
+8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
 
-## Accounts and pages to try
+```bash
+read -r -s -p 'Mật khẩu cho tài khoản SQL sa: ' MSSQL_SA_PASSWORD
+printf '\n'
+export MSSQL_SA_PASSWORD
+docker run --name saigonbite-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD \
+  -p 127.0.0.1:14330:1433 -d mcr.microsoft.com/mssql/server:2022-latest
+unset MSSQL_SA_PASSWORD
+docker logs --tail 30 saigonbite-sql
+```
 
-Seeded accounts of a local run. In the Development environment the sign-in page lists them under
-**Xem tài khoản demo / View demo accounts**.
+Đợi log có dòng **SQL Server is now ready for client connections**. Trong chuỗi kết nối Bash ở trên, dùng
+`127.0.0.1,14330`, tài khoản `sa` và mật khẩu vừa đặt. Nếu container đã tạo và đang dừng, dùng `docker start saigonbite-sql`.
+Với Mac Apple Silicon, dùng SQL Server trên một máy khác và chạy website trên Mac bằng lệnh Bash ở trên.
+[Microsoft quy định nền tảng hỗ trợ cho container SQL Server](https://learn.microsoft.com/sql/linux/sql-server-linux-docker-container-deployment).
 
-| Role | Sign in with | Password | Start page |
+<a name="accounts-and-pages-to-try"></a>
+
+## Tài khoản và luồng demo
+
+Mở [Đăng nhập](http://localhost:5080/account/login) rồi bấm **Xem tài khoản demo**. Các vai trò dùng chung một
+trang đăng nhập. Chọn tab **Khách du lịch** để thử tài khoản du lịch. Để đổi vai trò, đăng xuất rồi đăng nhập
+tài khoản tiếp theo, hoặc dùng hồ sơ trình duyệt riêng cho từng vai trò. Các tab trong cùng hồ sơ dùng chung phiên.
+
+| Vai trò | Số điện thoại hoặc email | Mật khẩu demo local | Trang sau khi đăng nhập |
 |---|---|---|---|
-| Local customer | `0912345678` | `Customer@2026` | `/` → choose a delivery area, a hub and dishes |
-| Foreign tourist | `emma.wilson@example.com` (tab **Tourist**) | `Customer@2026` | `/` |
-| System Admin | `admin@saigonbite.vn` | `Admin@2026` | `/admin` |
-| Kitchen staff, Hub TD | `kitchen.td@saigonbite.vn` | `Staff@2026` | `/kitchen` |
-| Kitchen staff, other hubs | `kitchen.d1@`, `kitchen.bt@`, `kitchen.q7@saigonbite.vn` | `Staff@2026` | `/kitchen` |
-| Shipper | `shipper.an@`, `shipper.binh@`, `shipper.cuong@saigonbite.vn` | `Staff@2026` | `/shipper` |
+| Khách nội địa | `0912345678` | `Customer@2026` | `/hubs` |
+| Khách du lịch | `emma.wilson@example.com` | `Customer@2026` | `/hubs` |
+| Nhân viên bếp Thủ Đức | `kitchen.td@saigonbite.vn` | `Staff@2026` | `/kitchen` |
+| Quản trị | `admin@saigonbite.vn` | `Admin@2026` | `/admin` |
+| Shipper | `shipper.an@saigonbite.vn` | `Staff@2026` | `/shipper` |
 
-Use a separate browser profile (or a private window) for each role, because one browser keeps one sign-in.
+1. **Khách nội địa:** ở mục **Giao đến**, chọn **Landmark 81**, rồi chọn **Hub TD (Thủ Đức)**. Thêm món vào
+   giỏ và đặt đơn bằng **COD**. Ghi lại mã đơn để tìm đúng đơn khi đổi vai trò. Mở [Đơn hàng](http://localhost:5080/orders) để theo dõi.
+2. **Bếp Thủ Đức:** với đơn vừa đặt, bấm **Nhận đơn → Bắt đầu nấu → Báo sẵn sàng**.
+3. **Quản trị:** mở [Phân công shipper](http://localhost:5080/admin/orders?status=Ready), chọn
+   **Phạm Văn An** ở đúng đơn rồi bấm **Giao**.
+4. **Shipper:** bấm **Đã lấy hàng, bắt đầu giao → Xác nhận đã thu tiền → Giao xong**. Đăng nhập lại bằng tài khoản
+   khách để xem trạng thái **Đã giao**.
+5. **Quản trị:** mở [Quản lý bếp](http://localhost:5080/admin/hubs), [Báo cáo doanh thu R1](http://localhost:5080/admin/reports/revenue)
+   và [Báo cáo hiệu suất bếp R2](http://localhost:5080/admin/reports/utilization). Hub D1 đang đầy tải khi dùng
+   dữ liệu mới, còn Hub TD có thể nhận đơn.
 
-A short tour that covers both use cases:
-
-1. **UC1 – customer.** Sign in as the local customer, add dishes, open the cart and checkout. The price breakdown
-   shows subtotal, hub discount, voucher, delivery fee, rush-hour and rain surcharges. Place the order, then open
-   **Orders** (`/orders`) to track, edit or cancel it while the rules allow.
-2. **Kitchen and shipper.** Sign in as `kitchen.td` and move the order through the kitchen states; sign in as a
-   shipper to pick it up and deliver it. Only the allowed transitions are offered.
-3. **UC2 – admin.** Sign in as the admin:
-   - `/admin` – dashboard with KPIs, 14-day revenue and live hub load (refreshes every 15 s), heavy-rain switch;
-   - `/admin/hubs` – create, edit and deactivate hubs, change capacity, see the current load;
-   - `/admin/orders` – all orders: open one, assign a shipper or cancel it;
-   - `/admin/reports/revenue` (R1) and `/admin/reports/utilization` (R2) – filters and CSV export;
-   - `/admin/menu`, `/admin/vouchers`, `/admin/users` – menu, vouchers and accounts.
-
-Two hubs show the capacity rules straight away: the demo data leaves Hub D1 full (92%, no new orders) and
-Hub TD quiet (20%, 10% off).
-
-**Hosted app.** The sign-in page of <https://saigonbite-g7.somee.com/> lists two public customer accounts
-(one Local Customer, one Foreign Tourist). The admin, kitchen and shipper accounts of the hosted copy have private
-passwords; every role can be tried on a local run with the accounts above. A free host may take a few seconds to
-wake up on the first request.
+Luồng COD và thanh toán mô phỏng chạy được với dữ liệu mẫu. Tài khoản VNPay và PayPal chỉ cần khi thử cổng
+Sandbox thật. Môi trường demo online có màn hình đổi vai trò riêng tại [Somee](https://saigonbite-g7.somee.com/demo).
 
 ## Configuration
 
@@ -236,8 +187,8 @@ dotnet run --project src/SaigonBite.Web
 Without keys both gateways use a clearly labelled simulated page, so the full order flow works on any machine.
 
 **VNPay Sandbox (Tier 4 a, Local Customers).** The live sandbox needs a public HTTPS address, because VNPay sends
-the customer back to `ReturnUrl` and calls the IPN address `/checkout/vnpay/ipn` from the internet. It therefore
-runs on the hosted app, not on `localhost`. Set all four `VnPay` keys in the host's configuration, or none of them.
+the customer back to `ReturnUrl` and calls the IPN address `/checkout/vnpay/ipn` from the internet. Set all four
+`VnPay` keys together when configuring a host for Sandbox.
 The app checks them at start: `TmnCode` has 8 characters, `ReturnUrl` is an HTTPS address and `RefundIpAddress`
 is an IP address; if only some are set or one is wrong, it stops with the message *VNPay Sandbox requires
 TmnCode, HashSecret, HTTPS ReturnUrl and RefundIpAddress*. Registration and settings:
@@ -333,13 +284,14 @@ Keep the configured `web.config` out of Git and change hosting passwords after t
 
 | Problem | What to do |
 |---|---|
-| `A network-related or instance-specific error occurred while establishing a connection to SQL Server` | SQL Server is not running or the server name is wrong. Start the service (or `sqllocaldb start MSSQLLocalDB`) and check the `Server=` part (step 3). |
-| `Login failed for user` / `CREATE DATABASE permission denied` | The account cannot create the database. Use an account with that right, or create an empty `SaigonBite` database and give the account `db_owner` on it. |
+| `sqllocaldb` is not recognized | Install the LocalDB component and reopen PowerShell. If needed, use the full path to `SqlLocalDB.exe` in the installed SQL Server tools folder. |
+| `A network-related or instance-specific error occurred while establishing a connection to SQL Server` | SQL Server is not running or the server name is wrong. Start the service (or `sqllocaldb start MSSQLLocalDB`) and check the `Server=` value in the PowerShell or Bash command above. |
+| `Login failed for user` / `CREATE DATABASE permission denied` | The account cannot create the database. Use an account with that right, or create an empty database with the name in your connection string and give the account `db_owner` on it. |
 | `The certificate chain was issued by an authority that is not trusted` | Keep `TrustServerCertificate=True` in the connection string. |
-| `Failed to bind to address http://127.0.0.1:5080: address already in use` | Another app uses the port: run with `--urls http://localhost:5081`. |
+| `Failed to bind to address http://127.0.0.1:5080: address already in use` | Run `dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5081` and open the printed URL. |
 | The app stops at start with a VNPay options error | Only some `VnPay` keys are set. Set all four or remove all of them. |
 | No demo accounts on the sign-in page | The list shows only in Development, or on a host where `Demo:PublicCustomerPassword` is set. The accounts still exist; use the table above. |
-| Old data after changing code | The seed runs only on an empty database. Drop it (step 5) and start again. |
+| Old data after changing code | Use a new `Database=` name in the connection string, then restart to seed a fresh copy. |
 | `run-e2e.ps1 cannot be loaded because running scripts is disabled` | Run it with `powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1`. |
 | Playwright: `Executable doesn't exist` / `Chromium distribution 'msedge' is not found` | Install Microsoft Edge, or set `$env:E2E_BROWSER_CHANNEL = "chrome"` with Google Chrome installed. |
 | End-to-end totals differ from the expected values | The app clock is in rush hour, or the database already has orders. Use `run-e2e.ps1`, or a fresh database with `Clock__StartVietnamTime` at 15:00. |
