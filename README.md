@@ -1,59 +1,63 @@
 <p align="center"><img src="design/brand/logo-horizontal.png" alt="SaigonBite" width="420"></p>
 
-# SaigonBite – cloud-kitchen food delivery hub
+# SaigonBite – đặt món từ hệ thống bếp giao hàng
 
-[![Part 3 verification](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml/badge.svg)](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml)
-[![Part 3 release](https://img.shields.io/badge/Part%203-v1.0.0-blue)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0)
+[![Kiểm thử Part 3](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml/badge.svg)](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml)
+[![Bản nộp Part 3](https://img.shields.io/badge/Part%203-v1.0.0-blue)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0)
 
-Team G7 · Introduction to Software Engineering · Sem01_2627 · Ton Duc Thang University
-Instructor: Phạm Thái Kỳ Trung · **Technology tier: Tier 4**
+Nhóm G7 · Nhập môn Công nghệ phần mềm · Học kỳ 1 năm học 2026–2027 · Trường Đại học Tôn Đức Thắng
 
-SaigonBite is a delivery-only kitchen network in Ho Chi Minh City. One web app serves two kinds of customers:
-Local Customers sign in with a Vietnamese phone number and pay by COD, MoMo, VNPay or ZaloPay; Foreign Tourists
-sign in with a passport and email and pay by Apple Pay, PayPal or COD. Prices follow the load of each kitchen hub:
-a quiet hub gives 10% off, a hub at 90% or more stops taking orders, and every price is calculated in the fixed
-BR10 order. Kitchen staff, shippers and the System Admin each have their own pages.
+Giảng viên Phạm Thái Kỳ Trung · **Mức công nghệ Tier 4**
+
+SaigonBite là hệ thống đặt món từ các bếp chuyên giao hàng tại TP.HCM. Khách nội địa đăng nhập bằng số điện thoại
+Việt Nam và có thể chọn COD, MoMo, VNPay hoặc ZaloPay. Khách du lịch đăng ký bằng hộ chiếu và email, đăng nhập
+bằng email và có thể chọn Apple Pay, PayPal hoặc COD. Bếp ít đơn giảm 10%, bếp có tải từ 90% tạm ngừng nhận
+đơn mới và hệ thống tính giá theo thứ tự quy định ở BR10. Nhân viên bếp, shipper và quản trị có trang riêng.
 
 - **Chạy trực tiếp trên máy:** [Hướng dẫn Windows](#quick-start) · [macOS và Linux](#step-by-step-setup)
 - **Demo online:** [SaigonBite trên Somee](https://saigonbite-g7.somee.com/demo)
 - **Bản nộp Part 3:** [Release v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) có báo cáo, slide, video demo và Team Workbook.
 
-## Contents
+## Mục lục
 
-1. [Team and use cases](#team-and-use-cases)
-2. [Technology](#technology)
+1. [Thành viên và ca sử dụng](#team-and-use-cases)
+2. [Công nghệ](#technology)
 3. [Chạy website trên Windows](#quick-start)
 4. [Dùng SQL Server khác, macOS hoặc Linux](#step-by-step-setup)
 5. [Tài khoản và luồng demo](#accounts-and-pages-to-try)
-6. [Configuration](#configuration)
-7. [Payment gateways](#payment-gateways)
-8. [Running the tests](#running-the-tests)
-9. [Deployment](#deployment)
-10. [Troubleshooting](#troubleshooting)
-11. [Repository layout](#repository-layout)
-12. [Documents](#documents)
+6. [Cấu hình](#configuration)
+7. [Cổng thanh toán](#payment-gateways)
+8. [Chạy kiểm thử](#running-the-tests)
+9. [Triển khai](#deployment)
+10. [Xử lý lỗi thường gặp](#troubleshooting)
+11. [Cấu trúc thư mục](#repository-layout)
+12. [Tài liệu](#documents)
 
-## Team and use cases
+<a name="team-and-use-cases"></a>
 
-| | Owner | Scope |
+## Thành viên và ca sử dụng
+
+| Ca sử dụng | Phụ trách | Phạm vi |
 |---|---|---|
-| **UC1 Place and Manage Orders** | Lê Xuân Khánh (524H0055) | place, track, edit and cancel orders · pricing and payment module BR1–BR14 · Manage Deliveries · Revenue Report R1 · Tier 4 (a) VNPay Sandbox · Change Request (ZaloPay) · GitHub Actions · Somee deployment |
-| **UC2 Manage Hubs & Capacity** | Ngô Bình Minh (524H0169) | hub CRUD and live load · Hub Utilization Report R2 · accounts, menu, vouchers, heavy-rain flag · Tier 4 (b) admin dashboard |
-| Tier 4 (c) Playwright E2E tests | both | Local and Tourist orders, kitchen and shipper transitions, an invalid transition, R1 and R2 |
+| **UC1 Đặt và quản lý đơn hàng** | Lê Xuân Khánh (524H0055) | Đặt, theo dõi, sửa và hủy đơn. Tính giá và thanh toán (BR1–BR14), quản lý giao hàng, báo cáo doanh thu R1, VNPay Sandbox (Tier 4a), yêu cầu thay đổi tích hợp ZaloPay, GitHub Actions và triển khai Somee. |
+| **UC2 Quản lý bếp và công suất** | Ngô Bình Minh (524H0169) | Thêm, xem, sửa và ngừng hoạt động bếp, theo dõi tải, báo cáo hiệu suất bếp R2, quản lý tài khoản, thực đơn, mã giảm giá, cài đặt mưa lớn và bảng điều khiển quản trị (Tier 4b). |
+| **Kiểm thử đầu cuối với Playwright (Tier 4c)** | Cả hai thành viên | Đơn của khách nội địa và khách du lịch, chuyển trạng thái ở bếp và khi giao, chặn chuyển trạng thái sai, báo cáo R1 và R2. |
 
-## Technology
+<a name="technology"></a>
 
-| Part | Used |
+## Công nghệ
+
+| Thành phần | Công nghệ sử dụng |
 |---|---|
-| Web | ASP.NET Core MVC (.NET 8), Razor views, Bootstrap 5.3, Chart.js, cookie authentication with roles, Vietnamese / English switch |
-| Business rules | `SaigonBite.Business`: `PricingService` (BR1–BR12), `OrderStateMachine`, payment strategies and `PaymentStrategyResolver` (BR13, BR14) |
-| Data | Entity Framework Core 8 Code First, SQL Server (2019, 2022, Express or LocalDB) |
-| Payments | VNPay Sandbox and PayPal Orders v2 integrations, with simulated payment for demos |
-| Tests | xUnit (160 unit tests), Playwright for .NET (8 end-to-end tests), GitHub Actions |
-| Hosting | Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express) |
+| Web | ASP.NET Core MVC (.NET 8), Razor, Bootstrap 5.3, Chart.js, xác thực bằng cookie có phân quyền, giao diện tiếng Việt và tiếng Anh |
+| Nghiệp vụ | `SaigonBite.Business` chứa `PricingService` (BR1–BR12), `OrderStateMachine`, các phương thức thanh toán và `PaymentStrategyResolver` (BR13, BR14) |
+| Dữ liệu | Entity Framework Core 8 Code First, SQL Server (2019, 2022, Express hoặc LocalDB) |
+| Thanh toán | Tích hợp VNPay Sandbox và PayPal Orders v2, có chế độ mô phỏng để demo |
+| Kiểm thử | xUnit (160 kiểm thử đơn vị), Playwright cho .NET (8 kiểm thử đầu cuối), GitHub Actions |
+| Triển khai | Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express) |
 
-The solution has three projects, one per layer. Controllers only read the request and call one service; every
-business rule lives in `SaigonBite.Business`. More detail: [src/README.md](src/README.md).
+Mã nguồn chia thành ba dự án tương ứng với ba tầng. Controller tiếp nhận yêu cầu và gọi dịch vụ. Logic nghiệp vụ
+nằm trong `SaigonBite.Business`. Xem sơ đồ và mô tả từng tầng trong [src/README.md](src/README.md).
 
 <a name="quick-start"></a>
 
@@ -156,196 +160,218 @@ tài khoản tiếp theo, hoặc dùng hồ sơ trình duyệt riêng cho từng
 Luồng COD và thanh toán mô phỏng chạy được với dữ liệu mẫu. Tài khoản VNPay và PayPal chỉ cần khi thử cổng
 Sandbox thật. Môi trường demo online có màn hình đổi vai trò riêng tại [Somee](https://saigonbite-g7.somee.com/demo).
 
-## Configuration
+<a name="configuration"></a>
 
-Every setting can come from `appsettings.json`, user secrets or an environment variable. In environment variables
-the `:` of a key becomes `__` (two underscores), for example `Seed:HistoryDays` → `Seed__HistoryDays`.
+## Cấu hình
 
-| Key | Default | What it does |
+Có thể đặt cấu hình trong `appsettings.json`, .NET User Secrets hoặc biến môi trường. Trong tên biến môi trường,
+thay dấu `:` bằng hai dấu gạch dưới `__`. Chẳng hạn, `Seed:HistoryDays` trở thành `Seed__HistoryDays`.
+
+| Khóa cấu hình | Mặc định | Công dụng |
 |---|---|---|
-| `ConnectionStrings:SaigonBite` | local default instance | SQL Server database of the app |
-| `ASPNETCORE_ENVIRONMENT` | `Development` with `dotnet run` | `Production` hides the local account list and shows friendly error pages |
-| `Seed:DemoData` | `true` | `false` creates the tables only, without demo data |
-| `Seed:HistoryDays` | `30` | days of past orders created for the reports |
-| `Seed:AdminPassword`, `Seed:StaffPassword`, `Seed:CustomerPassword` | the passwords in the table above | private passwords for the seeded accounts; read only when the database is first filled |
-| `Demo:PublicCustomerPassword` | empty | when set, two public customer demo accounts are created and listed on the sign-in page (used on the hosted app) |
-| `Clock:StartVietnamTime` | empty (real Vietnam time) | starts the app clock at a fixed moment, e.g. `2026-11-30T15:00:00` |
-| `VnPay:TmnCode`, `VnPay:HashSecret`, `VnPay:ReturnUrl`, `VnPay:RefundIpAddress` | empty | VNPay Sandbox merchant settings, see below |
-| `PayPal:ClientId`, `PayPal:Secret` | empty | PayPal sandbox app keys, see below |
+| `ConnectionStrings:SaigonBite` | Instance mặc định trên máy | Chuỗi kết nối đến SQL Server |
+| `ASPNETCORE_ENVIRONMENT` | `Development` khi chạy theo cấu hình `dotnet run` của dự án | `Production` ẩn danh sách tài khoản chạy local và hiển thị trang báo lỗi cho người dùng |
+| `Seed:DemoData` | `true` | Đặt `false` để chỉ tạo bảng, bỏ qua bước nạp dữ liệu mẫu |
+| `Seed:HistoryDays` | `30` | Số ngày có đơn mẫu để xem báo cáo |
+| `Seed:AdminPassword`, `Seed:StaffPassword`, `Seed:CustomerPassword` | Theo bảng tài khoản demo | Mật khẩu tài khoản mẫu, được đọc khi nạp dữ liệu lần đầu |
+| `Demo:PublicCustomerPassword` | Để trống | Khi được đặt, ứng dụng tạo hai tài khoản khách công khai và hiển thị chúng tại trang đăng nhập |
+| `Clock:StartVietnamTime` | Để trống, dùng giờ Việt Nam thực tế | Cho đồng hồ ứng dụng bắt đầu từ mốc định trước, chẳng hạn `2026-11-30T15:00:00` |
+| `VnPay:TmnCode`, `VnPay:HashSecret`, `VnPay:ReturnUrl`, `VnPay:RefundIpAddress` | Để trống | Thông tin kết nối VNPay Sandbox |
+| `PayPal:ClientId`, `PayPal:Secret` | Để trống | Thông tin kết nối PayPal Sandbox |
 
-Prices depend on the time of day: from 11:00 to 13:00 and from 17:30 to 19:30 the delivery fee has a 20%
-rush-hour surcharge (BR4). To get the same totals as the report's worked examples (205,000 and 269,000 VND),
-start the clock outside these hours, as the end-to-end tests do:
+Phí giao hàng tăng 20% trong khung giờ cao điểm từ 11:00 đến 13:00 và từ 17:30 đến 19:30 (BR4). Để thử hai ví dụ
+trong báo cáo với tổng tiền 205.000 đồng và 269.000 đồng, đặt giờ khởi động thành 15:00 như trong bộ kiểm thử đầu cuối.
 
 ```powershell
 $env:Clock__StartVietnamTime = (Get-Date).ToString("yyyy-MM-dd") + "T15:00:00"
 dotnet run --project src/SaigonBite.Web
 ```
 
-## Payment gateways
+<a name="payment-gateways"></a>
 
-Without keys both gateways use a clearly labelled simulated page, so the full order flow works on any machine.
+## Cổng thanh toán
 
-**VNPay Sandbox (Tier 4 a, Local Customers).** The live sandbox needs a public HTTPS address, because VNPay sends
-the customer back to `ReturnUrl` and calls the IPN address `/checkout/vnpay/ipn` from the internet. Set all four
-`VnPay` keys together when configuring a host for Sandbox.
-The app checks them at start: `TmnCode` has 8 characters, `ReturnUrl` is an HTTPS address and `RefundIpAddress`
-is an IP address; if only some are set or one is wrong, it stops with the message *VNPay Sandbox requires
-TmnCode, HashSecret, HTTPS ReturnUrl and RefundIpAddress*. Registration and settings:
-[docs/part3/VNPAY_SANDBOX.md](docs/part3/VNPAY_SANDBOX.md).
+Khi để trống khóa Sandbox, ứng dụng dùng trang thanh toán mô phỏng để chạy thử luồng đặt đơn.
 
-Test card on the VNPay sandbox page (VNPay's published test data): domestic card, bank **NCB**, card number
-`9704198526191432198`, holder `NGUYEN VAN A`, issue date `07/15`, OTP `123456`. The payment becomes **Paid** when
-VNPay's signed IPN arrives; refresh the order page if it still shows *Chờ VNPay xác nhận*.
+**VNPay Sandbox (Tier 4a, dành cho khách nội địa).** Bản tích hợp Sandbox cần địa chỉ HTTPS công khai để VNPay
+đưa khách trở về `ReturnUrl` và gọi máy chủ qua đường dẫn `/checkout/vnpay/ipn`. Cấu hình đủ bốn khóa `VnPay`
+trong bảng trên. Khi khởi động, ứng dụng kiểm tra `TmnCode` có 8 ký tự, `ReturnUrl` dùng HTTPS và
+`RefundIpAddress` là địa chỉ IP. Nếu cấu hình thiếu hoặc sai, ứng dụng dừng với thông báo
+*VNPay Sandbox requires TmnCode, HashSecret, HTTPS ReturnUrl and RefundIpAddress*.
+[Xem cách đăng ký và cấu hình VNPay Sandbox](docs/part3/VNPAY_SANDBOX.md).
 
-**PayPal (Foreign Tourists).** The Orders v2 client is in the code. To use a PayPal Developer sandbox app, store its
-keys on your machine; they are never committed:
+Trên trang VNPay Sandbox, chọn thẻ nội địa ngân hàng **NCB**. Nhập số thẻ thử `9704198526191432198`, tên chủ thẻ
+`NGUYEN VAN A`, ngày phát hành `07/15` và OTP `123456`. Đơn chuyển sang **Đã thanh toán** sau khi ứng dụng nhận
+thông báo IPN có chữ ký từ VNPay. Nếu vẫn hiện *Chờ VNPay xác nhận*, tải lại trang chi tiết đơn.
+
+**PayPal (dành cho khách du lịch).** Để thử PayPal Orders v2 với tài khoản Developer Sandbox, dùng .NET User
+Secrets để lưu khóa trên máy.
 
 ```powershell
-dotnet user-secrets set "PayPal:ClientId" "<sandbox client id>" --project src/SaigonBite.Web
-dotnet user-secrets set "PayPal:Secret"   "<sandbox secret>"    --project src/SaigonBite.Web
+dotnet user-secrets set "PayPal:ClientId" "<Client ID Sandbox>" --project src/SaigonBite.Web
+dotnet user-secrets set "PayPal:Secret"   "<khóa bí mật Sandbox>" --project src/SaigonBite.Web
 ```
 
-## Running the tests
+<a name="running-the-tests"></a>
 
-### Unit tests – 160 xUnit tests
+## Chạy kiểm thử
+
+<a name="unit-tests--160-xunit-tests"></a>
+
+### Kiểm thử đơn vị với xUnit (160 ca)
 
 ```powershell
 dotnet test tests/SaigonBite.Tests
 ```
 
-They use an in-memory SQLite database, so SQL Server is not needed. They cover the EP/BVA pricing cases
-(T-01…T-55, PR-01…PR-07), the 15 invalid order transitions (S-01…S-15) and the state machine (SM-01…SM-07),
-payment strategies and VNPay signing (VP-01…VP-04), the Change Request (CR-01…CR-04), UC1 order service and UC2
-hub rules.
+Các bài kiểm thử dùng SQLite trong bộ nhớ và có thể chạy mà không cần SQL Server. Bộ kiểm thử bao gồm ca phân
+lớp tương đương và giá trị biên cho phần tính giá (T-01…T-55, PR-01…PR-07), 15 ca chuyển trạng thái đơn không
+hợp lệ (S-01…S-15), quy tắc chuyển trạng thái (SM-01…SM-07), phương thức thanh toán và chữ ký VNPay (VP-01…VP-04),
+yêu cầu thay đổi (CR-01…CR-04), dịch vụ đơn hàng UC1 và quy tắc công suất bếp UC2.
 
-For an HTML report:
+Để xuất kết quả dạng HTML, chạy lệnh sau.
 
 ```powershell
 dotnet test tests/SaigonBite.Tests --logger "html;LogFileName=unit.html" --results-directory TestResults
 ```
 
-### End-to-end tests – 8 Playwright tests (Windows)
+<a name="end-to-end-tests--8-playwright-tests-windows"></a>
+
+### Kiểm thử đầu cuối với Playwright trên Windows (8 ca)
+
+Script cần SQL Server có xác thực Windows, `sqlcmd` và Microsoft Edge. Script xóa và tạo lại cơ sở dữ liệu kiểm
+thử `SaigonBite_E2E`, chạy ứng dụng ở [cổng 5090](http://localhost:5090) với đồng hồ khởi động lúc 15:00 giờ Việt
+Nam, rồi chạy các ca E2E-01…E2E-08 trên Edge. Khi kết thúc, script dừng ứng dụng và lưu báo cáo TRX, HTML, ảnh
+và bản ghi thao tác vào `tests/e2e-results/`. Dùng cơ sở dữ liệu riêng cho kiểm thử.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1
 ```
 
-The script needs SQL Server on `localhost` with Windows sign-in, `sqlcmd` and Microsoft Edge. It
+SQL Server mặc định là `localhost`. Có thể đổi bằng tham số `-Server "localhost\SQLEXPRESS"` nếu dùng SQL Server
+Express. Hai tham số khác là `-Database SaigonBite_E2E` và `-Url http://localhost:5090`.
 
-1. drops and recreates the test database `SaigonBite_E2E`;
-2. builds the solution and starts the app on <http://localhost:5090> with the clock at 15:00 Vietnam time;
-3. runs E2E-01…E2E-08 in headless Edge;
-4. stops the app and keeps `e2e.trx`, `e2e.html`, Playwright traces and screenshots in `tests/e2e-results/`.
-
-Options: `-Server "localhost\SQLEXPRESS"`, `-Database SaigonBite_E2E`, `-Url http://localhost:5090`.
-
-To run the suite against an app you started yourself (on a fresh database, clock at 15:00):
+Nếu đã tự khởi động website với dữ liệu mới và đồng hồ lúc 15:00, trỏ bộ kiểm thử đến website đang chạy.
 
 ```powershell
 $env:SAIGONBITE_URL = "http://localhost:5080"
-$env:E2E_BROWSER_CHANNEL = "chrome"   # optional: Chrome instead of Edge
-$env:E2E_HEADED = "1"                 # optional: show the browser
+$env:E2E_BROWSER_CHANNEL = "chrome"   # Tùy chọn: dùng Chrome thay Edge
+$env:E2E_HEADED = "1"                 # Tùy chọn: hiện cửa sổ trình duyệt
 dotnet test tests/SaigonBite.E2E
 ```
 
-To replay a test step by step, drop a file from `tests/e2e-results/traces/` onto <https://trace.playwright.dev>, or run
-`pwsh tests/SaigonBite.E2E/bin/Release/net8.0/playwright.ps1 show-trace <trace.zip>`.
+Để xem lại từng thao tác, mở tệp trong `tests/e2e-results/traces/` bằng [Playwright Trace Viewer](https://trace.playwright.dev)
+hoặc chạy `pwsh tests/SaigonBite.E2E/bin/Release/net8.0/playwright.ps1 show-trace <tệp.zip>`.
 
-### Continuous integration
+<a name="continuous-integration"></a>
 
-[.github/workflows/part3.yml](.github/workflows/part3.yml) runs on every push to `main` and on pull requests that
-change the code: it builds with warnings as errors, runs the unit tests, then starts the app on SQL Server LocalDB and runs the Playwright suite in Chrome.
-The TRX and HTML results are kept as the run's artifact `saigonbite-part3-verification`.
+### Kiểm thử tự động trên GitHub
 
-## Deployment
+GitHub Actions kiểm tra bản build với chế độ xem cảnh báo là lỗi, chạy kiểm thử đơn vị, sau đó khởi động ứng dụng
+với SQL Server LocalDB và chạy Playwright trên Chrome. Kết quả TRX và HTML nằm trong gói
+`saigonbite-part3-verification` của mỗi lượt chạy. [Xem cấu hình workflow](.github/workflows/part3.yml).
 
-The hosted copy runs on Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express). To deploy to a similar host:
+<a name="deployment"></a>
 
-1. Create an empty SQL Server database on the host and note its connection string.
-2. Build the package:
+## Triển khai
+
+Bản demo online chạy trên Somee với Windows, IIS, ASP.NET Core 8 và SQL Server 2022 Express. Để triển khai lên
+máy chủ có cấu hình tương tự, thực hiện các bước sau.
+
+1. Tạo một cơ sở dữ liệu SQL Server trống trên máy chủ và lấy chuỗi kết nối.
+2. Tạo gói triển khai từ thư mục gốc của repo.
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File tools/deploy/publish.ps1 -ConnectionString "<host connection string>"
+   powershell -ExecutionPolicy Bypass -File tools/deploy/publish.ps1 -ConnectionString "<chuỗi kết nối SQL Server>"
    ```
 
-   It writes `publish/app/` and `publish/SaigonBite-publish.zip`. The connection string (and PayPal keys, if
-   given with `-PayPalClientId` and `-PayPalSecret`) go only into `publish/app/web.config` as environment
-   variables; `publish/` is ignored by Git.
-3. Add the other host settings to the same `environmentVariables` block of `web.config` or the host's panel:
-   the `Seed:*Password` keys (before the first start), `Demo:PublicCustomerPassword` if wanted, and the four
-   `VnPay` keys.
-4. Upload the content of `publish/app/` to the site's `wwwroot`. The first request applies the migration and
-   loads the demo data.
+   Script tạo `publish/app/` và `publish/SaigonBite-publish.zip`. Chuỗi kết nối và khóa PayPal nếu được truyền qua
+   `-PayPalClientId`, `-PayPalSecret` sẽ nằm trong các biến môi trường của `publish/app/web.config`.
+   Git bỏ qua thư mục `publish/`.
+3. Thêm cấu hình còn lại vào mục `environmentVariables` của `web.config` hoặc trang quản trị hosting. Đặt mật
+   khẩu `Seed:*Password` trước lần chạy đầu tiên. Thêm `Demo:PublicCustomerPassword` nếu dùng tài khoản khách
+   công khai và bốn khóa `VnPay` nếu dùng VNPay Sandbox.
+4. Tải nội dung của `publish/app/` lên thư mục `wwwroot` trên máy chủ. Lần truy cập đầu tiên sẽ áp dụng migration
+   và nạp dữ liệu mẫu.
 
-Keep the configured `web.config` out of Git and change hosting passwords after the course.
+Giữ `web.config` có thông tin kết nối bên ngoài Git và đổi mật khẩu hosting sau khi kết thúc môn học.
 
-## Troubleshooting
+<a name="troubleshooting"></a>
 
-| Problem | What to do |
+## Xử lý lỗi thường gặp
+
+| Lỗi hoặc triệu chứng | Cách xử lý |
 |---|---|
-| `sqllocaldb` is not recognized | Install the LocalDB component and reopen PowerShell. If needed, use the full path to `SqlLocalDB.exe` in the installed SQL Server tools folder. |
-| `A network-related or instance-specific error occurred while establishing a connection to SQL Server` | SQL Server is not running or the server name is wrong. Start the service (or `sqllocaldb start MSSQLLocalDB`) and check the `Server=` value in the PowerShell or Bash command above. |
-| `Login failed for user` / `CREATE DATABASE permission denied` | The account cannot create the database. Use an account with that right, or create an empty database with the name in your connection string and give the account `db_owner` on it. |
-| `The certificate chain was issued by an authority that is not trusted` | Keep `TrustServerCertificate=True` in the connection string. |
-| `Failed to bind to address http://127.0.0.1:5080: address already in use` | Run `dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5081` and open the printed URL. |
-| The app stops at start with a VNPay options error | Only some `VnPay` keys are set. Set all four or remove all of them. |
-| No demo accounts on the sign-in page | The list shows only in Development, or on a host where `Demo:PublicCustomerPassword` is set. The accounts still exist; use the table above. |
-| Old data after changing code | Use a new `Database=` name in the connection string, then restart to seed a fresh copy. |
-| `run-e2e.ps1 cannot be loaded because running scripts is disabled` | Run it with `powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1`. |
-| Playwright: `Executable doesn't exist` / `Chromium distribution 'msedge' is not found` | Install Microsoft Edge, or set `$env:E2E_BROWSER_CHANNEL = "chrome"` with Google Chrome installed. |
-| End-to-end totals differ from the expected values | The app clock is in rush hour, or the database already has orders. Use `run-e2e.ps1`, or a fresh database with `Clock__StartVietnamTime` at 15:00. |
+| PowerShell không nhận lệnh `sqllocaldb` | Cài thành phần LocalDB rồi mở lại PowerShell. Có thể chạy `SqlLocalDB.exe` bằng đường dẫn đầy đủ trong thư mục công cụ SQL Server. |
+| `A network-related or instance-specific error occurred while establishing a connection to SQL Server` | Khởi động SQL Server hoặc chạy `sqllocaldb start MSSQLLocalDB`. Kiểm tra tên máy chủ ở phần `Server=` của chuỗi kết nối. |
+| `Login failed for user` hoặc `CREATE DATABASE permission denied` | Kiểm tra thông tin đăng nhập. Dùng tài khoản có quyền tạo cơ sở dữ liệu, hoặc tạo trước cơ sở dữ liệu trống theo tên trong chuỗi kết nối và cấp quyền `db_owner`. |
+| `The certificate chain was issued by an authority that is not trusted` | Kiểm tra chuỗi kết nối local có `TrustServerCertificate=True`. |
+| `address already in use` trên cổng 5080 | Chạy `dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5081` rồi mở [cổng 5081](http://localhost:5081/). |
+| Website dừng khi khởi động và báo lỗi cấu hình VNPay | Đặt đủ bốn khóa `VnPay` cùng lúc, hoặc để trống cả bốn để dùng thanh toán mô phỏng. |
+| Không thấy nút **Xem tài khoản demo** | Khi chạy local, dùng cấu hình `Development` mặc định của `dotnet run`. Nếu cần, nhập trực tiếp tài khoản trong bảng demo. |
+| Muốn thử lại với bộ dữ liệu mẫu như ban đầu | Đổi tên trong phần `Database=` của chuỗi kết nối rồi chạy lại để ứng dụng tạo cơ sở dữ liệu mới. |
+| `run-e2e.ps1 cannot be loaded because running scripts is disabled` | Chạy `powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1`. |
+| Playwright báo `Executable doesn't exist` hoặc `Chromium distribution 'msedge' is not found` | Cài Microsoft Edge, hoặc nếu đã có Chrome thì đặt `$env:E2E_BROWSER_CHANNEL = "chrome"`. |
+| Tổng tiền kiểm thử khác kết quả mong đợi | Dùng dữ liệu mới và đặt `Clock__StartVietnamTime` ở mốc 15:00. Có thể dùng `run-e2e.ps1` để tạo lại cơ sở dữ liệu kiểm thử riêng và đặt giờ tự động. |
 
-## Repository layout
+<a name="repository-layout"></a>
+
+## Cấu trúc thư mục
 
 ```
 src/
-  SaigonBite.Web/        presentation: controllers, Razor views, view models, DI registration, static files
-  SaigonBite.Business/   business rules: pricing, order state machine, payments (VNPay, PayPal), orders (UC1),
-                         hubs and load (UC2), reports R1 and R2, dashboard, accounts, demo-data seeders
-  SaigonBite.Data/       EF Core model, SaigonBiteDbContext, migration
+  SaigonBite.Web/        Tầng web: controller, Razor, view model, đăng ký dịch vụ và tệp tĩnh
+  SaigonBite.Business/   Tính giá, trạng thái đơn, thanh toán, đơn hàng (UC1), quản lý bếp (UC2),
+                         báo cáo R1/R2, bảng điều khiển, tài khoản và dữ liệu mẫu
+  SaigonBite.Data/       Mô hình EF Core, SaigonBiteDbContext và migration
 tests/
-  SaigonBite.Tests/      xUnit unit tests
-  SaigonBite.E2E/        Playwright for .NET end-to-end tests E2E-01…E2E-08
-  run-e2e.ps1            one-command end-to-end run on a fresh database
-.github/workflows/       GitHub Actions (part3.yml)
-docs/part1/              Part 1 requirements report v1.0 and the Tier 4 revision v1.1
-docs/part2/              Part 2 design report, Design Review slides, readme
-docs/part3/              Part 3 evidence (TRX, HTML, screenshots), VNPay guide, demo and presentation scripts
-design/                  logo, UML and architecture diagrams, UI prototype and screenshots, Figma plugin, image credits
-tools/                   generators for diagrams, screenshots, report, slides and demo video; deploy script
+  SaigonBite.Tests/      Kiểm thử đơn vị bằng xUnit
+  SaigonBite.E2E/        Kiểm thử đầu cuối E2E-01…E2E-08 bằng Playwright cho .NET
+  run-e2e.ps1            Script chạy kiểm thử đầu cuối với cơ sở dữ liệu kiểm thử riêng
+.github/workflows/       Cấu hình GitHub Actions (part3.yml)
+docs/part1/              Báo cáo yêu cầu Part 1 v1.0 và bản cập nhật Tier 4 v1.1
+docs/part2/              Báo cáo thiết kế, slide Design Review và tệp README của Part 2
+docs/part3/              Minh chứng kiểm thử, hướng dẫn VNPay, kịch bản demo và thuyết trình
+design/                  Logo, sơ đồ UML và kiến trúc, mẫu giao diện, ảnh chụp và nguồn ảnh
+tools/                   Script tạo báo cáo, slide, sơ đồ, ảnh, video demo và gói triển khai
 ```
 
-## Documents
+<a name="documents"></a>
 
-| Document | Where |
+## Tài liệu
+
+| Tài liệu | Vị trí |
 |---|---|
-| Part 3 report, slides, demo video, Team Workbook, Contribution Statement | [Release v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) |
-| Part 3 test evidence (unit and E2E results, screenshots, manual checks) | [docs/part3/evidence/](docs/part3/evidence/) |
-| Demo script and presentation script (Vietnamese) | [docs/part3/KICH_BAN_DEMO_PART3.md](docs/part3/KICH_BAN_DEMO_PART3.md), [docs/part3/KICH_BAN_THUYET_TRINH_PART3.md](docs/part3/KICH_BAN_THUYET_TRINH_PART3.md) |
-| VNPay Sandbox registration and settings (Vietnamese) | [docs/part3/VNPAY_SANDBOX.md](docs/part3/VNPAY_SANDBOX.md) |
-| Part 2 design report and slides | [docs/part2/](docs/part2/) |
-| Part 1 requirements report v1.1 (Tier 4 revision) | [docs/part1/TeamG7_Part1_Report_v1.1_Tier4.pdf](docs/part1/TeamG7_Part1_Report_v1.1_Tier4.pdf) |
-| Figma prototype (Local customer, Foreign tourist, Admin) | [Open in Present mode](https://www.figma.com/proto/ADppt5rvGp5uS6E7Bb8X7G/SaigonBite-%E2%80%93-Team-G7-%E2%80%93-Part-2-UI-UX?node-id=2-603&p=f&scaling=scale-down-width&content-scaling=fixed&page-id=2%3A104&starting-point-node-id=2%3A603&show-proto-sidebar=1) · [design file](https://www.figma.com/design/ADppt5rvGp5uS6E7Bb8X7G/SaigonBite-%E2%80%93-Team-G7-%E2%80%93-Part-2-UI-UX) |
+| Báo cáo Part 3, slide, video demo, Team Workbook và bản xác nhận đóng góp | [Bản nộp v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) |
+| Minh chứng kiểm thử Part 3, gồm kết quả kiểm thử đơn vị và đầu cuối, ảnh chụp và kiểm thử thủ công | [docs/part3/evidence/](docs/part3/evidence/) |
+| Kịch bản demo và thuyết trình | [Kịch bản demo](docs/part3/KICH_BAN_DEMO_PART3.md), [Kịch bản thuyết trình](docs/part3/KICH_BAN_THUYET_TRINH_PART3.md) |
+| Đăng ký và cấu hình VNPay Sandbox | [docs/part3/VNPAY_SANDBOX.md](docs/part3/VNPAY_SANDBOX.md) |
+| Báo cáo thiết kế và slide Part 2 | [docs/part2/](docs/part2/) |
+| Báo cáo yêu cầu Part 1 v1.1 (cập nhật cho Tier 4) | [Báo cáo Part 1](docs/part1/TeamG7_Part1_Report_v1.1_Tier4.pdf) |
+| Mẫu Figma cho khách nội địa, khách du lịch và quản trị | [Xem mẫu tương tác](https://www.figma.com/proto/ADppt5rvGp5uS6E7Bb8X7G/SaigonBite-%E2%80%93-Team-G7-%E2%80%93-Part-2-UI-UX?node-id=2-603&p=f&scaling=scale-down-width&content-scaling=fixed&page-id=2%3A104&starting-point-node-id=2%3A603&show-proto-sidebar=1) · [Tệp thiết kế](https://www.figma.com/design/ADppt5rvGp5uS6E7Bb8X7G/SaigonBite-%E2%80%93-Team-G7-%E2%80%93-Part-2-UI-UX) |
 
-### Rebuilding the design artefacts
+<a name="rebuilding-the-design-artefacts"></a>
 
-Requirements: Python 3.12 with Pillow, python-docx, openpyxl and Playwright; Microsoft Edge; Graphviz `dot`;
-Node.js; Microsoft Word and PowerPoint for the PDF exports.
+### Tạo lại sơ đồ và tài liệu thiết kế
+
+Cần Python 3.12 với Pillow, python-docx, openpyxl và Playwright, cùng Microsoft Edge, Graphviz (`dot`) và Node.js.
+Bước xuất PDF dùng Microsoft Word và PowerPoint.
 
 ```bash
-python tools/diagrams/sequences.py design/uml/out          # sequence diagrams (SVG)
-python tools/diagrams/ucdiag.py design/uml/out             # use case diagram (SVG)
-python tools/diagrams/structural2.py design/uml/out        # class, state and ER diagrams (Graphviz)
-python tools/diagrams/part3_diagrams.py <out-dir>          # Part 3 component, strategy and deployment diagrams
-python tools/ui/shoot.py design/ui                         # screenshots + prototype hot-spots
+python tools/diagrams/sequences.py design/uml/out          # Sơ đồ tuần tự (SVG)
+python tools/diagrams/ucdiag.py design/uml/out             # Sơ đồ ca sử dụng (SVG)
+python tools/diagrams/structural2.py design/uml/out        # Sơ đồ lớp, trạng thái và ER (Graphviz)
+python tools/diagrams/part3_diagrams.py <out-dir>          # Sơ đồ thành phần, thanh toán và triển khai Part 3
+python tools/ui/shoot.py design/ui                         # Ảnh chụp giao diện và vùng tương tác
 ```
 
-The Part 3 report, slides and Team Workbook are built from the test results by
-`tools/report/finalize_part3.ps1`; the Part 2 package by `tools/finalize_part2.py`.
+Script `tools/report/finalize_part3.ps1` tạo báo cáo, slide và Team Workbook Part 3 từ kết quả kiểm thử.
+Script `tools/finalize_part2.py` tạo gói tài liệu Part 2.
 
-## Image credits
+<a name="image-credits"></a>
 
-Food and city photographs come from Wikimedia Commons under CC0, CC BY and CC BY-SA licences; the full list with
-authors and sources is in [design/credits/IMAGE_CREDITS.md](design/credits/IMAGE_CREDITS.md). Payment provider logos
-are used only to label payment buttons and remain trademarks of their owners.
+## Nguồn hình ảnh
+
+Ảnh món ăn và thành phố đến từ Wikimedia Commons theo giấy phép CC0, CC BY và CC BY-SA. Logo của các cổng thanh
+toán dùng để nhận diện phương thức thanh toán và thuộc về các chủ sở hữu tương ứng.
+[Xem danh sách tác giả và nguồn ảnh](design/credits/IMAGE_CREDITS.md).
