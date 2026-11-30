@@ -20,6 +20,8 @@ Dùng bản triển khai có database thử chứa toàn dữ liệu mẫu của
 - Bật HTTPS và giữ cấu hình kho ASP.NET Data Protection keys qua các lần khởi động lại.
 - VNPay Sandbox dùng cấu hình riêng mô tả trong `VNPAY_SANDBOX.md`.
 
+Trên shared IIS, có thể để ba khóa Grading trong file riêng `grading.settings.json` ở thư mục ứng dụng (cùng cấp với DLL, bên ngoài `wwwroot`). Biến môi trường vẫn được ưu tiên. Giữ file này ở chế độ riêng tư.
+
 Các tài khoản chấm được khởi tạo cùng DB demo và dùng Thủ Đức cho vai Bếp. Thoát công cụ chấm trên máy dùng chung bằng **Đăng xuất**. Sau đợt chấm, tắt `Grading__Enabled` trên hosting.
 
 ## Kiểm tra trước khi tạo release

@@ -8,6 +8,17 @@ using SaigonBite.Web.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Shared IIS hosting can keep grading settings in a separate private file.
+var gradingFile = new ConfigurationBuilder()
+    .SetBasePath(builder.Environment.ContentRootPath)
+    .AddJsonFile("grading.settings.json", optional: true)
+    .Build();
+foreach (var key in new[] { "Grading:Enabled", "Grading:Code", "Grading:EndsUtc" })
+{
+    if (builder.Configuration[key] is null && gradingFile[key] is { } value)
+        builder.Configuration[key] = value;
+}
+
 builder.Services.AddDbContext<SaigonBiteDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("SaigonBite")));
 // Real Vietnam time, unless the end-to-end tests start the clock at a fixed moment (Clock:StartVietnamTime).
