@@ -1,7 +1,7 @@
 @model RevenueReport
 @{
     ViewData["Title"] = L["Báo cáo doanh thu", "Revenue report"];
-    ViewData["Subtitle"] = L["Doanh thu theo danh mục thương hiệu và theo phương thức thanh toán – không tính đơn Cancelled và Failed.", "Revenue by brand category and by payment method – Cancelled and Failed orders excluded."];
+    ViewData["Subtitle"] = L["Xem doanh thu theo danh mục và phương thức thanh toán. Báo cáo loại trừ đơn đã hủy và giao thất bại.", "Revenue by brand category and by payment method – Cancelled and Failed orders excluded."];
     ViewData["Action"] = "/admin/reports/revenue";
 }
 <partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
@@ -15,24 +15,24 @@
     <div class="col-xl-7">
         <div class="cardx overflow-auto mb-4">
             <div class="p-3 border-bottom fw-bold">@L["Theo danh mục thương hiệu", "By brand category"]</div>
-            <table class="sb" data-testid="r1-category">
-                <thead><tr><th>@L["Danh mục", "Category"]</th><th>@L["Thương hiệu", "Brand"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
-                <tbody>
+            <table class="sb sb-stacked" role="table" data-testid="r1-category">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Danh mục", "Category"]</th><th scope="col" role="columnheader">@L["Thương hiệu", "Brand"]</th><th scope="col" role="columnheader">@L["Đơn", "Orders"]</th><th scope="col" role="columnheader">@L["Doanh thu", "Revenue"]</th><th scope="col" role="columnheader">@L["Tỷ trọng", "Share"]</th></tr></thead>
+                <tbody role="rowgroup">
                 @foreach (var c in Model.ByCategory)
                 {
-                    <tr><td><b>@c.Category</b></td><td>@c.Brands</td><td>@c.Orders.ToString("N0", L.Culture)</td><td>@L.Money(c.Revenue)</td><td>@L.Percent(Math.Round(c.Share, 3))</td></tr>
+                    <tr role="row"><td role="cell"><b>@c.Category</b></td><td role="cell" data-label="@L["Thương hiệu", "Brand"]">@c.Brands</td><td role="cell" data-label="@L["Đơn", "Orders"]">@c.Orders.ToString("N0", L.Culture)</td><td role="cell" data-label="@L["Doanh thu", "Revenue"]">@L.Money(c.Revenue)</td><td role="cell" data-label="@L["Tỷ trọng", "Share"]">@L.Percent(Math.Round(c.Share, 3))</td></tr>
                 }
                 </tbody>
             </table>
         </div>
         <div class="cardx overflow-auto">
             <div class="p-3 border-bottom fw-bold">@L["Theo phương thức thanh toán", "By payment method"]</div>
-            <table class="sb" data-testid="r1-method">
-                <thead><tr><th>@L["Phương thức", "Method"]</th><th>@L["Đơn", "Orders"]</th><th>@L["Doanh thu", "Revenue"]</th><th>@L["Tỷ trọng", "Share"]</th></tr></thead>
-                <tbody>
+            <table class="sb sb-stacked" role="table" data-testid="r1-method">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Phương thức", "Method"]</th><th scope="col" role="columnheader">@L["Đơn", "Orders"]</th><th scope="col" role="columnheader">@L["Doanh thu", "Revenue"]</th><th scope="col" role="columnheader">@L["Tỷ trọng", "Share"]</th></tr></thead>
+                <tbody role="rowgroup">
                 @foreach (var m in Model.ByMethod)
                 {
-                    <tr data-method="@m.Method"><td><b>@L.Method(m.Method)</b></td><td>@m.Orders.ToString("N0", L.Culture)</td><td>@L.Money(m.Revenue)</td><td>@L.Percent(Math.Round(m.Share, 3))</td></tr>
+                    <tr role="row" data-method="@m.Method"><td role="cell"><b>@L.Method(m.Method)</b></td><td role="cell" data-label="@L["Đơn", "Orders"]">@m.Orders.ToString("N0", L.Culture)</td><td role="cell" data-label="@L["Doanh thu", "Revenue"]">@L.Money(m.Revenue)</td><td role="cell" data-label="@L["Tỷ trọng", "Share"]">@L.Percent(Math.Round(m.Share, 3))</td></tr>
                 }
                 </tbody>
             </table>

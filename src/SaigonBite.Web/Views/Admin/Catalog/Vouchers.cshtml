@@ -7,19 +7,19 @@
 <div class="row g-4">
     <div class="col-xl-8">
         <div class="cardx overflow-auto">
-            <table class="sb">
-                <thead><tr><th>@L["Mã", "Code"]</th><th>@L["Loại", "Type"]</th><th>@L["Giá trị", "Value"]</th><th>@L["Đơn tối thiểu", "Min. subtotal"]</th><th>@L["Hiệu lực", "Valid"]</th><th>@L["Trạng thái", "Status"]</th><th></th></tr></thead>
-                <tbody>
+            <table class="sb sb-stacked" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Mã", "Code"]</th><th scope="col" role="columnheader">@L["Loại", "Type"]</th><th scope="col" role="columnheader">@L["Giá trị", "Value"]</th><th scope="col" role="columnheader">@L["Đơn tối thiểu", "Min. subtotal"]</th><th scope="col" role="columnheader">@L["Hiệu lực", "Valid"]</th><th scope="col" role="columnheader">@L["Trạng thái", "Status"]</th><th scope="col" role="columnheader"></th></tr></thead>
+                <tbody role="rowgroup">
                 @foreach (var v in Model)
                 {
-                    <tr>
-                        <td><b class="mono">@v.Code</b></td>
-                        <td>@(v.Type == VoucherType.Percent ? "PERCENT" : "FIXED")</td>
-                        <td>@(v.Type == VoucherType.Percent ? $"{v.Value:0.##}%" + (v.MaxDiscount is null ? "" : $" – max {L.Money(v.MaxDiscount.Value)}") : L.Money(v.Value))</td>
-                        <td>@L.Money(v.MinSubtotal)</td>
-                        <td class="small">@L.Date(v.ValidFrom) → @L.Date(v.ValidTo)</td>
-                        <td><span class="pill @(v.IsActive ? "pill-green" : "pill-gray")">@(v.IsActive ? L["Đang chạy", "Active"] : L["Đã tắt", "Inactive"])</span></td>
-                        <td class="text-end text-nowrap">
+                    <tr role="row">
+                        <td role="cell"><b class="mono">@v.Code</b></td>
+                        <td role="cell" data-label="@L["Loại", "Type"]">@(v.Type == VoucherType.Percent ? "PERCENT" : "FIXED")</td>
+                        <td role="cell" data-label="@L["Giá trị", "Value"]">@(v.Type == VoucherType.Percent ? $"{v.Value:0.##}%" + (v.MaxDiscount is null ? "" : $" – max {L.Money(v.MaxDiscount.Value)}") : L.Money(v.Value))</td>
+                        <td role="cell" data-label="@L["Đơn tối thiểu", "Min. subtotal"]">@L.Money(v.MinSubtotal)</td>
+                        <td role="cell" data-label="@L["Hiệu lực", "Valid"]" class="small">@L.Date(v.ValidFrom) → @L.Date(v.ValidTo)</td>
+                        <td role="cell" data-label="@L["Trạng thái", "Status"]"><span class="pill @(v.IsActive ? "pill-green" : "pill-gray")">@(v.IsActive ? L["Đang chạy", "Active"] : L["Đã tắt", "Inactive"])</span></td>
+                        <td role="cell" class="text-end text-nowrap">
                             <a class="btn btn-soft btn-sm" href="/admin/vouchers?edit=@v.Id">@L["Sửa", "Edit"]</a>
                             <form class="d-inline" method="post" action="/admin/vouchers/@v.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!v.IsActive).ToString().ToLowerInvariant())">
                                 <button class="btn btn-ghost btn-sm">@(v.IsActive ? L["Tắt", "Deactivate"] : L["Bật", "Activate"])</button></form>
@@ -35,14 +35,14 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="Id" value="@e.Id">
             <div class="eyebrow mb-3">@(e.Id is null ? L["Tạo mã mới", "New voucher"] : L["Sửa mã", "Edit voucher"])</div>
-            <div class="mb-2"><label class="form-label">@L["Mã", "Code"]</label><input class="form-control" name="Code" value="@e.Code" required></div>
+            <div class="mb-2"><label class="form-label" for="field-Code">@L["Mã", "Code"]</label><input class="form-control" id="field-Code" name="Code" value="@e.Code" required></div>
             <div class="row g-2 mb-2">
-                <div class="col-6"><label class="form-label">@L["Loại", "Type"]</label><select class="form-select" name="Type"><option value="Percent" selected="@(e.Type == VoucherType.Percent)">PERCENT</option><option value="Fixed" selected="@(e.Type == VoucherType.Fixed)">FIXED</option></select></div>
-                <div class="col-6"><label class="form-label">@L["Giá trị", "Value"]</label><input class="form-control" type="number" step="0.01" name="Value" value="@e.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
-                <div class="col-6"><label class="form-label">@L["Trần (đ)", "Cap (₫)"]</label><input class="form-control" type="number" step="1000" name="MaxDiscount" value="@e.MaxDiscount?.ToString("0")"></div>
-                <div class="col-6"><label class="form-label">@L["Đơn tối thiểu", "Min. subtotal"]</label><input class="form-control" type="number" step="1000" name="MinSubtotal" value="@e.MinSubtotal.ToString("0")"></div>
-                <div class="col-6"><label class="form-label">@L["Từ ngày", "From"]</label><input class="form-control" type="date" name="ValidFrom" value="@e.ValidFrom.ToString("yyyy-MM-dd")"></div>
-                <div class="col-6"><label class="form-label">@L["Đến ngày", "To"]</label><input class="form-control" type="date" name="ValidTo" value="@e.ValidTo.ToString("yyyy-MM-dd")"></div>
+                <div class="col-6"><label class="form-label" for="field-Type">@L["Loại", "Type"]</label><select class="form-select" id="field-Type" name="Type"><option value="Percent" selected="@(e.Type == VoucherType.Percent)">PERCENT</option><option value="Fixed" selected="@(e.Type == VoucherType.Fixed)">FIXED</option></select></div>
+                <div class="col-6"><label class="form-label" for="field-Value">@L["Giá trị", "Value"]</label><input class="form-control" id="field-Value" type="number" step="0.01" name="Value" value="@e.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
+                <div class="col-6"><label class="form-label" for="field-MaxDiscount">@L["Trần (đ)", "Cap (₫)"]</label><input class="form-control" id="field-MaxDiscount" type="number" step="1000" name="MaxDiscount" value="@e.MaxDiscount?.ToString("0")"></div>
+                <div class="col-6"><label class="form-label" for="field-MinSubtotal">@L["Đơn tối thiểu", "Min. subtotal"]</label><input class="form-control" id="field-MinSubtotal" type="number" step="1000" name="MinSubtotal" value="@e.MinSubtotal.ToString("0")"></div>
+                <div class="col-6"><label class="form-label" for="field-ValidFrom">@L["Từ ngày", "From"]</label><input class="form-control" id="field-ValidFrom" type="date" name="ValidFrom" value="@e.ValidFrom.ToString("yyyy-MM-dd")"></div>
+                <div class="col-6"><label class="form-label" for="field-ValidTo">@L["Đến ngày", "To"]</label><input class="form-control" id="field-ValidTo" type="date" name="ValidTo" value="@e.ValidTo.ToString("yyyy-MM-dd")"></div>
             </div>
             <label class="form-check-label d-flex align-items-center gap-2 mb-3"><input class="form-check-input mt-0" type="checkbox" name="IsActive" value="true" checked="@e.IsActive">@L["Đang chạy", "Active"]</label>
             <input type="hidden" name="IsActive" value="false">

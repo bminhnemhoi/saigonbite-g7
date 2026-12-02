@@ -8,7 +8,7 @@
     string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
 }
 <div class="d-flex align-items-center gap-3 mb-3">
-    <a class="btn btn-soft btn-sm" href="/orders/@order.Id"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-soft btn-sm" href="/orders/@order.Id" aria-label="@L["Quay lại", "Back"]"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     <div>
         <h1 class="section-title mb-0" style="font-size:24px">@ViewData["Title"]</h1>
         <div class="small text-slate">@L["Chỉ sửa được khi đơn còn Đã đặt. Giá tính lại theo snapshot lúc đặt, không theo tải bếp hay thời tiết hiện tại.",
@@ -26,7 +26,7 @@
                 <div class="d-flex align-items-center gap-3 py-2 border-bottom">
                     <div class="flex-grow-1"><div class="fw-semibold">@Name(l.Item)</div><div class="small text-slate">@L.Money(l.Item.Price)</div></div>
                     <input type="hidden" name="itemId" value="@l.Item.Id">
-                    <input class="form-control qty-input" type="number" name="quantity" min="0" max="20" value="@l.Quantity" aria-label="Quantity" data-testid="qty-@l.Item.Id">
+                    <input class="form-control qty-input" type="number" name="quantity" min="0" max="20" value="@l.Quantity" aria-label="@L["Số lượng", "Quantity"]" data-testid="qty-@l.Item.Id">
                 </div>
             }
             <div class="small text-slate mt-2">@L["Đặt số lượng 0 để bỏ món. Mỗi dòng 1–20 phần.", "Set 0 to remove an item. Each line holds 1–20 portions."]</div>

@@ -77,6 +77,11 @@ public sealed class GradingTests(E2EFixture fixture)
         await page.GetByTestId("grade-local").ClickAsync();
         await Flows.AddItemsAsync(page, "TD", ("Phở bò tái", 2));
         await CheckScreenAsync(page, page.GetByTestId("place-order"));
+        var alternativePayment = page.Locator("input[value=MoMo]");
+        await alternativePayment.FocusAsync();
+        await Expect(alternativePayment).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Space");
+        await Expect(alternativePayment).ToBeCheckedAsync();
         await Flows.PlaceAsync(page, "CashOnDelivery");
         await CheckScreenAsync(page, page.GetByTestId("grading-switch"));
 
@@ -87,6 +92,23 @@ public sealed class GradingTests(E2EFixture fixture)
         }
 
         await SwitchAsync(page, "admin");
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync("/admin/orders?status=Ready");
+
+        var menu = page.Locator(".staff-menu-toggle");
+        var navigation = page.GetByRole(AriaRole.Dialog);
+        await menu.ClickAsync();
+        await Expect(navigation).ToBeVisibleAsync();
+        await page.Locator("#side.show").WaitForAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(navigation).ToHaveCountAsync(0);
+        await Expect(menu).ToBeFocusedAsync();
+        await Expect(page.Locator(".staff-links .on")).ToHaveCountAsync(1);
+
+        var tableFits = await page.GetByTestId("orders-table").EvaluateAsync<bool>(
+            "table => table.scrollWidth <= table.clientWidth + 1");
+        Assert.True(tableFits, "Order assignment should fit the viewport without scrolling sideways.");
+
         var denied = await page.GotoAsync("/admin/users");
         Assert.Contains("/account/denied", denied!.Url);
         Assert.Equal(403, denied.Status);
@@ -101,6 +123,9 @@ public sealed class GradingTests(E2EFixture fixture)
             {
                 await page.Locator($".sb-lang a[href^='/lang/{language}']").ClickAsync();
                 await Expect(page.Locator("html")).ToHaveAttributeAsync("lang", language);
+                var pageFits = await page.Locator("html").EvaluateAsync<bool>(
+                    "root => root.scrollWidth <= root.clientWidth + 1");
+                Assert.True(pageFits, $"Page overflows sideways at {page.Url} ({language}, {width}px).");
                 var box = await control.BoundingBoxAsync();
                 Assert.NotNull(box);
                 Assert.True(box.X >= -1 && box.X + box.Width <= width + 1,

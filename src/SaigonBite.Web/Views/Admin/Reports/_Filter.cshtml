@@ -3,13 +3,13 @@
     var hubs = (List<Hub>)ViewBag.Hubs;
     var action = (string)ViewData["Action"]!;
 }
-<form class="cardx p-3 mb-4 d-flex flex-wrap align-items-end gap-3" method="get" action="@action">
-    <div><label class="form-label small mb-1">@L["Từ ngày", "From"]</label><input class="form-control form-control-sm" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")"></div>
-    <div><label class="form-label small mb-1">@L["Đến ngày", "To"]</label><input class="form-control form-control-sm" type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")"></div>
-    <div><label class="form-label small mb-1">Hub</label>
-        <select class="form-select form-select-sm" name="hubId"><option value="">@L["Tất cả bếp", "All hubs"]</option>
+<form class="cardx p-3 mb-4 report-filter" method="get" action="@action">
+    <div><label for="report-from" class="form-label small mb-1">@L["Từ ngày", "From"]</label><input id="report-from" class="form-control form-control-sm" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")"></div>
+    <div><label for="report-to" class="form-label small mb-1">@L["Đến ngày", "To"]</label><input id="report-to" class="form-control form-control-sm" type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")"></div>
+    <div><label for="report-hub" class="form-label small mb-1">@L["Bếp", "Hub"]</label>
+        <select id="report-hub" class="form-select form-select-sm" name="hubId"><option value="">@L["Tất cả bếp", "All hubs"]</option>
             @foreach (var h in hubs) { <option value="@h.Id" selected="@(Model.HubId == h.Id)">@L.DisplayName(h.Name)</option> }
         </select></div>
     <button class="btn btn-navy btn-sm">@L["Xem", "Apply"]</button>
-    <a class="btn btn-soft btn-sm ms-auto" href="@action?from=@Model.From.ToString("yyyy-MM-dd")&to=@Model.To.ToString("yyyy-MM-dd")@(Model.HubId is null ? "" : "&hubId=" + Model.HubId)&format=csv"><i class="bi bi-download me-1"></i>CSV</a>
+    <a class="btn btn-soft btn-sm" href="@action?from=@Model.From.ToString("yyyy-MM-dd")&to=@Model.To.ToString("yyyy-MM-dd")@(Model.HubId is null ? "" : "&hubId=" + Model.HubId)&format=csv"><i class="bi bi-download me-1"></i>@L["Tải CSV", "Download CSV"]</a>
 </form>

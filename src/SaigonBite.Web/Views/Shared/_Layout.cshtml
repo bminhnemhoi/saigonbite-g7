@@ -4,9 +4,12 @@
     var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
     var isLogin = ViewData["BodyClass"] as string == "login-page";
     var signedIn = User.Identity?.IsAuthenticated == true;
+    var isDemoPage = Context.Request.Path == "/demo";
+    var isStaff = signedIn && !User.IsInRole("Customer");
+    var staffPath = User.IsInRole("Admin") ? "/admin" : User.IsInRole("KitchenStaff") ? "/kitchen" : "/shipper";
     var isCustomer = User.IsInRole("Customer");
     var cart = isCustomer ? Carts.Get() : null;
-    var hasAreaPicker = isCustomer || isLanding;
+    var hasAreaPicker = (isCustomer && !isDemoPage) || isLanding;
     var path = Context.Request.Path + Context.Request.QueryString;
 }
 <!doctype html>
@@ -52,14 +55,18 @@
             }
             @if (isCustomer)
             {
-                <a class="sb-icon-btn sb-cart-link" href="/checkout" title="@L["Giỏ hàng", "Cart"]" data-testid="cart-link">
+                <a class="sb-icon-btn sb-cart-link" href="/checkout" aria-label="@L["Giỏ hàng", "Cart"]" data-testid="cart-link">
                     <i class="bi bi-bag"></i>@if (cart!.Count > 0) {<span class="sb-badge">@cart.Count</span>}
                 </a>
             }
-            @if (signedIn)
+            @if (isStaff)
+            {
+                <a class="btn btn-soft btn-sm" href="@staffPath">@L["Công việc", "Workspace"]</a>
+            }
+            else if (signedIn)
             {
                 <div class="dropdown">
-                    <button class="sb-user btn btn-link p-0 text-decoration-none text-reset" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button type="button" class="sb-user btn btn-link p-0 text-decoration-none text-reset" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@L["Tài khoản", "Account"]">
                         <div class="sb-avatar">@User.Initials()</div>
                         <div class="text-start d-none d-sm-block">@User.Identity!.Name<br>
                             <small>@(User.CustomerType() == CustomerType.Tourist ? L["Khách du lịch", "Foreign tourist"] : L["Khách nội địa", "Local customer"])</small>
@@ -77,7 +84,7 @@
                     </ul>
                 </div>
             }
-            else if (!isLogin)
+            else if (!isLogin && !isDemoPage)
             {
                 <a class="btn btn-soft btn-sm sb-login-link" href="/account/login" aria-label="@L["Đăng nhập", "Sign in"]">
                     @if (isLanding)
@@ -104,7 +111,6 @@
 {
     <footer class="sb-foot">
         <div><b>SaigonBite</b> – @L["Bếp chỉ giao hàng tại TP.HCM", "Delivery-only kitchens in Ho Chi Minh City"]</div>
-        <div class="text-mute">Team G7 – Software Engineering Sem01_2627 – TDTU</div>
     </footer>
 }
 <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>

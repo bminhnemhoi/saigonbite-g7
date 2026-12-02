@@ -1,7 +1,7 @@
 @model IReadOnlyList<HubRow>
 @{
     ViewData["Title"] = L["Bếp & sức chứa", "Hubs & capacity"];
-    ViewData["Subtitle"] = L["tạo, xem, sửa và tắt bếp – tải = (Confirmed + Preparing) ÷ sức chứa", "create, view, edit and deactivate hubs – load = (Confirmed + Preparing) ÷ capacity"];
+    ViewData["Subtitle"] = L["Xem sức chứa và số đơn đang xử lý tại từng bếp.", "Check capacity and the orders each hub is handling."];
 }
 @section Actions { <a class="btn btn-primary btn-sm" href="/admin/hubs/new" data-testid="new-hub"><i class="bi bi-plus-lg me-1"></i>@L["Thêm bếp", "New hub"]</a> }
 <div class="d-flex flex-wrap gap-2 mb-3">
@@ -11,18 +11,18 @@
     <span class="ms-auto small text-slate">@L["Tải so sánh không làm tròn", "Load is compared unrounded"]</span>
 </div>
 <div class="cardx overflow-auto">
-    <table class="sb" data-testid="hub-table">
-        <thead><tr><th>Hub</th><th>@L["Thương hiệu", "Brands"]</th><th>@L["Sức chứa", "Capacity"]</th><th>@L["Đơn đang chạy", "Active orders"]</th><th style="width:230px">@L["Tải hiện tại", "Current load"]</th><th>@L["Trạng thái", "Status"]</th><th class="text-end"></th></tr></thead>
-        <tbody>
+    <table class="sb sb-stacked" role="table" data-testid="hub-table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Hub</th><th scope="col" role="columnheader">@L["Thương hiệu", "Brands"]</th><th scope="col" role="columnheader">@L["Sức chứa", "Capacity"]</th><th scope="col" role="columnheader">@L["Đơn đang chạy", "Active orders"]</th><th scope="col" role="columnheader" style="width:230px">@L["Tải hiện tại", "Current load"]</th><th scope="col" role="columnheader">@L["Trạng thái", "Status"]</th><th scope="col" role="columnheader" class="text-end"></th></tr></thead>
+        <tbody role="rowgroup">
         @foreach (var r in Model)
         {
             var b = r.Load.Band;
-            <tr data-hub="@r.Hub.Code">
-                <td><b>@L.DisplayName(r.Hub.Name)</b><div class="small text-slate">@r.Hub.Address</div></td>
-                <td>@foreach (var br in r.Brands) { <span class="pill pill-gray me-1" title="@br.Name">@br.Code</span> }</td>
-                <td>@r.Hub.Capacity</td>
-                <td>@r.ActiveOrders <span class="small text-mute" title="Confirmed + Preparing">(@r.Load.ActiveOrders @L["tính tải", "in load"])</span></td>
-                <td>
+            <tr role="row" data-hub="@r.Hub.Code">
+                <td role="cell"><b>@L.DisplayName(r.Hub.Name)</b><div class="small text-slate">@r.Hub.Address</div></td>
+                <td role="cell" data-label="@L["Thương hiệu", "Brands"]">@foreach (var br in r.Brands) { <span class="pill pill-gray me-1" title="@br.Name">@br.Code</span> }</td>
+                <td role="cell" data-label="@L["Sức chứa", "Capacity"]">@r.Hub.Capacity</td>
+                <td role="cell" data-label="@L["Đơn đang chạy", "Active orders"]">@r.ActiveOrders <span class="small text-mute" title="Confirmed + Preparing">(@r.Load.ActiveOrders @L["tính tải", "in load"])</span></td>
+                <td role="cell" data-label="@L["Tải hiện tại", "Current load"]" data-wide>
                     @if (r.Hub.IsActive)
                     {
                         <div class="d-flex align-items-center gap-2"><div class="loadbar flex-grow-1"><i class="@(b == LoadBand.Full ? "lb-red" : b == LoadBand.Quiet ? "lb-green" : "lb-amber")" style="width:@(Math.Min(100, (int)(r.Load.Load * 100)))%"></i></div><b>@L.Percent(Math.Round(r.Load.Load, 4))</b></div>
@@ -32,13 +32,13 @@
                         <span class="small text-slate">@L["Đã tắt", "Deactivated"] @(r.Hub.DeactivatedAtUtc is { } d ? L.Date(DateOnly.FromDateTime(d)) : "")</span>
                     }
                 </td>
-                <td>
+                <td role="cell" data-label="@L["Trạng thái", "Status"]">
                     @if (!r.Hub.IsActive) { <span class="pill pill-gray">@L["Ngưng", "Inactive"]</span> }
                     else if (b == LoadBand.Full) { <span class="pill pill-red">@L["Đầy", "Full"]</span> }
                     else if (b == LoadBand.Quiet) { <span class="pill pill-green">@L["Vắng", "Quiet"]</span> }
                     else { <span class="pill pill-amber">@L["Bình thường", "Normal"]</span> }
                 </td>
-                <td class="text-end"><a class="btn btn-soft btn-sm" href="/admin/hubs/@r.Hub.Id" data-testid="edit-@r.Hub.Code">@L["Sửa", "Edit"]</a></td>
+                <td role="cell" class="text-end"><a class="btn btn-soft btn-sm" href="/admin/hubs/@r.Hub.Id" data-testid="edit-@r.Hub.Code">@L["Sửa", "Edit"]</a></td>
             </tr>
         }
         </tbody>

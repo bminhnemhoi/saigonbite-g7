@@ -22,6 +22,7 @@
     var paypalLive = Model.Methods.OfType<PayPalSandboxStrategy>().FirstOrDefault()?.IsLive == true;
     string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
 }
+<h1 class="visually-hidden">@ViewData["Title"]</h1>
 <div class="stepper mb-4">
     <div class="s done"><div class="d"><i class="bi bi-check"></i></div>@L["Giỏ hàng", "Cart"]</div><div class="bar"></div>
     <div class="s now"><div class="d">2</div>@L["Thanh toán", "Checkout"]</div><div class="bar"></div>
@@ -37,13 +38,13 @@
             <div class="small text-slate">@Model.Area.Address</div>
             <div class="small text-slate mt-1">@L["Từ", "From"] @L.DisplayName(Model.Hub.Name) – <b class="text-navy" data-testid="distance">@L.Km(Model.DistanceKm)</b> @L["(trong vùng giao 8 km)", "(within the 8 km area)"]</div>
             <input class="form-control mt-3" name="addressNote" value="@cart.AddressNote" maxlength="120"
-                   placeholder="@(local ? "Số nhà, tầng, ghi chú cho shipper" : "Hotel name and room number, notes for the rider")">
+                   aria-label="@L["Ghi chú giao hàng", "Delivery notes"]" placeholder="@(local ? L["Số nhà, tầng, ghi chú", "House number, floor, notes"] : L["Tên khách sạn, số phòng, ghi chú", "Hotel name, room number, notes"])">
         </div>
 
         <div class="cardx p-4">
             <div class="eyebrow mb-2">@L["Mã giảm giá", "Voucher"]</div>
             <div class="d-flex gap-2">
-                <input class="form-control" name="voucherCode" form="voucherForm" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
+                <input class="form-control" name="voucherCode" aria-label="@L["Mã giảm giá", "Voucher code"]" form="voucherForm" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
                 <button class="btn btn-navy voucher-apply" form="voucherForm" data-testid="voucher-apply">@L["Áp dụng", "Apply"]</button>
             </div>
             @if (Model.Quote.AppliedVoucherCode is not null)
@@ -54,16 +55,16 @@
 
         <div class="cardx p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div class="eyebrow">@L["Phương thức thanh toán", "Payment method"]</div>
+                <div class="eyebrow" id="payment-method-heading">@L["Phương thức thanh toán", "Payment method"]</div>
                 <span class="pill pill-blue"><i class="bi bi-person-check"></i>@(local ? L["Dành cho khách nội địa", "For local customers"] : L["Dành cho khách du lịch", "Options for foreign tourists"])</span>
             </div>
-            <div class="d-flex flex-column gap-2" data-testid="methods">
+            <div class="d-flex flex-column gap-2" data-testid="methods" role="radiogroup" aria-labelledby="payment-method-heading">
             @if (local && grading && sandbox)
             {
                 <div class="pay" data-method="VnPaySimulation">
                     <label>
                         <input type="radio" name="method" value="VnPaySimulation">
-                        <div class="radio"></div>
+                        <div class="radio" aria-hidden="true"></div>
                         <div class="logo vnpay">VNPay</div>
                         <div class="flex-grow-1">
                             <div class="nm">@L["VNPay mô phỏng", "Simulated VNPay"]</div>
@@ -80,7 +81,7 @@
                 <div class="pay @(disabled ? "dis" : "")" data-method="@m">
                     <label>
                         <input type="radio" name="method" value="@m" @(disabled ? "disabled" : "") @(m == first && !disabled ? "checked" : "")>
-                        <div class="radio"></div>
+                        <div class="radio" aria-hidden="true"></div>
                         @switch (m)
                         {
                             case PaymentMethod.CashOnDelivery: <div class="logo cash"><i class="bi bi-cash-coin"></i></div> break;

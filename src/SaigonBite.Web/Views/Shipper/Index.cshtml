@@ -13,13 +13,13 @@
 {
     var cod = o.PaymentMethod == PaymentMethod.CashOnDelivery;
     <div id="order-@o.Id" class="col-12 col-lg-6">
-        <div class="cardx p-4 h-100" data-order="@o.Code">
-            <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="cardx p-3 p-md-4 h-100" data-order="@o.Code">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div><div class="fw-bold mono">@o.Code</div><div class="small text-slate">@L.DisplayName(o.Hub.Name) → @o.DeliveryAddress</div></div>
                 <span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span>
             </div>
             <div class="small mb-2">@o.Customer.FullName – @L.Km(o.DistanceKm)</div>
-            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3" style="background:@(cod ? "var(--sb-amber-50)" : "var(--sb-green-50)")">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 rounded-3 mb-3" style="background:@(cod ? "var(--sb-amber-50)" : "var(--sb-green-50)")">
                 <span class="fw-semibold">@(cod ? L["Thu tiền mặt", "Collect cash"] : L["Đã thanh toán online", "Paid online"])</span>
                 <span class="fs-5 fw-800">@L.Money(o.Price.Total)</span>
             </div>
@@ -35,7 +35,7 @@
                     <form method="post" action="/shipper/@o.Id/cash" class="mb-2">@Html.AntiForgeryToken()
                         <button class="btn btn-navy w-100" data-testid="cash-@o.Code"><i class="bi bi-cash-coin me-1"></i>@L[$"Xác nhận đã thu {L.Money(o.Price.Total)}", $"Confirm {L.Money(o.Price.Total)} collected"]</button></form>
                 }
-                <div class="d-flex gap-2">
+                <div class="d-grid d-sm-flex gap-2">
                     <form method="post" action="/shipper/@o.Id/move" class="flex-grow-1">@Html.AntiForgeryToken()<input type="hidden" name="to" value="Delivered">
                         <button class="btn btn-primary w-100" data-testid="deliver-@o.Code" @(cod && !o.CashConfirmed ? "disabled" : "")><i class="bi bi-check2-circle me-1"></i>@L["Giao xong", "Delivered"]</button></form>
                     <form method="post" action="/shipper/@o.Id/move" onsubmit="return confirm('@L["Báo giao thất bại?", "Report a failed delivery?"]')">@Html.AntiForgeryToken()

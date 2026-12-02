@@ -1,4 +1,5 @@
 @{
+    Layout = "_Layout";
     ViewData["Title"] = L["Dùng thử chấm bài", "Grading demo"];
     var orderId = int.TryParse(Context.Request.Query["orderId"], out var id) ? id : Context.Session.GetInt32(GradingDemo.FocusKey);
 }
@@ -44,7 +45,7 @@
                     @(profile.Key switch
                     {
                         "kitchen" => L["Nhận đơn và báo món sẵn sàng", "Accept orders and mark meals ready"],
-                        "admin" => L["Phân công shipper và xem R1, R2", "Assign a rider and view R1 and R2"],
+                        "admin" => L["Phân công giao hàng và xem báo cáo", "Assign deliveries and view reports"],
                         _ => L["Nhận hàng, xác nhận thu tiền và giao", "Pick up, collect cash and deliver"]
                     })
                     </span>

@@ -5,38 +5,38 @@
     var hubs = (List<Hub>)ViewBag.Hubs;
     var shippers = (IReadOnlyList<User>)ViewBag.Shippers;
     ViewData["Title"] = status == OrderStatus.Ready ? L["Phân công shipper", "Shipper assignment"] : L["Đơn hàng", "Orders"];
-    ViewData["Subtitle"] = L["Admin phân công một shipper đang rảnh cho đơn Ready và có thể hủy đơn đã xác nhận.", "Assign an available rider to a Ready order; cancel a Confirmed order if needed."];
+    ViewData["Subtitle"] = L["Phân công người giao cho đơn đang chờ shipper.", "Assign an available rider to an order awaiting pickup."];
 }
 <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="/admin/orders">
-    <select class="form-select form-select-sm" style="width:auto" name="status" onchange="this.form.submit()">
+    <select class="form-select form-select-sm" style="width:auto" name="status" aria-label="@L["Trạng thái đơn", "Order status"]" onchange="this.form.submit()">
         <option value="">@L["Mọi trạng thái", "All statuses"]</option>
         @foreach (var s in Enum.GetValues<OrderStatus>()) { <option value="@s" selected="@(status == s)">@L.Status(s)</option> }
     </select>
-    <select class="form-select form-select-sm" style="width:auto" name="hubId" onchange="this.form.submit()">
+    <select class="form-select form-select-sm" style="width:auto" name="hubId" aria-label="@L["Bếp", "Hub"]" onchange="this.form.submit()">
         <option value="">@L["Mọi bếp", "All hubs"]</option>
         @foreach (var h in hubs) { <option value="@h.Id" selected="@(hubId == h.Id)">@L.DisplayName(h.Name)</option> }
     </select>
     <span class="ms-auto small text-slate align-self-center">@L[$"{shippers.Count} shipper đang rảnh", $"{shippers.Count} rider(s) available"]</span>
 </form>
 <div class="cardx overflow-auto">
-    <table class="sb" data-testid="orders-table">
-        <thead><tr><th>@L["Mã đơn", "Order"]</th><th>Hub</th><th>@L["Khách", "Customer"]</th><th>@L["Đặt lúc", "Placed"]</th><th>@L["Tổng", "Total"]</th><th>@L["Trạng thái", "Status"]</th><th>Shipper</th></tr></thead>
-        <tbody>
+    <table class="sb sb-stacked" role="table" data-testid="orders-table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Mã đơn", "Order"]</th><th scope="col" role="columnheader">Hub</th><th scope="col" role="columnheader">@L["Khách", "Customer"]</th><th scope="col" role="columnheader">@L["Đặt lúc", "Placed"]</th><th scope="col" role="columnheader">@L["Tổng", "Total"]</th><th scope="col" role="columnheader">@L["Trạng thái", "Status"]</th><th scope="col" role="columnheader">Shipper</th></tr></thead>
+        <tbody role="rowgroup">
         @foreach (var o in Model)
         {
-            <tr id="order-@o.Id" data-order="@o.Code">
-                <td><a class="fw-bold mono text-navy" href="/admin/orders/@o.Id">@o.Code</a></td>
-                <td>@o.Hub.Code</td>
-                <td>@o.Customer.FullName<div class="small text-slate">@(o.Customer is ForeignTourist ? L["Du lịch", "Tourist"] : L["Nội địa", "Local"])</div></td>
-                <td>@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
-                <td>@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
-                <td><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>
-                <td style="min-width:220px">
+            <tr role="row" id="order-@o.Id" data-order="@o.Code">
+                <td role="cell"><a class="fw-bold mono text-navy" href="/admin/orders/@o.Id">@o.Code</a></td>
+                <td role="cell" data-label="@L["Bếp", "Hub"]">@o.Hub.Code</td>
+                <td role="cell" data-label="@L["Khách", "Customer"]">@o.Customer.FullName<div class="small text-slate">@(o.Customer is ForeignTourist ? L["Du lịch", "Tourist"] : L["Nội địa", "Local"])</div></td>
+                <td role="cell" data-label="@L["Đặt lúc", "Placed"]">@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
+                <td role="cell" data-label="@L["Tổng", "Total"]">@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
+                <td role="cell" data-label="@L["Trạng thái", "Status"]"><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>
+                <td role="cell" data-label="@L["Người giao", "Rider"]" data-wide>
                     @if (o.Status == OrderStatus.Ready && o.ShipperId is null)
                     {
                         <form method="post" action="/admin/orders/@o.Id/assign" class="d-flex gap-2">
                             @Html.AntiForgeryToken()
-                            <select class="form-select form-select-sm" name="shipperId" required>
+                            <select class="form-select form-select-sm" name="shipperId" aria-label="@L["Chọn người giao", "Select a rider"]" required>
                                 @foreach (var s in shippers) { <option value="@s.Id" selected="@(User.FindFirst(GradingDemo.Claim) is not null && s.Email == GradingDemo.Profiles.Single(p => p.Key == "shipper").Email)">@s.FullName</option> }
                             </select>
                             <button class="btn btn-primary btn-sm" data-testid="assign-@o.Code" @(shippers.Count == 0 ? "disabled" : "")>@L["Giao", "Assign"]</button>

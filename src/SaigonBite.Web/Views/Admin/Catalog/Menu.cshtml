@@ -11,18 +11,18 @@
             <form method="post" action="/admin/menu/brands/@b.Id">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!b.IsActive).ToString().ToLowerInvariant())">
                 <button class="btn btn-sm @(b.IsActive ? "btn-ghost" : "btn-primary")">@(b.IsActive ? L["Tắt thương hiệu", "Deactivate brand"] : L["Bật thương hiệu", "Activate brand"])</button></form>
         </div>
-        <table class="sb">
-            <thead><tr><th>@L["Món", "Item"]</th><th style="width:170px">@L["Giá (đ)", "Price (₫)"]</th><th style="width:150px">@L["Còn món", "Available"]</th><th style="width:100px"></th></tr></thead>
-            <tbody>
+        <table class="sb sb-stacked" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Món", "Item"]</th><th scope="col" role="columnheader" style="width:170px">@L["Giá (đ)", "Price (₫)"]</th><th scope="col" role="columnheader" style="width:150px">@L["Còn món", "Available"]</th><th scope="col" role="columnheader" style="width:100px"></th></tr></thead>
+            <tbody role="rowgroup">
             @foreach (var i in b.Items)
             {
-                <tr id="item-@i.Id">
-                    <td><div class="d-flex align-items-center gap-3"><img src="~/img/food/@i.ImageFile" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><div><b>@i.Name</b><div class="small text-slate">@i.NameEn</div></div></div></td>
-                    <td colspan="3">
-                        <form method="post" action="/admin/menu/items/@i.Id" class="d-flex align-items-center gap-3">
+                <tr role="row" id="item-@i.Id">
+                    <td role="cell"><div class="d-flex align-items-center gap-3"><img src="~/img/food/@i.ImageFile" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><div><b>@i.Name</b><div class="small text-slate">@i.NameEn</div></div></div></td>
+                    <td role="cell" colspan="3">
+                        <form method="post" action="/admin/menu/items/@i.Id" class="d-flex flex-wrap align-items-center gap-2">
                             @Html.AntiForgeryToken()
-                            <input class="form-control form-control-sm" style="width:140px" type="number" step="1000" name="price" value="@i.Price.ToString("0")">
-                            <label class="form-check-label d-flex align-items-center gap-2" style="width:130px"><input class="form-check-input mt-0" type="checkbox" name="available" value="true" checked="@i.IsAvailable">@L["Đang bán", "On sale"]</label>
+                            <input class="form-control form-control-sm" style="width:min(100%, 140px)" aria-label="@L["Giá món", "Item price"]" type="number" step="1000" name="price" value="@i.Price.ToString("0")">
+                            <label class="form-check-label d-flex align-items-center gap-2"><input class="form-check-input mt-0" type="checkbox" name="available" value="true" checked="@i.IsAvailable">@L["Đang bán", "On sale"]</label>
                             <input type="hidden" name="available" value="false">
                             <button class="btn btn-soft btn-sm">@L["Lưu", "Save"]</button>
                         </form>

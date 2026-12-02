@@ -20,7 +20,7 @@
     };
 }
 <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-    <a class="btn btn-soft btn-sm" href="/orders"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-soft btn-sm" href="/orders" aria-label="@L["Quay lại", "Back"]"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     <div class="flex-grow-1">
         <h1 class="section-title mb-0" style="font-size:24px"><span class="mono">@Model.Code</span> <span class="pill @L.StatusPill(Model.Status) align-middle" data-testid="status">@L.Status(Model.Status)</span></h1>
         <div class="small text-slate">@L["Đặt lúc", "Placed"] @L.DateTimeShort(Model.Snapshot.PlacedAtLocal) – @L.DisplayName(Model.Hub.Name)</div>

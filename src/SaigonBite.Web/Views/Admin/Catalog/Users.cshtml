@@ -12,18 +12,18 @@
     }
 </div>
 <div class="cardx overflow-auto">
-    <table class="sb">
-        <thead><tr><th>@L["Họ tên", "Name"]</th><th>@L["Vai trò", "Role"]</th><th>@L["Định danh", "Identifier"]</th><th>@L["Hồ sơ", "Profile"]</th><th>@L["Trạng thái", "Status"]</th><th></th></tr></thead>
-        <tbody>
+    <table class="sb sb-stacked" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Họ tên", "Name"]</th><th scope="col" role="columnheader">@L["Vai trò", "Role"]</th><th scope="col" role="columnheader">@L["Định danh", "Identifier"]</th><th scope="col" role="columnheader">@L["Hồ sơ", "Profile"]</th><th scope="col" role="columnheader">@L["Trạng thái", "Status"]</th><th scope="col" role="columnheader"></th></tr></thead>
+        <tbody role="rowgroup">
         @foreach (var u in Model)
         {
-            <tr>
-                <td><b>@u.FullName</b></td>
-                <td>@L.Role(u.Role)@(u.Hub is null ? "" : $" – {u.Hub.Code}")</td>
-                <td class="mono small">@(u is LocalCustomer lc ? lc.PhoneNumber : u.Email)</td>
-                <td class="small">@(u switch { LocalCustomer => L["Khách nội địa", "Local customer"], ForeignTourist ft => $"{L["Khách du lịch", "Tourist"]} – {ft.Nationality} – {ft.PassportNumber}", _ => "–" })</td>
-                <td><span class="pill @(u.IsActive ? "pill-green" : "pill-gray")">@(u.IsActive ? L["Hoạt động", "Active"] : L["Đã khoá", "Inactive"])</span></td>
-                <td class="text-end">
+            <tr role="row">
+                <td role="cell"><b>@u.FullName</b></td>
+                <td role="cell" data-label="@L["Vai trò", "Role"]">@L.Role(u.Role)@(u.Hub is null ? "" : $" – {u.Hub.Code}")</td>
+                <td role="cell" data-label="@L["Định danh", "Identifier"]" class="mono small">@(u is LocalCustomer lc ? lc.PhoneNumber : u.Email)</td>
+                <td role="cell" data-label="@L["Hồ sơ", "Profile"]" class="small">@(u switch { LocalCustomer => L["Khách nội địa", "Local customer"], ForeignTourist ft => $"{L["Khách du lịch", "Tourist"]} – {ft.Nationality} – {ft.PassportNumber}", _ => "–" })</td>
+                <td role="cell" data-label="@L["Trạng thái", "Status"]"><span class="pill @(u.IsActive ? "pill-green" : "pill-gray")">@(u.IsActive ? L["Hoạt động", "Active"] : L["Đã khoá", "Inactive"])</span></td>
+                <td role="cell" class="text-end">
                     <form method="post" action="/admin/users/@u.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!u.IsActive).ToString().ToLowerInvariant())">
                         <button class="btn btn-ghost btn-sm">@(u.IsActive ? L["Khoá", "Deactivate"] : L["Mở khoá", "Activate"])</button></form>
                 </td>
