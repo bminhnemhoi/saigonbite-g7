@@ -62,6 +62,12 @@ builder.Services.AddSession(o =>
 });
 builder.Services.AddControllersWithViews(o => o.Filters.Add<ErrorFilter>());
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = new[] { "text/css", "text/javascript", "application/javascript", "image/svg+xml" };
+});
+
 var app = builder.Build();
 
 await app.Services.PrepareDatabaseAsync(app.Configuration);
@@ -69,7 +75,15 @@ await app.Services.PrepareDatabaseAsync(app.Configuration);
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/error/500");
 app.UseStatusCodePagesWithReExecute("/error/{0}");
-app.UseStaticFiles();
+// Compress public assets only. Dynamic HTML can contain antiforgery tokens.
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/css")
+    || context.Request.Path.StartsWithSegments("/lib")
+    || context.Request.Path.StartsWithSegments("/img"),
+    assets => assets.UseResponseCompression());
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=3600"
+});
 app.UseRouting();
 app.UseSession();
 app.UseAuthentication();

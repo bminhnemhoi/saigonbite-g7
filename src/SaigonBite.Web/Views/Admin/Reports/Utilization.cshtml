@@ -44,6 +44,7 @@
     </div>
 </div>
 @section Scripts {
+<script src="~/lib/chart/chart.umd.min.js" asp-append-version="true"></script>
 <script>
 const themeColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 new Chart(document.getElementById('prep'), {
