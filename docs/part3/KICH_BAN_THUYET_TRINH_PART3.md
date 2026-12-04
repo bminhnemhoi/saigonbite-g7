@@ -57,7 +57,7 @@ Cả nhóm thống nhất: sơ đồ vẽ đúng ký hiệu UML chuẩn, đen tr
 | **Strategy (Hình 3.3)** | UML class diagram. `«interface»`; mũi tên nét đứt đầu tam giác rỗng là *hiện thực interface*; hình thoi rỗng với nhãn `1..*` là resolver *giữ nhiều* strategy; mũi tên nét đứt đầu nhọn là *phụ thuộc* | `ZaloPayStrategy` nét đứt là phần Change Request. `VnPayCheckoutStrategy` dùng `VnPaySandbox` khi host có key, và dùng `VnPayStrategy` mô phỏng khi không có key |
 | **ERD (Hình 3.4, 3.5)** | Bảng và khoá ngoại | **Không vẽ tay**: script đọc `INFORMATION_SCHEMA` và `sys.foreign_keys` từ chính database mà EF Core migration tạo ra, nên đúng 16 bảng, 18 khoá ngoại thật |
 | **State diagram (slide 6)** | UML state machine từ Part 2 | 8 bước chuyển của mục C trong đề; mỗi mũi tên ghi vai trò được phép và điều kiện |
-| **Deployment (Hình 3.6)** | UML deployment node (khối 3D) | Trình duyệt → web server (Somee/IIS) → SQL Server; trình duyệt chuyển sang trang VNPay; VNPay gọi IPN có chữ ký về server; server gọi API hoàn tiền |
+| **Deployment (Hình 3.6)** | UML deployment node (khối 3D) | Trình duyệt → Azure App Service → SQL Server; trình duyệt chuyển sang trang VNPay; VNPay gọi IPN có chữ ký về server; server gọi API hoàn tiền |
 
 ---
 
@@ -198,11 +198,11 @@ Cả nhóm thống nhất: sơ đồ vẽ đúng ký hiệu UML chuẩn, đen tr
 > Cột Pass/Fail trong báo cáo được sinh từ file kết quả TRX, không gõ tay.
 
 ### Slide 12 – Bàn giao · MINH · 11:35 → 12:10
-> Mã nguồn nộp là **tag v1.0.0** trên GitHub, cũng là commit đang chạy trên Somee; bản zip của tag nộp kèm để dự phòng.
+> Mã nguồn nộp là **tag v1.0.0** trên GitHub và có ZIP dự phòng. Bản Azure có các cập nhật cho buổi chấm.
 >
 > Số commit trên slide đếm theo tác giả trong Git. Các commit UC1 do em chuẩn bị thành bản vá; Khánh chạy test rồi đưa lên main, nên Git ghi em là tác giả và Khánh là người commit. Phần sau đó – VNPay, sửa R1, giao diện, CI, deploy – Khánh tự viết và commit. Mục 3.1 của báo cáo ghi rõ điều này.
 >
-> App deploy trên Somee; vì hosting miễn phí có thể ngủ hoặc hết hạn, nhóm nộp kèm video. Báo cáo Part 3 có đủ so sánh thiết kế với Part 2, Change Request Impact Note, test plan, EP/BVA, test chuyển trạng thái sai, bằng chứng, RTM và deploy.
+> App chạy trên Azure. Nhóm nộp kèm video để lưu bằng chứng của bản nộp. Báo cáo Part 3 có đủ so sánh thiết kế với Part 2, Change Request Impact Note, test plan, EP/BVA, test chuyển trạng thái sai, bằng chứng, RTM và deploy.
 
 ### Slide 13 – Kết · KHÁNH · 12:10 → 12:30
 > Dạ phần trình bày của nhóm em đến đây là hết. Em và Minh sẵn sàng trả lời câu hỏi của thầy về use case của từng người. Em cảm ơn thầy.
@@ -232,7 +232,7 @@ dotnet run --project src/SaigonBite.Web        # http://localhost:5080
 | Admin | admin@saigonbite.vn | Admin@2026 |
 
 Mở sẵn thêm 3 tab:
-- Somee: https://saigonbite-g7.somee.com/ (mở trước vài phút để host thức dậy);
+- [Trang dùng thử Azure](https://saigonbite-g7.azurewebsites.net/demo);
 - video `SaigonBite_Part3_Demo.mp4`;
 - báo cáo PDF.
 
@@ -284,44 +284,21 @@ Mốc thời gian là vị trí tương ứng trong video. Nếu demo trực ti�
 | ~6:15 | **Hub utilization (R2)** | Số đơn, thời gian chuẩn bị, tải, giảm giá Bếp vắng; Hub GV ngừng vẫn có (FR26) |
 | 6:29 | Màn kết | 160/160 unit test · 8/8 Playwright |
 
-### C.4 Demo lại trên web đã deploy (Somee)
+### C.4 Demo lại trên Azure
 
-Địa chỉ: **https://saigonbite-g7.somee.com/**. Somee là hosting miễn phí nên lần mở đầu có thể mất 10–20 giây, và trang có banner quảng cáo của Somee. Dữ liệu trên Somee dùng chung và giữ lại qua các lần thử, giờ là giờ thật. Vì vậy tổng tiền có thể khác 205.000 nếu tải bếp đã thay đổi hoặc đang giờ cao điểm.
+Mở [trang dùng thử Azure](https://saigonbite-g7.azurewebsites.net/demo). Chọn vai khách nội địa hoặc du lịch để bắt đầu. Các nút trên đơn dẫn qua Bếp, Quản trị, Shipper và về màn hình khách. Có lối vào thẳng Bếp & sức chứa, Tổng quan, Doanh thu và Hiệu suất bếp.
 
-**1. Tài khoản**
-- Trang **Đăng nhập** → bấm **Xem tài khoản demo**: hiện hai tài khoản khách công khai (khách nội địa `demo-local@…`, khách du lịch `demo-tourist@…`) kèm mật khẩu.
-- Admin, bếp, shipper trên Somee dùng mật khẩu riêng do Khánh đặt. Khánh tự đăng nhập các vai này; nếu không có mật khẩu thì làm các vai này trên bản local.
-
-**2. Khách nội địa trả bằng VNPay Sandbox – KHÁNH** *(đây là phần Tier 4 (a) chạy thật)*
-1. Đăng nhập tài khoản demo khách nội địa → chọn khu vực **Landmark 81** → **Hub TD** → thêm vài món (tối thiểu 50.000) → **Thanh toán**.
-2. Chọn **VNPay** → **Đặt đơn**. Trình duyệt chuyển sang trang test của VNPay.
-   - Dưới chữ VNPay ở trang checkout vẫn hiện "Thanh toán ngay (mô phỏng)". Đây là nhãn cũ chưa đổi; host đang có key nên luồng là sandbox thật.
-3. Ở trang VNPay chọn **Thẻ nội địa và tài khoản ngân hàng** → ngân hàng **NCB** → nhập:
-   - Số thẻ: `9704198526191432198`
-   - Tên chủ thẻ: `NGUYEN VAN A`
-   - Ngày phát hành: `07/15`
-   - Bấm Tiếp tục → đồng ý điều khoản → OTP: `123456` → Thanh toán.
-4. VNPay chuyển về SaigonBite. Nếu trang đơn còn ghi *"Chờ VNPay xác nhận"* thì đợi vài giây rồi tải lại: IPN đến thì trạng thái thành **Đã thanh toán**, kèm mã giao dịch VNPay.
-5. Nói: "Trạng thái chỉ đổi khi VNPay gọi IPN có chữ ký đúng, kiểm cả số tiền và mã đơn; trang return không tự ghi đã thanh toán."
-6. Nếu mạng phòng demo không vào được trang VNPay (máy nhóm từng bị timeout ở một số mạng), chiếu ảnh chụp lần thanh toán thành công và mở code `VnPaySandbox.cs`, `VnPayController.cs` để giải thích.
-
-**3. Khách du lịch trả bằng PayPal (mô phỏng) – KHÁNH**
-Đăng nhập tài khoản demo khách du lịch → Hub TD → thêm món → nhập WELCOME10 → chọn **PayPal** → Đặt đơn → trang duyệt mô phỏng → **Approve** → đơn có capture ID.
-
-**4. Bếp, shipper, admin trên Somee – KHÁNH (nếu có mật khẩu)**
-Các bước giống mục C.2 từ mốc ~3:15: bếp xác nhận → nấu → sẵn sàng; admin gán shipper; shipper lấy hàng → xác nhận thu tiền → giao xong.
-
-**5. UC2, dashboard, R2 – MINH**
-Với mật khẩu admin của Somee, các bước giống mục C.3. Lưu ý:
-- Nếu đã tạo hub NB ở lần thử trước thì đổi sang mã khác, ví dụ `NB2`.
-- Đừng ngừng các hub thật (BT, D1, Q7, TD) trên Somee, để buổi demo sau vẫn còn đủ dữ liệu.
+- **UC1 và giao hàng:** thực hiện theo [hướng dẫn chấm](GRADING_DEMO.md).
+- **VNPay Sandbox:** chọn phương thức mang nhãn **VNPay Sandbox** khi Azure đã cấu hình merchant. Theo dõi đến bước IPN như trong [hướng dẫn Sandbox](VNPAY_SANDBOX.md).
+- **PayPal:** ở vai khách du lịch, chọn PayPal để thử trang duyệt mô phỏng.
+- **UC2 và báo cáo:** dùng bếp mẫu khi thử chỉnh sức chứa. Dữ liệu vận hành trên Azure được dùng chung giữa các phiên chấm.
 
 ### C.5 Sự cố thường gặp
 
 | Sự cố | Cách xử lý |
 |---|---|
-| Somee chậm hoặc ngủ | Dùng bản local đã mở sẵn |
-| Máy local lỗi | Chuyển sang Somee; nếu cũng lỗi thì chiếu video đúng mốc ở bảng C.2, C.3 và nói theo |
+| Azure không vào được | Dùng bản local đã mở sẵn |
+| Máy local lỗi | Chuyển sang Azure hoặc chiếu video theo bảng C.2 và C.3 nếu mất mạng |
 | Trang VNPay không mở được | Chiếu ảnh thanh toán thành công, giải thích luồng ký và IPN bằng code |
 | Tổng không ra 205.000 | Kiểm tra giờ cao điểm (R1 = 20% phí giao theo BR4) hoặc tải Hub TD đã ≥ 30% (mất Bếp vắng); giải thích bằng luật tương ứng |
 | Bị đăng xuất khi đổi vai | Dùng profile trình duyệt riêng cho từng vai |

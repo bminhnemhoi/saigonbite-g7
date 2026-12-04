@@ -39,7 +39,7 @@ BR10 order. Kitchen staff, shippers and the System Admin each have their own pag
 
 | | Owner | Scope |
 |---|---|---|
-| **UC1 Place and Manage Orders** | Lê Xuân Khánh (524H0055) | place, track, edit and cancel orders · pricing and payment module BR1–BR14 · Manage Deliveries · Revenue Report R1 · Tier 4 (a) VNPay Sandbox · Change Request (ZaloPay) · GitHub Actions · Somee deployment |
+| **UC1 Place and Manage Orders** | Lê Xuân Khánh (524H0055) | place, track, edit and cancel orders · pricing and payment module BR1–BR14 · Manage Deliveries · Revenue Report R1 · Tier 4 (a) VNPay Sandbox · Change Request (ZaloPay) · GitHub Actions · triển khai Azure |
 | **UC2 Manage Hubs & Capacity** | Ngô Bình Minh (524H0169) | hub CRUD and live load · Hub Utilization Report R2 · accounts, menu, vouchers, heavy-rain flag · Tier 4 (b) admin dashboard |
 | Tier 4 (c) Playwright E2E tests | both | Local and Tourist orders, kitchen and shipper transitions, an invalid transition, R1 and R2 |
 
@@ -50,9 +50,9 @@ BR10 order. Kitchen staff, shippers and the System Admin each have their own pag
 | Web | ASP.NET Core MVC (.NET 8), Razor views, Bootstrap 5.3, Chart.js, cookie authentication with roles, Vietnamese / English switch |
 | Business rules | `SaigonBite.Business`: `PricingService` (BR1–BR12), `OrderStateMachine`, payment strategies and `PaymentStrategyResolver` (BR13, BR14) |
 | Data | Entity Framework Core 8 Code First, SQL Server (2019, 2022, Express or LocalDB) |
-| Payments | VNPay Sandbox (live on the hosted app), PayPal Orders v2 client (simulated approval without keys) |
+| Payments | VNPay Sandbox when a merchant is configured, PayPal Orders v2 client (simulated approval without keys) |
 | Tests | xUnit (160 unit tests), Playwright for .NET (8 end-to-end tests), GitHub Actions |
-| Hosting | Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express) |
+| Hosting | Azure App Service (Linux, ASP.NET Core 8) + Azure SQL Database |
 
 The solution has three projects, one per layer. Controllers only read the request and call one service; every
 business rule lives in `SaigonBite.Business`. More detail: [src/README.md](src/README.md).
@@ -201,10 +201,7 @@ A short tour that covers both use cases:
 Two hubs show the capacity rules straight away: the demo data leaves Hub D1 full (92%, no new orders) and
 Hub TD quiet (20%, 10% off).
 
-**Hosted app.** The sign-in page of <https://saigonbite-g7.somee.com/> lists two public customer accounts
-(one Local Customer, one Foreign Tourist). The admin, kitchen and shipper accounts of the hosted copy have private
-passwords; every role can be tried on a local run with the accounts above. A free host may take a few seconds to
-wake up on the first request.
+**Bản chạy online.** Mở [trang dùng thử Azure](https://saigonbite-g7.azurewebsites.net/demo). Các nút chọn vai trò dùng tài khoản mẫu cho khách, bếp, quản trị và shipper.
 
 ## Configuration
 
@@ -310,25 +307,9 @@ The TRX and HTML results are kept as the run's artifact `saigonbite-part3-verifi
 
 ## Deployment
 
-The hosted copy runs on Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express). To deploy to a similar host:
+Ứng dụng online dùng Azure App Service cho Linux và Azure SQL Database. Đặt chuỗi kết nối trong Application Settings hoặc Connection strings của App Service và cấu hình ASP.NET Core 8. Build với `dotnet publish src/SaigonBite.Web -c Release`, nén nội dung thư mục publish, rồi triển khai gói ZIP vào App Service.
 
-1. Create an empty SQL Server database on the host and note its connection string.
-2. Build the package:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools/deploy/publish.ps1 -ConnectionString "<host connection string>"
-   ```
-
-   It writes `publish/app/` and `publish/SaigonBite-publish.zip`. The connection string (and PayPal keys, if
-   given with `-PayPalClientId` and `-PayPalSecret`) go only into `publish/app/web.config` as environment
-   variables; `publish/` is ignored by Git.
-3. Add the other host settings to the same `environmentVariables` block of `web.config` or the host's panel:
-   the `Seed:*Password` keys (before the first start), `Demo:PublicCustomerPassword` if wanted, and the four
-   `VnPay` keys.
-4. Upload the content of `publish/app/` to the site's `wwwroot`. The first request applies the migration and
-   loads the demo data.
-
-Keep the configured `web.config` out of Git and change hosting passwords after the course.
+App tự áp dụng migration khi khởi động. Chỉ bật dữ liệu mẫu và đổi vai trực tiếp trên môi trường dùng thử. Xem [cấu hình dùng thử](docs/part3/GRADING_DEMO.md) và [cấu hình VNPay Sandbox trên Azure](docs/part3/VNPAY_SANDBOX.md).
 
 ## Troubleshooting
 

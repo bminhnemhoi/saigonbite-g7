@@ -9,31 +9,24 @@ SOURCE CODE (official submission)
 ------------------------------------------------------------------------
 GitHub repository:  https://github.com/bminhnemhoi/saigonbite-g7
 Release tag:        v1.0.0 (commit 85c0348) – https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0
-                    The hosted app runs this commit. Later commits on main add only documentation and the scripts
-                    that build the report; src and tests are identical to the tag.
+                    The Azure grading site includes later updates. Use the tag to reproduce this submission.
 Backup:             G7_PART3_SOURCE_v1.0.0.zip in this folder – the source of the tag (src, tests, tools, docs/part3, CI)
 Collaborators:      bminhnemhoi (524H0169), khanhle1406 (524H0055)
 
 ------------------------------------------------------------------------
 DEPLOYED APP
 ------------------------------------------------------------------------
-https://saigonbite-g7.somee.com/
-Somee Free hosting (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express). A free host can sleep for a few
-seconds on the first request or expire after the course; the video SaigonBite_Part3_Demo.mp4 and the tagged
-repository are the permanent evidence.
+https://saigonbite-g7.azurewebsites.net/demo
+Azure App Service (Linux, ASP.NET Core 8) and Azure SQL Database. The demo page
+opens the sample customer, kitchen, admin and rider roles directly.
+The tagged source and SaigonBite_Part3_Demo.mp4 record the original submission.
 
-Accounts on the hosted app:
-  Two public customer accounts (one Local Customer, one Foreign Tourist) are listed on the sign-in page under
-  "Xem tài khoản demo / View demo accounts", so both customer journeys can be tried on the hosted copy.
-  The seeded admin, kitchen and shipper accounts of the hosted copy have private passwords that are not in the
-  repository; every role can be tried with the seeded accounts of a local run (below) and is shown in the video.
-
-Payments on the hosted app:
-  VNPay  – live VNPay Sandbox for Local Customers. On the VNPay test page choose the domestic card, bank NCB,
-           card 9704198526191432198, name NGUYEN VAN A, date 07/15, OTP 123456 (VNPay's published sandbox card).
-           The payment becomes Paid when VNPay's signed IPN arrives; refresh the order page if it still shows
-           "Chờ VNPay xác nhận".
-  PayPal – simulated approval page, clearly labelled (no PayPal sandbox keys; see report section 3.2).
+Payments on the grading app:
+  VNPay mô phỏng – simulated checkout and refund within SaigonBite.
+  VNPay Sandbox – opens the provider's test gateway when configured on Azure.
+  A Sandbox payment becomes Paid when VNPay's signed IPN arrives. See
+  docs/part3/VNPAY_SANDBOX.md for the current Azure configuration and test steps.
+  PayPal – simulated approval, labelled in the app.
 
 ------------------------------------------------------------------------
 CLONE, DATABASE SETUP AND RUNNING LOCALLY
@@ -50,7 +43,7 @@ The full guide, with macOS/Linux notes and a troubleshooting table, is README.md
 2. Clone
      git clone https://github.com/bminhnemhoi/saigonbite-g7.git
      cd saigonbite-g7
-     git checkout v1.0.0                       (optional: src and tests on main are identical to the tag)
+     git checkout v1.0.0                       (to reproduce the original submission)
 
 3. Connection string
    The default in src/SaigonBite.Web/appsettings.json is
@@ -105,7 +98,7 @@ USE CASE OWNERSHIP
 ------------------------------------------------------------------------
 UC1  Place and Manage Orders (full CRUD)       Owner: Le Xuan Khanh – 524H0055
      also: pricing and payment module BR1–BR14, Manage Deliveries (F), Revenue report R1,
-           Tier 4 (a) VNPay Sandbox gateway, Change Request (ZaloPay), GitHub Actions, Somee deployment
+           Tier 4 (a) VNPay Sandbox gateway, Change Request (ZaloPay), GitHub Actions, deployment
 UC2  Manage Hubs & Capacity (full CRUD)        Owner: Ngo Binh Minh – 524H0169
      also: accounts (E), menu & brands (A), vouchers (C), heavy-rain flag, Hub Utilization report R2,
            Tier 4 (b) admin dashboard, Playwright harness
