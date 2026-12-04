@@ -790,3 +790,68 @@ table.sb th {
   gap: .5rem;
   color: var(--sb-forest);
 }
+
+.skip-link:focus {
+  position: fixed;
+  z-index: 1100;
+  inset: .5rem auto auto .5rem;
+  padding: .75rem 1rem;
+  background: var(--sb-surface);
+  border-radius: .5rem;
+}
+
+:where(main[tabindex="-1"]):focus { outline: none; }
+.rain-toggle { min-height: 44px; }
+
+.kv {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.order-price-line {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.order-price-line > :last-child {
+  flex: 0 0 auto;
+  text-align: end;
+}
+
+.pay.dis { opacity: 1; background: var(--sb-bg); }
+.pay:has(input:disabled) label { cursor: default; }
+
+@media (max-width: 575.98px) {
+  .report-filter[data-testid="dash-filter"] > button { grid-column: 1 / -1; }
+  .register-page .form-control { font-size: 1rem; }
+  .staff .kpi .ic { display: none; }
+  .staff .sb-lang a { display: inline-grid; place-items: center; min-height: 32px; }
+}
+
+[id^="dish-"],
+#cart {
+  scroll-margin-top: 82px;
+}
+
+.grading-buttons .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sb-workspace-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+}
+
+@media (max-width: 359.98px) {
+  .sb-workspace-link {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sb-workspace-link span { display: none; }
+}

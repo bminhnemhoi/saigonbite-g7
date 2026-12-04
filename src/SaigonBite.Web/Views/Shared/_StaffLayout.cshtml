@@ -13,6 +13,7 @@
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="staff">
+<a class="visually-hidden-focusable skip-link" href="#main-content">@L["Đến nội dung", "Skip to content"]</a>
 <aside class="side offcanvas-lg offcanvas-start" id="side" tabindex="-1" aria-labelledby="staff-nav-title">
     <div class="staff-sidebar-header">
         <a class="sb-logo" id="staff-nav-title" href="/"><img class="mk" src="~/img/brand/mark.svg" alt=""><span>Saigon<strong>Bite</strong></span></a>
@@ -80,7 +81,7 @@
         }
     </header>
     <partial name="_GradingBar" />
-    <main class="staff-content">
+    <main id="main-content" tabindex="-1" class="staff-content">
         <partial name="_Flash" />
         @RenderBody()
     </main>

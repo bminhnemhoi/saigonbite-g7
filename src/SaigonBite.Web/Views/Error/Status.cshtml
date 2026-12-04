@@ -1,4 +1,5 @@
 @{
+    Layout = "_Layout";
     var code = Context.Response.StatusCode;
     ViewData["Title"] = code == 403 ? L["Không có quyền", "Access denied"] : code == 404 ? L["Không tìm thấy", "Not found"] : L["Có lỗi xảy ra", "Something went wrong"];
 }

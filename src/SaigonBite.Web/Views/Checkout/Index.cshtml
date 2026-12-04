@@ -44,8 +44,8 @@
         <div class="cardx p-4">
             <div class="eyebrow mb-2">@L["Mã giảm giá", "Voucher"]</div>
             <div class="d-flex gap-2">
-                <input class="form-control" name="voucherCode" aria-label="@L["Mã giảm giá", "Voucher code"]" form="voucherForm" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
-                <button class="btn btn-navy voucher-apply" form="voucherForm" data-testid="voucher-apply">@L["Áp dụng", "Apply"]</button>
+                <input class="form-control" name="voucherCode" aria-label="@L["Mã giảm giá", "Voucher code"]" value="@cart.VoucherCode" placeholder="@L["Nhập mã (tối đa 1 mã mỗi đơn)", "Enter a code (one per order)"]" data-testid="voucher-input">
+                <button class="btn btn-navy voucher-apply" type="submit" formaction="/checkout/details" formnovalidate data-testid="voucher-apply">@L["Áp dụng", "Apply"]</button>
             </div>
             @if (Model.Quote.AppliedVoucherCode is not null)
             {
@@ -121,7 +121,7 @@
             <h2 class="section-title mb-2" style="font-size:18px">@L["Đơn của bạn", "Your order"] – @L.DisplayName(Model.Hub.Name)</h2>
             @foreach (var line in Model.Lines)
             {
-                <div class="d-flex justify-content-between small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
+                <div class="order-price-line small py-1"><span>@line.Quantity × @Name(line.Item)</span><span>@L.Money(line.LineTotal)</span></div>
             }
             <hr>
             <partial name="_Breakdown" model="new BreakdownVm(b, Model.DistanceKm, Model.Load.Load, Model.HeavyRain, Model.PricedAtLocal, Model.Quote.AppliedVoucherCode, Model.Quote.VoucherRejectedReason is null ? null : L[Model.Quote.VoucherRejectedReasonVi!, Model.Quote.VoucherRejectedReason])" />
@@ -131,4 +131,3 @@
     </div>
 </div>
 </form>
-<form method="post" action="/checkout/details" id="voucherForm">@Html.AntiForgeryToken()<input type="hidden" name="addressNote" value="@cart.AddressNote"></form>

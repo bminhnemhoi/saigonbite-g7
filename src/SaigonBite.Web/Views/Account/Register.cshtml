@@ -1,6 +1,8 @@
 @model string
 @{
+    Layout = "_Layout";
     ViewData["Title"] = L["Tạo tài khoản", "Create an account"];
+    ViewData["BodyClass"] = "register-page";
     ViewData["Wide"] = true;
     ViewData["NoFlash"] = true;
     var tourist = Model == "tourist";
@@ -21,19 +23,19 @@
         <div class="auth-card">
             <partial name="_Flash" />
             <h1 class="section-title mb-3" style="font-size:26px">@L["Tạo tài khoản", "Create an account"]</h1>
-            <div class="seg mb-4">
-                <a class="@(tourist ? "" : "on")" href="/account/register?type=local">@L["Khách nội địa", "Local customer"]</a>
-                <a class="@(tourist ? "on" : "")" href="/account/register?type=tourist" data-testid="tab-tourist">@L["Khách du lịch", "Foreign tourist"]</a>
-            </div>
+            <nav class="seg mb-4" aria-label="@L["Loại tài khoản", "Account type"]">
+                <a class="@(tourist ? "" : "on")" aria-current="@(tourist ? null : "page")" href="/account/register?type=local">@L["Khách nội địa", "Local customer"]</a>
+                <a class="@(tourist ? "on" : "")" aria-current="@(tourist ? "page" : null)" href="/account/register?type=tourist" data-testid="tab-tourist">@L["Khách du lịch", "Foreign tourist"]</a>
+            </nav>
             @if (!tourist)
             {
                 <form method="post" action="/account/register/local" class="d-flex flex-column gap-3">
                     @Html.AntiForgeryToken()
-                    <div><label class="form-label">@L["Họ và tên", "Full name"]</label><input class="form-control" name="fullName" value="@V("fullName")" required></div>
-                    <div><label class="form-label">@L["Số điện thoại", "Mobile number"]</label><input class="form-control" name="phone" value="@V("phone")" inputmode="numeric" placeholder="09xxxxxxxx" required>
-                        <div class="form-text">@L["10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.", "10 digits starting with 03, 05, 07, 08 or 09."]</div></div>
-                    <div><label class="form-label">@L["Mật khẩu", "Password"]</label><input class="form-control" type="password" name="password" minlength="8" autocomplete="new-password" required>
-                        <div class="form-text">@L["Ít nhất 8 ký tự.", "At least 8 characters."]</div></div>
+                    <div><label class="form-label" for="register-fullName">@L["Họ và tên", "Full name"]</label><input class="form-control" id="register-fullName" autocomplete="name" name="fullName" value="@V("fullName")" required></div>
+                    <div><label class="form-label" for="register-phone">@L["Số điện thoại", "Mobile number"]</label><input class="form-control" id="register-phone" autocomplete="tel-national" name="phone" value="@V("phone")" inputmode="tel" aria-describedby="register-phone-help" required>
+                        <div class="form-text" id="register-phone-help">@L["10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.", "10 digits starting with 03, 05, 07, 08 or 09."]</div></div>
+                    <div><label class="form-label" for="register-password">@L["Mật khẩu", "Password"]</label><input class="form-control" id="register-password" type="password" aria-describedby="register-password-help" name="password" minlength="8" autocomplete="new-password" required>
+                        <div class="form-text" id="register-password-help">@L["Ít nhất 8 ký tự.", "At least 8 characters."]</div></div>
                     <button class="btn btn-primary w-100">@L["Tạo tài khoản", "Create account"]</button>
                 </form>
             }
@@ -41,16 +43,16 @@
             {
                 <form method="post" action="/account/register/tourist" class="d-flex flex-column gap-3">
                     @Html.AntiForgeryToken()
-                    <div><label class="form-label">Full name</label><input class="form-control" name="fullName" value="@V("fullName")" required></div>
+                    <div><label class="form-label" for="register-fullName">@L["Họ và tên", "Full name"]</label><input class="form-control" id="register-fullName" autocomplete="name" name="fullName" value="@V("fullName")" required></div>
                     <div class="row g-2">
-                        <div class="col-6"><label class="form-label">Passport number</label><input class="form-control" name="passport" value="@V("passport")" maxlength="9" required>
-                            <div class="form-text">6–9 letters or digits.</div></div>
-                        <div class="col-6"><label class="form-label">Nationality</label><input class="form-control" name="nationality" value="@V("nationality")" required></div>
+                        <div class="col-6"><label class="form-label" for="register-passport">@L["Số hộ chiếu", "Passport number"]</label><input class="form-control" id="register-passport" aria-describedby="register-passport-help" name="passport" value="@V("passport")" maxlength="9" required>
+                            <div class="form-text" id="register-passport-help">@L["Từ 6 đến 9 chữ cái hoặc chữ số.", "6–9 letters or digits."]</div></div>
+                        <div class="col-6"><label class="form-label" for="register-nationality">@L["Quốc tịch", "Nationality"]</label><input class="form-control" id="register-nationality" name="nationality" value="@V("nationality")" required></div>
                     </div>
-                    <div><label class="form-label">E-mail</label><input class="form-control" type="email" name="email" value="@V("email")" required></div>
-                    <div><label class="form-label">Password</label><input class="form-control" type="password" name="password" minlength="8" autocomplete="new-password" required>
-                        <div class="form-text">At least 8 characters.</div></div>
-                    <button class="btn btn-primary w-100">Create account</button>
+                    <div><label class="form-label" for="register-email">@L["Email", "E-mail"]</label><input class="form-control" id="register-email" type="email" autocomplete="email" name="email" value="@V("email")" required></div>
+                    <div><label class="form-label" for="register-password">@L["Mật khẩu", "Password"]</label><input class="form-control" id="register-password" type="password" aria-describedby="register-password-help" name="password" minlength="8" autocomplete="new-password" required>
+                        <div class="form-text" id="register-password-help">@L["Ít nhất 8 ký tự.", "At least 8 characters."]</div></div>
+                    <button class="btn btn-primary w-100">@L["Tạo tài khoản", "Create account"]</button>
                 </form>
             }
             <p class="text-slate small mt-3">@L["Đã có tài khoản?", "Already registered?"] <a class="text-chili fw-semibold" href="@(tourist ? "/account/login?type=tourist" : "/account/login")">@L["Đăng nhập", "Sign in"]</a></p>

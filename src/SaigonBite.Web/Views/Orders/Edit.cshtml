@@ -3,7 +3,6 @@
 @{
     var order = (Order)ViewBag.Order;
     ViewData["Title"] = L["Sửa đơn", "Edit order"] + " " + order.Code;
-    var lines = Model.Lines.ToDictionary(l => l.Item.Id, l => l.Quantity);
     var codNeedsChange = order.PaymentMethod == PaymentMethod.CashOnDelivery && !Model.CashOnDeliveryAllowed;
     string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
 }
@@ -33,7 +32,8 @@
             @if (codNeedsChange)
             {
                 <div class="flash flash-err mt-3 mb-2"><i class="bi bi-cash-coin"></i><span>@L["Tổng mới vượt 1.000.000đ nên không thể trả tiền mặt. Hãy chọn phương thức khác:", "The new total is above 1,000,000 ₫, so cash is no longer possible. Choose another method:"]</span></div>
-                <select class="form-select" name="newMethod">
+                <label for="edit-payment-method" class="form-label">@L["Phương thức thanh toán mới", "New payment method"]</label>
+                <select id="edit-payment-method" class="form-select" name="newMethod">
                     @foreach (var m in Model.Methods.Where(m => m.Method is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal)
                         && m is not SaigonBite.Business.Payments.VnPay.VnPayCheckoutStrategy { IsSandboxEnabled: true }))
                     {
@@ -41,7 +41,7 @@
                     }
                 </select>
             }
-            <div class="d-flex gap-2 mt-4">
+            <div class="d-flex flex-wrap gap-2 mt-4">
                 <button class="btn btn-soft" name="action" value="preview">@L["Tính lại giá", "Recalculate"]</button>
                 <button class="btn btn-primary" name="action" value="save" data-testid="save-edit">@L["Lưu thay đổi", "Save changes"]</button>
             </div>

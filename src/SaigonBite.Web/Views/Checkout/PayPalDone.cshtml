@@ -2,17 +2,18 @@
 @{
     ViewData["Title"] = L["Đã thanh toán", "Payment confirmed"];
     var p = Model.Payment!;
+    var simulated = p.CaptureId?.StartsWith("SIMCAP", StringComparison.Ordinal) == true;
 }
 <div class="cardx p-4 p-md-5 mx-auto text-center" style="max-width:620px" data-testid="paypal-done">
     <div class="mx-auto mb-3" style="width:64px;height:64px;border-radius:50%;background:var(--sb-green-50);display:grid;place-items:center;color:var(--sb-green);font-size:32px"><i class="bi bi-check-lg"></i></div>
     <h1 class="section-title" style="font-size:26px">@L["Thanh toán thành công", "Payment confirmed"]</h1>
-    <p class="text-slate">@L[$"PayPal đã nhận tiền. {L.DisplayName(Model.Hub.Name)} sẽ xác nhận đơn ngay.", $"PayPal captured your payment. {L.DisplayName(Model.Hub.Name)} will confirm your order in a moment."]</p>
+    <p class="text-slate">@(simulated ? L["Đã xác nhận thanh toán mô phỏng.", "Your simulated payment is confirmed."] : L["PayPal đã xác nhận thanh toán.", "PayPal confirmed the payment."])</p>
     <dl class="kv text-start mx-auto my-4" style="max-width:420px">
         <dt>@L["Đơn hàng", "Order"]</dt><dd class="mono">@Model.Code</dd>
-        <dt>@L["Số tiền", "Amount"]</dt><dd>@L.Money(p.Amount) <span class="text-slate fw-normal">(US$@p.AmountUsd?.ToString("0.00"))</span></dd>
-        <dt>@L["Thanh toán qua", "Paid with"]</dt><dd>PayPal @(p.CaptureId?.StartsWith("SIMCAP") == true ? L["(mô phỏng)", "(simulated)"] : "sandbox")</dd>
-        <dt>PayPal order ID</dt><dd class="mono">@p.ProviderReference</dd>
-        <dt>Capture ID</dt><dd class="mono" data-testid="capture-id">@p.CaptureId</dd>
+        <dt>@L["Số tiền", "Amount"]</dt><dd>@L.Money(p.Amount) <span class="text-slate fw-normal">@if (p.AmountUsd is { } usd) { <text>(US$@usd.ToString("0.00", L.Culture))</text> }</span></dd>
+        <dt>@L["Thanh toán qua", "Paid with"]</dt><dd>PayPal @(simulated ? L["(mô phỏng)", "(simulated)"] : "sandbox")</dd>
+        <dt>@L["Mã đơn PayPal", "PayPal order ID"]</dt><dd class="mono">@p.ProviderReference</dd>
+        <dt>@L["Mã giao dịch", "Capture ID"]</dt><dd class="mono" data-testid="capture-id">@p.CaptureId</dd>
         <dt>@L["Trạng thái đơn", "Order status"]</dt><dd>@L.Status(Model.Status)</dd>
     </dl>
     <a class="btn btn-primary" href="/orders/@Model.Id">@L["Theo dõi đơn", "Track my order"]</a>

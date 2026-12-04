@@ -3,6 +3,7 @@
 @{
     var isLanding = ViewData["BodyClass"] as string == "sb-home-v5";
     var isLogin = ViewData["BodyClass"] as string == "login-page";
+    var isRegister = ViewData["BodyClass"] as string == "register-page";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isDemoPage = Context.Request.Path == "/demo";
     var isStaff = signedIn && !User.IsInRole("Customer");
@@ -22,6 +23,7 @@
 <body class="@(ViewData["BodyClass"] ?? "")">
 @if (ViewData["Bare"] is not true)
 {
+    <a class="visually-hidden-focusable skip-link" href="#main-content">@L["Đến nội dung", "Skip to content"]</a>
     <nav class="sb-nav" aria-label="@L["Điều hướng chính", "Main navigation"]">
         <a class="sb-logo" href="/" aria-label="SaigonBite"><img class="mk" src="~/img/brand/mark.svg" alt=""><div>Saigon<span>Bite</span></div></a>
         @if (isLanding)
@@ -61,7 +63,9 @@
             }
             @if (isStaff)
             {
-                <a class="btn btn-soft btn-sm" href="@staffPath">@L["Công việc", "Workspace"]</a>
+                <a class="btn btn-soft btn-sm sb-workspace-link" href="@staffPath" aria-label="@L["Về trang công việc", "Back to workspace"]">
+                    <i class="bi bi-grid" aria-hidden="true"></i><span>@L["Công việc", "Workspace"]</span>
+                </a>
             }
             else if (signedIn)
             {
@@ -84,7 +88,7 @@
                     </ul>
                 </div>
             }
-            else if (!isLogin && !isDemoPage)
+            else if (!isLogin && !isDemoPage && !isRegister)
             {
                 <a class="btn btn-soft btn-sm sb-login-link" href="/account/login" aria-label="@L["Đăng nhập", "Sign in"]">
                     @if (isLanding)
@@ -103,7 +107,7 @@
         <a class="btn btn-soft" href="/demo">@L["Dùng thử chấm bài", "Open grading demo"]</a>
     </div>
 }
-<main class="@(ViewData["Wide"] is true ? "" : "page")">
+<main id="main-content" tabindex="-1" class="@(ViewData["Wide"] is true ? "" : "page")">
     @if (ViewData["NoFlash"] is not true) { <partial name="_Flash" /> }
     @RenderBody()
 </main>

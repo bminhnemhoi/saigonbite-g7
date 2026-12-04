@@ -31,7 +31,11 @@ public class CheckoutController : AppController
     public async Task<IActionResult> Index()
     {
         var cart = _cart.Get();
-        if (cart.HubId is null || cart.Items.Count == 0) return Redirect("/hubs");
+        if (cart.HubId is null || cart.Items.Count == 0)
+        {
+            TempData["err"] = L["Giỏ hàng đang trống. Hãy chọn bếp và thêm món để tiếp tục.", "Your cart is empty. Choose a kitchen and add items to continue."];
+            return Redirect("/hubs");
+        }
         var areaId = await _area.CurrentIdAsync();
         try
         {
@@ -75,7 +79,11 @@ public class CheckoutController : AppController
         if (!Enum.TryParse<PaymentMethod>(method, out var selected) || !Enum.IsDefined(selected))
             return BadRequest();
         var cart = _cart.Get();
-        if (cart.HubId is null || cart.Items.Count == 0) return Redirect("/hubs");
+        if (cart.HubId is null || cart.Items.Count == 0)
+        {
+            TempData["err"] = L["Giỏ hàng đang trống. Hãy chọn bếp và thêm món để tiếp tục.", "Your cart is empty. Choose a kitchen and add items to continue."];
+            return Redirect("/hubs");
+        }
         cart.AddressNote = addressNote?.Trim();
         _cart.Save(cart);
         try
@@ -125,11 +133,22 @@ public class CheckoutController : AppController
     }
 
     [HttpGet("paypal/done/{orderId:int}")]
-    public async Task<IActionResult> PayPalDone(int orderId) => View(await _orders.GetAsync(orderId, Me));
+    public async Task<IActionResult> PayPalDone(int orderId)
+    {
+        var order = await _orders.GetAsync(orderId, Me);
+        return order.Payment is { Method: PaymentMethod.PayPal, Status: PaymentStatus.Paid }
+            ? View(order) : Redirect($"/orders/{orderId}");
+    }
 
     // Shown only when PayPal sandbox keys are not configured. Clearly marked as a simulation.
     [HttpGet("paypal/simulate")]
-    public async Task<IActionResult> PayPalSimulate(int orderId) => View(await _orders.GetAsync(orderId, Me));
+    public async Task<IActionResult> PayPalSimulate(int orderId)
+    {
+        var order = await _orders.GetAsync(orderId, Me);
+        return order.Payment is { Method: PaymentMethod.PayPal, Status: PaymentStatus.ApprovalRequired, ProviderReference: { } reference }
+            && reference.StartsWith("SIM-", StringComparison.Ordinal)
+            ? View(order) : Redirect($"/orders/{orderId}");
+    }
 
     private CheckoutRequest BuildRequest(Cart cart, int areaId) => new()
     {

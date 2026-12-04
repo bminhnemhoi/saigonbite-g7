@@ -99,8 +99,8 @@ a{color:inherit;text-decoration:none}
 .tl .it .dot{position:absolute;left:-34px;top:0;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--sb-line);display:grid;place-items:center;font-size:13px;color:var(--sb-mute)}
 .tl .it.done .dot{background:var(--sb-green);border-color:var(--sb-green);color:#fff}
 .tl .it.now .dot{background:var(--sb-chili);border-color:var(--sb-chili);color:#fff;box-shadow:0 0 0 6px rgba(228,87,46,.15)}
-.tl .it h6{margin:0;font-weight:700;font-size:15px} .tl .it small{color:var(--sb-slate)}
-.tl .it.todo h6{color:var(--sb-mute)}
+.tl .it h3{margin:0;font-weight:700;font-size:15px} .tl .it small{color:var(--sb-slate)}
+.tl .it.todo h3{color:var(--sb-mute)}
 /* admin */
 .side{width:244px;background:var(--sb-navy);min-height:100vh;color:#C9D4DF;padding:22px 16px;position:fixed;left:0;top:0;bottom:0}
 .side .sb-logo{color:#fff;margin:0 6px 26px}

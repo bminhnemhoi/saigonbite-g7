@@ -39,7 +39,7 @@
                 {
                     <div class="col-sm-6 d-flex align-items-center gap-2">
                         <span class="small flex-grow-1">@L.DisplayName(a.Name)</span>
-                        <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
+                        <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" aria-label="@L[$"Khoảng cách đến {L.DisplayName(a.Name)}", $"Distance to {L.DisplayName(a.Name)}"]" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
                     </div>
                 }
             </div>

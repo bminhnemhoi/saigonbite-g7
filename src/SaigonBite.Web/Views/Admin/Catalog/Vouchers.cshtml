@@ -19,9 +19,9 @@
                         <td role="cell" data-label="@L["Đơn tối thiểu", "Min. subtotal"]">@L.Money(v.MinSubtotal)</td>
                         <td role="cell" data-label="@L["Hiệu lực", "Valid"]" class="small">@L.Date(v.ValidFrom) → @L.Date(v.ValidTo)</td>
                         <td role="cell" data-label="@L["Trạng thái", "Status"]"><span class="pill @(v.IsActive ? "pill-green" : "pill-gray")">@(v.IsActive ? L["Đang chạy", "Active"] : L["Đã tắt", "Inactive"])</span></td>
-                        <td role="cell" class="text-end text-nowrap">
+                        <td role="cell" class="text-end">
                             <a class="btn btn-soft btn-sm" href="/admin/vouchers?edit=@v.Id">@L["Sửa", "Edit"]</a>
-                            <form class="d-inline" method="post" action="/admin/vouchers/@v.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!v.IsActive).ToString().ToLowerInvariant())">
+                            <form class="d-inline-block" method="post" action="/admin/vouchers/@v.Id/active">@Html.AntiForgeryToken()<input type="hidden" name="active" value="@((!v.IsActive).ToString().ToLowerInvariant())">
                                 <button class="btn btn-ghost btn-sm">@(v.IsActive ? L["Tắt", "Deactivate"] : L["Bật", "Activate"])</button></form>
                         </td>
                     </tr>

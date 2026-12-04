@@ -1,11 +1,12 @@
 @model Customer
 @{
+    Layout = "_Layout";
     ViewData["Title"] = L["Xác minh tài khoản", "Verify your account"];
     var local = Model is LocalCustomer;
     var target = Model is LocalCustomer lc ? lc.PhoneNumber : Model.Email;
 }
 <div class="cardx p-4 p-md-5 mx-auto my-3" style="max-width:520px">
-    <div class="eyebrow mb-1">@(local ? "OTP – SMS" : "E-mail code")</div>
+    <div class="eyebrow mb-1">@(local ? L["Mã SMS", "SMS code"] : L["Mã email", "Email code"])</div>
     <h1 class="section-title" style="font-size:24px">@L["Nhập mã 6 số", "Enter the 6-digit code"]</h1>
     <p class="text-slate">@L[$"Mã đã gửi tới {target}. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần.", $"We sent a code to {target}. It is valid for 5 minutes and allows 5 wrong attempts."]</p>
     @if (TempData["code"] is string code)
@@ -15,9 +16,10 @@
             <span class="mono fw-bold ms-1" data-code="@code">@code</span>
         </div>
     }
-    <form method="post" action="/account/verify/@Model.Id" class="d-flex gap-2">
+    <form method="post" action="/account/verify/@Model.Id" class="d-grid d-sm-flex gap-2">
         @Html.AntiForgeryToken()
-        <input class="form-control code-box text-center" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+        <label for="verification-code" class="visually-hidden">@L["Mã xác minh", "Verification code"]</label>
+        <input id="verification-code" class="form-control code-box text-center" name="code" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required autofocus>
         <button class="btn btn-primary px-4">@L["Xác minh", "Verify"]</button>
     </form>
     <form method="post" action="/account/verify/@Model.Id/resend" class="mt-3">
