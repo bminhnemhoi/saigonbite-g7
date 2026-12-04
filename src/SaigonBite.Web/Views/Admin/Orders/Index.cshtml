@@ -3,6 +3,9 @@
     OrderStatus? status = ViewBag.Status;
     int? hubId = ViewBag.HubId;
     var hubs = (List<Hub>)ViewBag.Hubs;
+    var grading = User.HasClaim(claim => claim.Type == GradingDemo.Claim);
+    var focus = grading ? Context.Session.GetInt32(GradingDemo.FocusKey) : null;
+    var demoRider = GradingDemo.Profiles.Single(profile => profile.Key == "shipper").Email;
     var shippers = (IReadOnlyList<User>)ViewBag.Shippers;
     ViewData["Title"] = status == OrderStatus.Ready ? L["Phân công shipper", "Shipper assignment"] : L["Đơn hàng", "Orders"];
     ViewData["Subtitle"] = L["Phân công người giao cho đơn đang chờ shipper.", "Assign an available rider to an order awaiting pickup."];
@@ -37,7 +40,7 @@
                         <form method="post" action="/admin/orders/@o.Id/assign" class="d-flex gap-2">
                             @Html.AntiForgeryToken()
                             <select class="form-select form-select-sm" name="shipperId" aria-label="@L["Chọn người giao", "Select a rider"]" required>
-                                @foreach (var s in shippers) { <option value="@s.Id" selected="@(User.FindFirst(GradingDemo.Claim) is not null && s.Email == GradingDemo.Profiles.Single(p => p.Key == "shipper").Email)">@s.FullName</option> }
+                                @foreach (var s in shippers) { <option value="@s.Id" selected="@(grading && s.Email == demoRider)">@s.FullName</option> }
                             </select>
                             <button class="btn btn-primary btn-sm" data-testid="assign-@o.Code" @(shippers.Count == 0 ? "disabled" : "")>@L["Giao", "Assign"]</button>
                         </form>
@@ -45,6 +48,12 @@
                     else
                     {
                         @(o.Shipper?.FullName ?? "–")
+                        @if (o.Id == focus && o.Status == OrderStatus.Ready && o.Shipper?.Email == demoRider)
+                        {
+                            <form method="post" asp-controller="Demo" asp-action="Switch" class="mt-2">
+                                <button class="btn btn-soft btn-sm text-wrap" name="role" value="shipper" data-testid="grade-next-shipper">@L["Mở đơn ở Shipper", "Open order as rider"]</button>
+                            </form>
+                        }
                     }
                 </td>
             </tr>

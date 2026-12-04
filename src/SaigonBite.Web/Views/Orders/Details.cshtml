@@ -40,15 +40,38 @@
 </div>
 @if (!stopped && Model.Status != OrderStatus.Delivered && !awaitingPayment && User.FindFirst(GradingDemo.Claim) is not null)
 {
-    <div class="grading-bar rounded mb-3">
-        <strong>@(Model.Status switch
-        {
-            OrderStatus.Placed or OrderStatus.Confirmed or OrderStatus.Preparing => L["Tiếp theo: Bếp xử lý đơn", "Next: the kitchen handles the order"],
-            OrderStatus.Ready => L["Tiếp theo: phân công hoặc nhận đơn giao", "Next: assign or pick up the order"],
-            _ => L["Tiếp theo: Shipper cập nhật giao hàng", "Next: the rider updates delivery"]
-        })</strong>
-        <a class="btn btn-soft" href="/demo?orderId=@Model.Id">@L["Mở các vai trò xử lý", "Open fulfilment roles"]</a>
-    </div>
+    var nextRole = Model.Status switch
+    {
+        OrderStatus.Placed or OrderStatus.Confirmed or OrderStatus.Preparing => "kitchen",
+        OrderStatus.Ready when Model.ShipperId is null => "admin",
+        _ => "shipper"
+    };
+    @if (nextRole == "kitchen" && Model.Hub.Code != GradingDemo.KitchenCode)
+    {
+        <div class="grading-bar rounded mb-3">
+            <span>@L["Vai Bếp dùng thử phụ trách Bếp Thủ Đức. Chọn Bếp Thủ Đức ở đơn tiếp theo để thử giao hàng.", "The demo kitchen role covers the Thủ Đức hub. Choose Thủ Đức on the next order to try delivery."]</span>
+            <a class="btn btn-soft" href="/demo">@L["Về trang dùng thử", "Back to demo home"]</a>
+        </div>
+    }
+    else
+    {
+        <form class="grading-bar rounded mb-3" method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="orderId" value="@Model.Id">
+            <input type="hidden" name="role" value="@nextRole">
+            <strong>@(nextRole switch
+            {
+                "kitchen" => L["Bước tiếp theo: Bếp xử lý đơn", "Next: the kitchen handles the order"],
+                "admin" => L["Bước tiếp theo: phân công shipper", "Next: assign a rider"],
+                _ => L["Bước tiếp theo: Shipper giao đơn", "Next: the rider delivers the order"]
+            })</strong>
+            <button class="btn btn-soft text-wrap" data-testid="grade-next-role">@(nextRole switch
+            {
+                "kitchen" => L["Mở đơn ở Bếp", "Open order in Kitchen"],
+                "admin" => L["Mở phân công", "Open assignment"],
+                _ => L["Mở đơn ở Shipper", "Open the rider’s order"]
+            })</button>
+        </form>
+    }
 }
 <div class="row g-4">
     <div class="col-lg-6">

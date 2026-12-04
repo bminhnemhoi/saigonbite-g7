@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -26,21 +27,42 @@ public sealed class GradingTests(E2EFixture fixture)
         await Expect(page.Locator("input[value=CashOnDelivery]")).ToBeCheckedAsync();
         var orderUrl = await Flows.PlaceAsync(page, "CashOnDelivery");
         var orderCode = (await page.Locator("h1 .mono").InnerTextAsync()).Trim();
-        await SwitchAsync(page, "kitchen");
+        await page.GetByTestId("grade-next-role").ClickAsync();
         await Expect(page.GetByTestId($"confirm-{orderCode}")).ToBeVisibleAsync();
         await Flows.KitchenMoveAsync(page, orderCode, "confirm", "prepare", "ready");
-        await SwitchAsync(page, "admin");
+        await page.GetByTestId("grade-next-assignment").ClickAsync();
         var rider = page.Locator($"tr[data-order={orderCode}] select");
         await Expect(rider.Locator("option:checked")).ToHaveTextAsync("Shipper demo");
         await page.GetByTestId($"assign-{orderCode}").ClickAsync();
-        await SwitchAsync(page, "shipper");
+        await page.GetByTestId("grade-next-shipper").ClickAsync();
         await page.GetByTestId($"pickup-{orderCode}").ClickAsync();
         await Expect(page.GetByTestId($"deliver-{orderCode}")).ToBeDisabledAsync();
         await page.GetByTestId($"cash-{orderCode}").ClickAsync();
         await page.GetByTestId($"deliver-{orderCode}").ClickAsync();
-        await SwitchAsync(page, "local");
+        await page.GetByTestId("grade-next-customer").ClickAsync();
         await Expect(page).ToHaveURLAsync(orderUrl);
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("Đã giao");
+
+        await page.GotoAsync("/demo");
+        await page.GetByTestId("grade-hubs").ClickAsync();
+        await Expect(page.GetByTestId("hub-table")).ToBeVisibleAsync();
+        await page.GotoAsync("/demo");
+        await page.GetByTestId("grade-revenue").ClickAsync();
+        await Expect(page.GetByTestId("r1-category")).ToBeVisibleAsync();
+        await page.GotoAsync("/demo");
+        await page.GetByTestId("grade-utilization").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/admin/reports/utilization$"));
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Báo cáo hiệu suất bếp");
+
+        await page.GetByTestId("grading-switch").ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Trang dùng thử" }).ClickAsync();
+        await page.GetByTestId("grade-resume").ClickAsync();
+        await Expect(page).ToHaveURLAsync(orderUrl);
+
+        await page.GotoAsync("/demo");
+        await page.GetByTestId("grade-local").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/hubs$"));
+        await Expect(page.GetByTestId("open-TD")).ToBeVisibleAsync();
 
         await SwitchAsync(page, "tourist");
         await Flows.AddItemsAsync(page, "TD", ("Phở bò tái", 2));

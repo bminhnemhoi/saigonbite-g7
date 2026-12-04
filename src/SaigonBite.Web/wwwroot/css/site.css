@@ -73,16 +73,9 @@
 .logo.zalopay{background:#0068FF;color:#fff;font-weight:700;font-size:12px;letter-spacing:-.01em}
 .logo.zalopay b{color:#7FD3FF;font-weight:800}
 
-.grading-hero { display: grid; grid-template-columns: 3fr 2fr; overflow: hidden; background: #fff4e1; }
-.grading-intro { align-self: center; padding: clamp(1.25rem, 4vw, 3rem); }
-.grading-hero img { width: 100%; height: 100%; min-height: 11rem; max-height: 17rem; object-fit: cover; object-position: center 66%; }
 .grading-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
 .grading-bar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .5rem 1rem; border-bottom: 1px solid var(--sb-line); background: var(--sb-bg); color: var(--sb-forest); }
-.grading-bar .btn, .grading-buttons .btn, .grading-buttons input { min-height: 44px; }
+.grading-bar .btn, .grading-buttons .btn { min-height: 44px; }
 [id^="order-"]:target { outline: 3px solid #377041; outline-offset: -3px; scroll-margin-top: 1rem; }
-@media (max-width: 575px) {
-    .grading-hero { grid-template-columns: 1fr; }
-    .grading-hero img { min-height: 0; height: 8rem; }
-}
 
 .grading-bar .dropdown-item { min-height: 44px; }

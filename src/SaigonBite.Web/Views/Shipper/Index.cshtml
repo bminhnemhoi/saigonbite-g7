@@ -1,5 +1,6 @@
 @model IReadOnlyList<Order>
 @{
+    var focus = User.HasClaim(claim => claim.Type == GradingDemo.Claim) ? Context.Session.GetInt32(GradingDemo.FocusKey) : null;
     ViewData["Title"] = L["Đơn được giao", "My deliveries"];
     ViewData["Subtitle"] = L["Chỉ shipper được Admin phân công mới thao tác được đơn. Đơn COD phải xác nhận đã thu tiền trước khi báo giao xong.",
                              "Only the rider the admin assigned can move an order. Confirm the cash before marking a COD order delivered."];
@@ -46,6 +47,12 @@
             else
             {
                 <div class="small text-slate">@L["Đơn đã kết thúc.", "This order is closed."]</div>
+                @if (o.Id == focus)
+                {
+                    <form method="post" asp-controller="Demo" asp-action="Switch" class="mt-2">
+                        <button class="btn btn-soft text-wrap" name="role" value="@(o.Customer is ForeignTourist ? "tourist" : "local")" data-testid="grade-next-customer">@L["Xem đơn trên màn hình khách", "View the customer’s order"]</button>
+                    </form>
+                }
             }
         </div>
     </div>

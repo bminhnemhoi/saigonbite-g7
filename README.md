@@ -14,9 +14,11 @@ sign in with a passport and email and pay by Apple Pay, PayPal or COD. Prices fo
 a quiet hub gives 10% off, a hub at 90% or more stops taking orders, and every price is calculated in the fixed
 BR10 order. Kitchen staff, shippers and the System Admin each have their own pages.
 
-- **Live app:** <https://saigonbite-g7.somee.com/>
-- **Release:** [v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) – the hosted app runs this tag.
-  The release page also holds the Part 3 report, slides, demo video and Team Workbook.
+## Dành cho thầy chấm bài
+
+[Mở bản dùng thử SaigonBite](https://saigonbite-g7.azurewebsites.net/demo). Thầy có thể đặt đơn với tài khoản mẫu, đổi vai để xử lý cùng một đơn, hoặc mở thẳng phần quản lý bếp và hai báo cáo. [Hướng dẫn chấm từng bước](docs/part3/GRADING_DEMO.md).
+
+[Bản nộp Part 3 có tag v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) lưu mã nguồn và tài liệu của lần nộp. Bản dùng thử trên Azure có các cải tiến thao tác sau lần nộp.
 
 ## Contents
 
@@ -97,8 +99,7 @@ cd saigonbite-g7
 git checkout v1.0.0        # optional: the exact code of the release
 ```
 
-`src` and `tests` on `main` are identical to the tag; later commits on `main` change only documentation and the
-scripts that build the report.
+Use the tag to reproduce the original submission. Use the Azure demo link above to try the updated grading workflow.
 
 ### 3. Point the app at your SQL Server
 

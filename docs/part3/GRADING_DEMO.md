@@ -1,14 +1,26 @@
 # Chấm thử SaigonBite
 
-Mở `/demo` trên bản triển khai dành cho chấm bài. Bấm **Đặt món như khách nội địa** hoặc **Đặt món như khách du lịch**. Chọn **Thủ Đức** để xử lý cùng đơn ở Bếp. Thêm món đến mức tối thiểu hiển thị ở checkout, chọn **Thanh toán khi nhận** và bấm **Đặt đơn**.
+[Mở trang dùng thử trên Azure](https://saigonbite-g7.azurewebsites.net/demo). Mỗi nút tự mở vai trò mẫu tương ứng.
 
-1. Ở trang theo dõi, bấm **Đổi vai trò** rồi chọn vai ngay trong danh sách.
-2. Vào **Bếp**, bấm **Nhận đơn**, **Bắt đầu nấu**, rồi **Báo sẵn sàng**.
-3. Bấm **Đổi vai trò**, chọn **Quản trị**, rồi phân công **Shipper demo**. Bảng điều khiển quản trị có liên kết **R1 Doanh thu** và **R2 Sử dụng bếp**. UC2 nằm ở **Bếp & sức chứa**.
-4. Đổi sang **Shipper**, xác nhận đã lấy món và thu tiền, rồi bấm **Giao xong**.
-5. Đổi về vai khách đã đặt để xem trạng thái **Đã giao**. Chọn vai khách còn lại để thử đặt đơn thứ hai.
+## Đặt, xử lý và theo dõi cùng một đơn
 
-Ở checkout khách nội địa, **VNPay mô phỏng** thanh toán ngay trong app. Hủy khi đơn còn ở **Đã đặt** hoặc **Bếp đã nhận** để kiểm tra hoàn tiền mô phỏng. **VNPay Sandbox** chỉ hiện dưới tên đó nếu host đã cấu hình cổng thử nghiệm. Giao dịch Sandbox phải nhận xác nhận từ cổng mới được đánh dấu đã thanh toán.
+1. Bấm **Đặt món như khách nội địa**. Chọn **Bếp Thủ Đức**, thêm **2 phở bò tái**, mở giỏ và chọn **Thanh toán khi nhận**. Bấm **Đặt đơn**.
+2. Trên trang theo dõi, bấm **Mở đơn ở Bếp**. Bấm lần lượt **Nhận đơn**, **Bắt đầu nấu**, **Báo sẵn sàng**.
+3. Bấm **Mở phân công shipper**. Kiểm tra dòng đơn được đánh dấu và bấm phân công **Shipper demo**.
+4. Bấm **Mở đơn ở Shipper**. Xác nhận đã lấy món, xác nhận thu tiền, rồi bấm **Giao xong**.
+5. Bấm **Xem đơn trên màn hình khách**. Kiểm tra cùng mã đơn đã chuyển sang **Đã giao**.
+
+Nếu muốn xem lại, mở **Đổi vai trò → Trang dùng thử → Xem lại đơn vừa thử**. Để thử vai khách khác, vào lại trang dùng thử và bấm **Đặt món như khách du lịch**.
+
+## Quản lý bếp và hai báo cáo
+
+- **Bếp & sức chứa** mở danh sách bếp. Bấm **Sửa** tại một bếp để xem cấu hình sức chứa, thương hiệu và khoảng cách phục vụ.
+- **Tổng quan vận hành** mở bảng điều khiển có bộ lọc thời gian và bếp.
+- **Báo cáo doanh thu** mở R1. **Báo cáo hiệu suất bếp** mở R2. Có thể đổi khoảng ngày rồi áp dụng bộ lọc ở mỗi trang.
+
+## Thử chỉnh sửa, hủy và hoàn tiền
+
+Đặt thêm một đơn. Với **Thanh toán khi nhận**, bấm **Sửa món** hoặc **Hủy đơn** khi đơn còn ở **Đã đặt**. Với khách nội địa, chọn **VNPay mô phỏng** để thử thanh toán trong app, rồi hủy khi đơn còn ở **Đã đặt** để kiểm tra trạng thái **Đã hoàn tiền**. **VNPay Sandbox** chỉ xuất hiện khi host đã cấu hình cổng thử nghiệm. Giao dịch Sandbox cần xác nhận từ cổng trước khi được đánh dấu đã thanh toán.
 
 ## Cấu hình cho người vận hành
 

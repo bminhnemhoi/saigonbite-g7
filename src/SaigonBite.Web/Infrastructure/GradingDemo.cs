@@ -11,6 +11,10 @@ public sealed class GradingDemo(IConfiguration config)
 {
     public const string Claim = "sb:grading";
     public const string FocusKey = "sb_grading_order";
+    public const string KitchenCode = "TD";
+    public const string StartArea = "Landmark 81 · Bình Thạnh";
+
+    public sealed record OrderSummary(string Code, OrderStatus Status, string CustomerRole);
     private DateTimeOffset EndsUtc => DateTimeOffset.TryParse(config["Grading:EndsUtc"],
         CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var value) ? value : default;
 
@@ -45,7 +49,7 @@ public sealed class GradingDemo(IConfiguration config)
     public async Task PrepareAsync(SaigonBiteDbContext db, DateTime now)
     {
         if (!Enabled) return;
-        var kitchen = await db.Hubs.SingleOrDefaultAsync(hub => hub.Code == "TD");
+        var kitchen = await db.Hubs.SingleOrDefaultAsync(hub => hub.Code == KitchenCode);
         if (kitchen is null) throw new InvalidOperationException("Grading requires the seeded TD hub.");
         var hasher = new PasswordHasher<User>();
         foreach (var profile in Profiles)

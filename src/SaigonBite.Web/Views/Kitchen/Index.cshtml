@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = L["Bảng đơn của bếp", "Kitchen board"];
     ViewData["Subtitle"] = L["Xác nhận, nấu, báo sẵn sàng. Từ chối đơn mới phải ghi lý do.", "Confirm, cook, mark ready. Rejecting a new order needs a reason."];
+    var focus = User.HasClaim(claim => claim.Type == GradingDemo.Claim) ? Context.Session.GetInt32(GradingDemo.FocusKey) : null;
     var cols = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready };
 }
 @section Actions { <a class="btn btn-soft btn-sm" href="/kitchen"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>@L["Làm mới", "Refresh"]</a> }
@@ -46,6 +47,12 @@
                     else
                     {
                         <div class="small"><i class="bi bi-bicycle me-1"></i>@(o.ShipperId is null ? L["Chờ Admin phân công shipper", "Waiting for the admin to assign a rider"] : L["Đã có shipper", "Rider assigned"])</div>
+                        @if (o.Id == focus && o.ShipperId is null)
+                        {
+                            <form method="post" asp-controller="Demo" asp-action="Switch" class="mt-2">
+                                <button class="btn btn-soft btn-sm text-wrap w-100" name="role" value="admin" data-testid="grade-next-assignment">@L["Mở phân công shipper", "Open rider assignment"]</button>
+                            </form>
+                        }
                     }
                 </div>
             }
