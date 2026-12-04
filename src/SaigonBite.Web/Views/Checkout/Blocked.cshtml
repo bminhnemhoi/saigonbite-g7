@@ -24,11 +24,11 @@
     }
     </div>
     <div class="d-flex flex-wrap gap-2 mt-4">
-        <a class="btn btn-soft" href="/hubs">@L["Quay lại danh sách bếp", "Back to all hubs"]</a>
+        <a class="btn btn-soft text-wrap" href="/hubs">@L["Quay lại danh sách bếp", "Back to all hubs"]</a>
         @if (alternatives.Count > 0)
         {
             <form method="post" asp-controller="Cart" asp-action="Clear">
-                <button class="btn btn-ghost text-danger" type="submit">@L["Xóa giỏ để đổi bếp", "Empty cart to switch kitchens"]</button>
+                <button class="btn btn-ghost text-danger text-wrap" type="submit">@L["Xóa giỏ để đổi bếp", "Empty cart to switch kitchens"]</button>
             </form>
         }
     </div>
