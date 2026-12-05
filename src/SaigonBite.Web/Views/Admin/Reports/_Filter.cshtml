@@ -3,6 +3,8 @@
     var hubs = (List<Hub>)ViewBag.Hubs;
     var dashboard = ViewData["Dashboard"] is true;
     var action = (string)ViewData["Action"]!;
+    var query = $"from={Model.From:yyyy-MM-dd}&to={Model.To:yyyy-MM-dd}"
+        + (Model.HubId is null ? "" : $"&hubId={Model.HubId}");
 }
 <form class="cardx p-3 mb-4 report-filter" method="get" action="@action" data-testid="@(dashboard ? "dash-filter" : null)">
     <div><label for="report-from" class="form-label small mb-1">@L["Từ ngày", "From"]</label><input id="report-from" class="form-control form-control-sm" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")"></div>
@@ -12,8 +14,20 @@
             @foreach (var h in hubs) { <option value="@h.Id" selected="@(Model.HubId == h.Id)">@L.DisplayName(h.Name)</option> }
         </select></div>
     <button class="btn btn-navy btn-sm">@L["Xem", "Apply"]</button>
-    @if (!dashboard)
+    @if (dashboard)
     {
-        <a class="btn btn-soft btn-sm" href="@action?from=@Model.From.ToString("yyyy-MM-dd")&to=@Model.To.ToString("yyyy-MM-dd")@(Model.HubId is null ? "" : "&hubId=" + Model.HubId)&format=csv"><i class="bi bi-download me-1"></i>@L["Tải CSV", "Download CSV"]</a>
+        var today = DateOnly.FromDateTime((DateTime)ViewBag.Now);
+        <div class="report-periods">
+            <a class="btn btn-soft btn-sm" href="/admin">@L["Hôm nay", "Today"]</a>
+            <a class="btn btn-soft btn-sm" href="/admin?from=@today.AddDays(-6).ToString("yyyy-MM-dd")&amp;to=@today.ToString("yyyy-MM-dd")">@L["7 ngày", "7 days"]</a>
+        </div>
+        <div class="report-shortcuts">
+            <a class="btn btn-soft btn-sm" href="/admin/reports/revenue?@query"><i class="bi bi-graph-up-arrow me-1" aria-hidden="true"></i>@L["Doanh thu", "Revenue"]</a>
+            <a class="btn btn-soft btn-sm" href="/admin/reports/utilization?@query"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>@L["Hiệu suất bếp", "Hub utilization"]</a>
+        </div>
+    }
+    else
+    {
+        <a class="btn btn-soft btn-sm" href="@action?@query&amp;format=csv"><i class="bi bi-download me-1"></i>@L["Tải CSV", "Download CSV"]</a>
     }
 </form>

@@ -46,7 +46,7 @@
 @section Scripts {
 <script src="~/lib/chart/chart.umd.min.js" asp-append-version="true"></script>
 <script>
-const themeColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+const themeColor = (token) => getComputedStyle(document.body).getPropertyValue(token).trim();
 new Chart(document.getElementById('prep'), {
   type: 'bar',
   data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => r.Hub.Code))),

@@ -5,7 +5,9 @@
     var isLogin = ViewData["BodyClass"] as string == "login-page";
     var isRegister = ViewData["BodyClass"] as string == "register-page";
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var isDemoPage = Context.Request.Path == "/demo";
+    var isDemoPage = Context.Request.RouteValues["controller"] as string == "Demo";
+    var useReportTheme = !isLanding && !isDemoPage;
+    var bodyClass = ViewData["BodyClass"] as string ?? "";
     var isStaff = signedIn && !User.IsInRole("Customer");
     var staffPath = User.IsInRole("Admin") ? "/admin" : User.IsInRole("KitchenStaff") ? "/kitchen" : "/shipper";
     var isCustomer = User.IsInRole("Customer");
@@ -17,10 +19,14 @@
 <html lang="@L.Code">
 <head>
     <partial name="_Head" />
+    @if (useReportTheme)
+    {
+        <link href="~/css/report-theme.css" rel="stylesheet" asp-append-version="true">
+    }
     <title>@(ViewData["Title"] is string t ? t + " – SaigonBite" : "SaigonBite")</title>
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="@(ViewData["BodyClass"] ?? "")">
+<body class="@(useReportTheme ? (bodyClass + " report-ui").TrimStart() : bodyClass)">
 @if (ViewData["Bare"] is not true)
 {
     <a class="visually-hidden-focusable skip-link" href="#main-content">@L["Đến nội dung", "Skip to content"]</a>

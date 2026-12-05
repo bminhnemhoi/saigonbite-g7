@@ -10,14 +10,6 @@
     var stateOrder = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery };
 }
 <partial name="~/Views/Admin/Reports/_Filter.cshtml" model="f" view-data="ViewData" />
-<div class="d-flex flex-wrap gap-2 mb-4">
-    <a class="btn btn-soft btn-sm" href="/admin">@L["Hôm nay", "Today"]</a>
-    <a class="btn btn-soft btn-sm" href="/admin?from=@DateOnly.FromDateTime(now).AddDays(-6).ToString("yyyy-MM-dd")&to=@DateOnly.FromDateTime(now).ToString("yyyy-MM-dd")">@L["7 ngày", "7 days"]</a>
-    <div class="ms-auto d-flex flex-wrap gap-2">
-        <a class="btn btn-soft btn-sm" href="/admin/reports/revenue?@q"><i class="bi bi-graph-up-arrow me-1"></i>@L["Báo cáo doanh thu", "Revenue report"]</a>
-        <a class="btn btn-soft btn-sm" href="/admin/reports/utilization?@q"><i class="bi bi-bar-chart-line me-1"></i>@L["Hiệu suất bếp", "Hub utilization"]</a>
-    </div>
-</div>
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3"><div class="cardx kpi h-100"><div class="d-flex justify-content-between"><div><div class="lbl">@L["Đơn (trừ hủy, thất bại)", "Orders (excl. cancelled, failed)"]</div><div class="val" data-testid="kpi-orders">@Model.Revenue.OrdersCounted.ToString("N0", L.Culture)</div></div><div class="ic" style="background:var(--sb-chili-50);color:var(--sb-chili)"><i class="bi bi-receipt"></i></div></div><div class="dl text-slate">@L[$"{Model.Revenue.CancelledExcluded} hủy – {Model.Revenue.FailedExcluded} thất bại", $"{Model.Revenue.CancelledExcluded} cancelled – {Model.Revenue.FailedExcluded} failed"]</div></div></div>
@@ -82,9 +74,10 @@
 <script src="~/lib/chart/chart.umd.min.js" asp-append-version="true"></script>
 <script>
 (() => {
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
   Chart.defaults.font.family = '"Be Vietnam Pro","Segoe UI",Arial,sans-serif';
   Chart.defaults.color = css('--sb-slate');
+  Chart.defaults.animation = false;
   const days = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => d.Day.ToString("dd/MM"))));
   const rev = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(d => Math.Round(d.Revenue / 1_000_000m, 2))));
   new Chart(document.getElementById('trend'), {
@@ -95,16 +88,16 @@
   const stateLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => L.Status(s))));
   const stateData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stateOrder.Select(s => Model.OrdersByState.GetValueOrDefault(s))));
   new Chart(document.getElementById('states'), {
-    type: 'doughnut',
-    data: { labels: stateLabels, datasets: [{ data: stateData, backgroundColor: [css('--sb-blue'), css('--sb-chili'), css('--sb-amber'), css('--sb-green'), css('--sb-forest')], borderWidth: 0 }] },
-    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } } }
+    type: 'bar',
+    data: { labels: stateLabels, datasets: [{ data: stateData, backgroundColor: [css('--sb-blue'), css('--sb-blue'), css('--sb-chili'), css('--sb-green'), css('--sb-navy')], borderRadius: 6 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 }, grid: { color: css('--sb-line') } }, y: { grid: { display: false } } } }
   });
   const mixLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => L.Method(m.Method))));
   const mixData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Revenue.ByMethod.Select(m => Math.Round(m.Revenue / 1_000_000m, 2))));
   new Chart(document.getElementById('mix'), {
-    type: 'bar',
-    data: { labels: mixLabels, datasets: [{ data: mixData, backgroundColor: css('--sb-forest'), borderRadius: 6 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: css('--sb-line') } }, y: { grid: { display: false } } } }
+    type: 'doughnut',
+    data: { labels: mixLabels, datasets: [{ data: mixData, backgroundColor: [css('--sb-green'), '#a70761', '#0058a4', '#0b3482', css('--sb-slate'), css('--sb-amber')], borderWidth: 2 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
   });
 
   // Live load: refresh every 15 s without reloading the page.

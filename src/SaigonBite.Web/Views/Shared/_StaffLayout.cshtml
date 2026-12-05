@@ -9,10 +9,11 @@
 <html lang="@L.Code">
 <head>
     <partial name="_Head" />
+    <link href="~/css/report-theme.css" rel="stylesheet" asp-append-version="true">
     <title>@(ViewData["Title"] is string t ? t + " – SaigonBite" : "SaigonBite")</title>
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="staff">
+<body class="staff report-ui">
 <a class="visually-hidden-focusable skip-link" href="#main-content">@L["Đến nội dung", "Skip to content"]</a>
 <aside class="side offcanvas-lg offcanvas-start" id="side" tabindex="-1" aria-labelledby="staff-nav-title">
     <div class="staff-sidebar-header">
