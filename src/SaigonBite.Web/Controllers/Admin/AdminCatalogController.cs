@@ -5,10 +5,12 @@ using SaigonBite.Business.Catalog;
 using SaigonBite.Business.Common;
 using SaigonBite.Data.Entities;
 
+using SaigonBite.Web.Infrastructure;
+
 namespace SaigonBite.Web.Controllers.Admin;
 
 // Supporting use cases owned by 524H0169: Menu & brands (A), Vouchers (C), User accounts (E).
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = GradingDemo.FullAdminPolicy)]
 [Route("admin")]
 public class AdminCatalogController : AppController
 {

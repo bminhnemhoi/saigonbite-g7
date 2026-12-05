@@ -5,9 +5,10 @@
     var flow = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered };
     var reached = Model.History.Select(h => h.ToStatus).ToHashSet();
     var stopped = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed;
-    var awaitingVnPay = Model.Payment is { Method: PaymentMethod.VnPay, Status: PaymentStatus.ApprovalRequired };
+    var awaitingPayment = Model.Payment?.Status == PaymentStatus.ApprovalRequired;
+    var awaitingVnPay = awaitingPayment && Model.PaymentMethod == PaymentMethod.VnPay;
     var canCancel = !awaitingVnPay && Model.Status is (OrderStatus.Placed or OrderStatus.Confirmed);
-    var canEdit = !awaitingVnPay && Model.Status == OrderStatus.Placed && !(Model.Payment?.Status == PaymentStatus.Paid && Model.PaymentMethod != PaymentMethod.CashOnDelivery);
+    var canEdit = !awaitingPayment && Model.Status == OrderStatus.Placed && !(Model.Payment?.Status == PaymentStatus.Paid && Model.PaymentMethod != PaymentMethod.CashOnDelivery);
     string Note(OrderStatus s) => s switch
     {
         OrderStatus.Placed => L["Bạn đặt đơn", "You placed the order"],
@@ -20,7 +21,7 @@
     };
 }
 <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-    <a class="btn btn-soft btn-sm" href="/orders"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-soft btn-sm" href="/orders" aria-label="@L["Quay lại", "Back"]"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     <div class="flex-grow-1">
         <h1 class="section-title mb-0" style="font-size:24px"><span class="mono">@Model.Code</span> <span class="pill @L.StatusPill(Model.Status) align-middle" data-testid="status">@L.Status(Model.Status)</span></h1>
         <div class="small text-slate">@L["Đặt lúc", "Placed"] @L.DateTimeShort(Model.Snapshot.PlacedAtLocal) – @L.DisplayName(Model.Hub.Name)</div>
@@ -37,38 +38,80 @@
         </form>
     }
 </div>
+@if (!stopped && Model.Status != OrderStatus.Delivered && !awaitingPayment && User.FindFirst(GradingDemo.Claim) is not null)
+{
+    var nextRole = Model.Status switch
+    {
+        OrderStatus.Placed or OrderStatus.Confirmed or OrderStatus.Preparing => "kitchen",
+        OrderStatus.Ready when Model.ShipperId is null => "admin",
+        _ => "shipper"
+    };
+    @if (nextRole == "kitchen" && Model.Hub.Code != GradingDemo.KitchenCode)
+    {
+        <div class="grading-bar rounded mb-3">
+            <span>@L["Vai Bếp dùng thử phụ trách Bếp Thủ Đức. Chọn Bếp Thủ Đức ở đơn tiếp theo để thử giao hàng.", "The demo kitchen role covers the Thủ Đức hub. Choose Thủ Đức on the next order to try delivery."]</span>
+            <a class="btn btn-soft" href="/demo">@L["Về trang dùng thử", "Back to demo home"]</a>
+        </div>
+    }
+    else
+    {
+        <form class="grading-bar rounded mb-3" method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="orderId" value="@Model.Id">
+            <input type="hidden" name="role" value="@nextRole">
+            <strong>@(nextRole switch
+            {
+                "kitchen" => L["Bước tiếp theo: Bếp xử lý đơn", "Next: the kitchen handles the order"],
+                "admin" => L["Bước tiếp theo: phân công shipper", "Next: assign a rider"],
+                _ => L["Bước tiếp theo: Shipper giao đơn", "Next: the rider delivers the order"]
+            })</strong>
+            <button class="btn btn-soft text-wrap" data-testid="grade-next-role">@(nextRole switch
+            {
+                "kitchen" => L["Mở đơn ở Bếp", "Open order in Kitchen"],
+                "admin" => L["Mở phân công", "Open assignment"],
+                _ => L["Mở đơn ở Shipper", "Open the rider’s order"]
+            })</button>
+        </form>
+    }
+}
 <div class="row g-4">
     <div class="col-lg-6">
         <div class="cardx p-4 h-100">
-            <div class="eyebrow mb-3">@L["Trạng thái đơn", "Order status"]</div>
-            <div class="tl" data-testid="timeline">
+            <h2 class="eyebrow mb-3">@L["Trạng thái đơn", "Order status"]</h2>
+            <ol class="tl list-unstyled" data-testid="timeline">
                 @foreach (var s in flow)
                 {
                     var h = Model.History.LastOrDefault(x => x.ToStatus == s);
                     var cls = h is not null ? (Model.Status == s ? "now" : "done") : "todo";
                     if (stopped && h is null) { continue; }
-                    <div class="it @cls">
+                    <li class="it @cls" aria-current="@(Model.Status == s ? "step" : null)">
                         <div class="dot">@(h is not null ? Html.Raw("<i class='bi bi-check'></i>") : Html.Raw((Array.IndexOf(flow, s) + 1).ToString()))</div>
-                        <h6>@L.Status(s)</h6>
+                        <h3>@L.Status(s)</h3>
                         <small>@(h is not null ? $"{L.Time(h.AtLocal)} – {Note(s)} – {h.ActorName}" : Note(s))</small>
-                    </div>
+                    </li>
                 }
                 @if (stopped)
                 {
                     var h = Model.History.Last();
-                    <div class="it now"><div class="dot" style="background:var(--sb-red);border-color:var(--sb-red)"><i class="bi bi-x"></i></div>
-                        <h6>@L.Status(Model.Status)</h6><small>@L.Time(h.AtLocal) – @h.ActorName @(h.Note is null ? "" : ", " + h.Note)</small></div>
+                    <li class="it now" aria-current="step"><div class="dot" style="background:var(--sb-red);border-color:var(--sb-red)"><i class="bi bi-x"></i></div>
+                        <h3>@L.Status(Model.Status)</h3><small>@L.Time(h.AtLocal) – @h.ActorName @(h.Note is null ? "" : ", " + h.Note)</small></li>
                 }
-            </div>
-            <div class="small text-slate mt-2"><i class="bi bi-info-circle me-1"></i>@L["Chỉ hủy được khi đơn ở trạng thái Đã đặt hoặc Bếp đã nhận.", "You can cancel only while the order is Placed or Confirmed."]</div>
+            </ol>
+            @if (awaitingVnPay)
+            {
+                <p class="small text-slate mb-0">@L["Đơn đang chờ VNPay xác nhận. Tải lại trang để xem cập nhật.", "The order is waiting for VNPay confirmation. Reload to check for updates."]</p>
+            }
+            else if (canCancel)
+            {
+                <p class="small text-slate mb-0">@L["Bạn có thể hủy đơn trước khi bếp bắt đầu nấu.", "You can cancel before the kitchen starts cooking."]</p>
+            }
         </div>
     </div>
     <div class="col-lg-6">
         <div class="cardx p-4">
-            <div class="eyebrow mb-2">@L["Chi tiết đơn", "Order details"]</div>
+            <h2 class="eyebrow mb-2">@L["Chi tiết đơn", "Order details"]</h2>
             @foreach (var l in Model.Lines)
             {
-                <div class="d-flex justify-content-between py-1"><span>@l.ItemName <span class="text-slate">× @l.Quantity</span></span><span>@L.Money(l.LineTotal)</span></div>
+                <div class="order-price-line py-1"><span>@l.ItemName <span class="text-slate">× @l.Quantity</span></span><span>@L.Money(l.LineTotal)</span></div>
             }
             <hr>
             <partial name="_Breakdown" model="new BreakdownVm(Model.Price, Model.DistanceKm, Model.Snapshot.HubLoad, Model.Snapshot.HeavyRain, Model.Snapshot.PlacedAtLocal, Model.VoucherCode, IsSnapshot: true)" />
@@ -77,6 +120,10 @@
                 <dt>@L["Giao đến", "Deliver to"]</dt><dd>@Model.DeliveryAddress</dd>
                 <dt>@L["Thanh toán", "Payment"]</dt><dd>@L.Method(Model.PaymentMethod) – <span data-testid="payment-status">@(awaitingVnPay ? L["Chờ VNPay xác nhận", "Waiting for VNPay confirmation"] : L.PaymentStatus(Model.Payment!.Status))</span></dd>
                 @if (Model.Payment?.CaptureId is { } captureId) { <dt>@(Model.PaymentMethod == PaymentMethod.VnPay ? L["Mã giao dịch VNPay", "VNPay transaction"] : "PayPal capture")</dt><dd class="mono">@captureId</dd> }
+                @if (Model.Payment?.ProviderReference?.StartsWith("VNPAY-SIM-", StringComparison.Ordinal) == true)
+                {
+                    <dt>VNPay</dt><dd>@L["Giao dịch mô phỏng", "Simulated transaction"]</dd>
+                }
                 @if (Model.Payment?.RefundId is { } refundId) { <dt>@L["Mã hoàn tiền", "Refund ID"]</dt><dd class="mono">@refundId</dd> }
                 @if (Model.Shipper is not null) { <dt>Shipper</dt><dd>@Model.Shipper.FullName</dd> }
             </dl>

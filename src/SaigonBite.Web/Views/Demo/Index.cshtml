@@ -1,0 +1,80 @@
+@model GradingDemo.OrderSummary
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = L["Dùng thử SaigonBite", "Try SaigonBite"];
+}
+<header class="mb-4">
+    <h1 class="section-title">@ViewData["Title"]</h1>
+    <p class="mb-0 text-slate">@L["Chọn vai trò để vào ngay bằng tài khoản mẫu. Mọi thao tác trên trang này dùng dữ liệu demo.", "Choose a role to enter with a demo account. Everything on this page uses sample data."]</p>
+</header>
+
+@if (Model is not null)
+{
+    <form class="grading-bar rounded mb-3" method="post" asp-controller="Demo" asp-action="Switch">
+        <input type="hidden" name="role" value="@Model.CustomerRole">
+        <span><strong class="mono">@Model.Code</strong> <span class="pill @L.StatusPill(Model.Status)">@L.Status(Model.Status)</span></span>
+        <button class="btn btn-soft" data-testid="grade-resume">@L["Xem lại đơn vừa thử", "Resume your last order"]</button>
+    </form>
+}
+
+<section class="cardx p-3 p-sm-4 mb-3" aria-labelledby="demo-customer">
+    <h2 class="section-title" id="demo-customer">@L["Đặt và theo dõi đơn", "Place and track an order"]</h2>
+    <p>@L["Chọn Bếp Thủ Đức, thêm 2 phở bò tái rồi chọn Thanh toán khi nhận để thử trọn quy trình giao hàng.", "Choose the Thủ Đức kitchen, add two beef phở, then pay on delivery to try the full workflow."]</p>
+    <div class="grading-buttons">
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="local">
+            <input type="hidden" name="newOrder" value="true">
+            <button class="btn btn-primary w-100" data-testid="grade-local">@L["Đặt món như khách nội địa", "Order as a local customer"]</button>
+        </form>
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="tourist">
+            <input type="hidden" name="newOrder" value="true">
+            <button class="btn btn-soft w-100" data-testid="grade-tourist">@L["Đặt món như khách du lịch", "Order as a foreign tourist"]</button>
+        </form>
+    </div>
+    <p class="small text-slate mt-3 mb-0">@L["Muốn thử thanh toán và hoàn tiền? Chọn VNPay mô phỏng, đặt đơn rồi hủy khi đơn còn ở trạng thái Đã đặt.", "To try payment and refunds, use simulated VNPay, then cancel the order while it is still Placed."]</p>
+</section>
+
+<section class="cardx p-3 p-sm-4 mb-3" aria-labelledby="demo-staff">
+    <h2 class="section-title" id="demo-staff">@L["Xử lý đơn", "Fulfil an order"]</h2>
+    <p>@L["Sau khi đặt, dùng nút ở từng bước để chuyển từ Bếp sang Quản trị, Shipper rồi về màn hình khách.", "After placing an order, follow the buttons from Kitchen to Admin to Rider and back to the customer view."]</p>
+    <div class="grading-buttons">
+        @foreach (var profile in GradingDemo.Profiles.Where(p => p.Role != UserRole.Customer))
+        {
+            <form method="post" asp-controller="Demo" asp-action="Switch">
+                <input type="hidden" name="role" value="@profile.Key">
+                <button class="btn btn-soft h-100 w-100 text-start" data-testid="grade-@profile.Key">
+                    <strong>@GradingDemo.Label(profile.Key, L)</strong>
+                    <span class="d-block small">@(profile.Key switch
+                    {
+                        "kitchen" => L["Nhận đơn, bắt đầu nấu và báo sẵn sàng", "Accept, start cooking and mark ready"],
+                        "admin" => L["Phân công Shipper demo", "Assign the demo rider"],
+                        _ => L["Nhận món, thu tiền và giao xong", "Pick up, collect cash and deliver"]
+                    })</span>
+                </button>
+            </form>
+        }
+    </div>
+</section>
+
+<section class="cardx p-3 p-sm-4" aria-labelledby="demo-reports">
+    <h2 class="section-title" id="demo-reports">@L["Quản lý bếp và xem báo cáo", "Manage hubs and view reports"]</h2>
+    <div class="grading-buttons">
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="admin">
+            <button class="btn btn-soft w-100" name="destination" value="hubs" data-testid="grade-hubs">@L["Bếp & sức chứa", "Hubs & capacity"]</button>
+        </form>
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="admin">
+            <button class="btn btn-soft w-100" name="destination" value="dashboard">@L["Tổng quan vận hành", "Operations dashboard"]</button>
+        </form>
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="admin">
+            <button class="btn btn-soft w-100" name="destination" value="revenue" data-testid="grade-revenue">@L["Báo cáo doanh thu", "Revenue report"]</button>
+        </form>
+        <form method="post" asp-controller="Demo" asp-action="Switch">
+            <input type="hidden" name="role" value="admin">
+            <button class="btn btn-soft w-100" name="destination" value="utilization" data-testid="grade-utilization">@L["Báo cáo hiệu suất bếp", "Hub utilization report"]</button>
+        </form>
+    </div>
+</section>

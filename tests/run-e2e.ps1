@@ -20,6 +20,9 @@ dotnet build "$repo\SaigonBite.sln" -c Release -v q -nologo | Out-Null
 $env:ConnectionStrings__SaigonBite = "Server=$Server;Database=$Database;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
 $env:Clock__StartVietnamTime = (Get-Date).ToUniversalTime().AddHours(7).ToString("yyyy-MM-dd") + "T15:00:00"
 $env:Seed__HistoryDays = "14"
+$env:Grading__Enabled = 'true'
+$env:Grading__PublicRoles = 'true'
+$env:Grading__EndsUtc = [DateTimeOffset]::UtcNow.AddHours(1).ToString('o')
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 $web = Join-Path $repo "src\SaigonBite.Web"
 $app = Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$web`" -c Release --no-build --no-launch-profile --urls $Url" `

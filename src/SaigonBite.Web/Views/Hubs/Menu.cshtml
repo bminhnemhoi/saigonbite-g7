@@ -9,7 +9,7 @@
     string Name(MenuItem i) => L.IsVi ? i.Name : i.NameEn;
 }
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <a class="btn btn-soft btn-sm" href="/hubs"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-soft btn-sm" href="/hubs" aria-label="@L["Quay lại", "Back"]"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     <div>
         <h1 class="section-title mb-0" style="font-size:24px">@L.DisplayName(Model.Hub.Name)</h1>
         <div class="small text-slate">@Model.Hub.Address – @L.Km(option.DistanceKm) – @L["tải", "load"] @L.Percent(option.Load.Load)
@@ -28,19 +28,19 @@
                 <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-xl-3">
                     @foreach (var item in brand.Items)
                     {
-                        <div class="col">
+                        <div class="col" id="dish-@item.Id">
                             <div class="cardx p-3 h-100 dish @(item.IsAvailable ? "" : "sold")" data-item="@item.Name">
                                 <div class="imgw mb-2"><img src="~/img/food/@(item.ImageFile ?? "pho-bo-tai.jpg")" alt="@Name(item)" loading="lazy"></div>
                                 <div class="fw-semibold">@Name(item)</div>
                                 <div class="small text-slate mb-2" style="min-height:38px">@item.Description</div>
-                                <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
                                     <span class="price fw-bold">@L.Money(item.Price)</span>
                                     @if (item.IsAvailable)
                                     {
                                         <form method="post" action="/cart/add">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="hubId" value="@Model.Hub.Id"><input type="hidden" name="menuItemId" value="@item.Id">
-                                            <button class="btn btn-primary btn-sm" data-testid="add-@item.Id"><i class="bi bi-plus-lg"></i> @L["Thêm", "Add"]</button>
+                                            <button class="btn btn-primary btn-sm" aria-label="@L[$"Thêm {Name(item)}", $"Add {Name(item)}"]" data-testid="add-@item.Id"><i class="bi bi-plus-lg"></i> @L["Thêm", "Add"]</button>
                                         </form>
                                     }
                                     else
@@ -71,7 +71,7 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="menuItemId" value="@it.Id"><input type="hidden" name="back" value="/hubs/@Model.Hub.Id/menu#cart">
                         <div class="flex-grow-1 small"><div class="fw-semibold">@Name(it)</div><div class="text-slate">@L.Money(it.Price)</div></div>
-                        <input class="form-control form-control-sm qty-input" type="number" name="quantity" min="0" max="20" value="@line.Quantity" onchange="this.form.submit()" aria-label="Quantity">
+                        <input class="form-control form-control-sm qty-input" type="number" name="quantity" min="0" max="20" value="@line.Quantity" onchange="this.form.submit()" aria-label="@L["Số lượng", "Quantity"]">
                     </form>
                 }
                 <div class="sum-row mt-2"><span class="k">@L["Tạm tính", "Subtotal"]</span><span class="fw-bold">@L.Money(subtotal)</span></div>

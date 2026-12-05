@@ -12,7 +12,7 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 
 ## 1. Chuẩn bị (tối 29/11 và 6:30 sáng 30/11)
 
-1. **Chạy bản local là chính, Somee là dự phòng.** Bản local nhanh và không phụ thuộc mạng.
+1. **Mở bản Azure để chấm.** Dùng bản local làm dự phòng khi mạng gặp sự cố.
    ```powershell
    cd saigonbite-g7
    git pull; git checkout v1.0.0
@@ -31,8 +31,8 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
    | Shipper | shipper.an@saigonbite.vn | Staff@2026 |
    | Admin | admin@saigonbite.vn | Admin@2026 |
 
-   Bản Somee dùng mật khẩu riêng do Khánh đặt (xem tin nhắn riêng / readme.txt nộp eLearning).
-3. **VNPay Sandbox (Tier 4 a):** chạy trên bản Somee (host đã có key). Mở sẵn một tab Somee, bấm *Xem tài khoản demo* ở trang đăng nhập để lấy tài khoản khách nội địa. Thử trước một lần ở mạng của phòng demo; nếu trang VNPay không mở được thì dùng ảnh chụp lần thanh toán thành công.
+   Trên [Azure](https://saigonbite-g7.azurewebsites.net/demo), chọn vai mẫu ngay trên trang dùng thử.
+3. **VNPay Sandbox (Tier 4 a):** kiểm tra trên Azure theo [hướng dẫn Sandbox](VNPAY_SANDBOX.md). Chuẩn bị bằng chứng giao dịch đã xác minh trong hồ sơ.
    **PayPal:** nhóm không có key sandbox (không nhận được mã SMS). Nếu sau này có Client ID/Secret thì đặt trước:
    `dotnet user-secrets set "PayPal:ClientId" "<Client ID>" --project src/SaigonBite.Web` và
    `dotnet user-secrets set "PayPal:Secret" "<Secret>" --project src/SaigonBite.Web`. Không có key thì app dùng trang duyệt mô phỏng có ghi rõ – vẫn demo được, nói rõ với thầy.
@@ -73,7 +73,7 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 7. Đặt nhanh đơn thứ hai (2 × Cơm tấm) → **Huỷ đơn** → *Đã huỷ*. Nói: chỉ huỷ được khi Placed/Confirmed (BR16); đơn trả online thì hoàn tiền đủ. → *Delete*.
 
 ### VNPay Sandbox, PayPal, bếp, shipper – Khánh
-0. **VNPay trên Somee:** đăng nhập tài khoản demo khách nội địa → Hub TD → vài món → Thanh toán → chọn **VNPay** → Đặt đơn → trang test của VNPay → thẻ nội địa, ngân hàng NCB, thẻ test `9704198526191432198`, tên `NGUYEN VAN A`, ngày `07/15`, OTP `123456` → quay về SaigonBite. Tải lại trang đơn: thanh toán **Đã thanh toán** kèm mã giao dịch VNPay. Nói: link có chữ ký HMAC-SHA512, trạng thái chỉ đổi khi IPN có chữ ký đúng (VP-01, VP-03). Chữ "mô phỏng" dưới VNPay ở checkout là nhãn cũ chưa đổi.
+0. **VNPay Sandbox trên Azure:** làm theo [hướng dẫn Sandbox](VNPAY_SANDBOX.md). Đối chiếu trạng thái **Đã thanh toán** và mã giao dịch khi VNPay gửi IPN hợp lệ.
 1. Cửa sổ admin (bản local): **bật Mưa lớn** trên dashboard.
 2. Khách du lịch `emma.wilson@example.com`: Hub TD → 2 × Poke cá hồi, Salad gà nướng, Nước cam tươi (S = 320.000) → nhập **WELCOME10** → chỉ V = 28.800 (10 % của S − Q), phí giao 0 (BR6), mưa +10.000 → **269.000đ**.
 3. Chọn **PayPal** → Đặt đơn → trang duyệt PayPal **mô phỏng** (có ghi rõ) → **Approve** → trang *Payment confirmed* có Capture ID. Nói: không mở được tài khoản PayPal sandbox vì không nhận được mã SMS, nên cổng thật của nhóm là VNPay.
@@ -124,8 +124,8 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 
 | Sự cố | Cách xử lý |
 |---|---|
-| Somee chậm hoặc ngủ | Dùng bản local (đã mở sẵn) |
-| Máy local lỗi | Mở bản Somee; nếu cũng lỗi thì chiếu video demo |
+| Azure không vào được | Dùng bản local (đã mở sẵn) |
+| Máy local lỗi | Mở bản Azure hoặc chiếu video demo nếu mất mạng |
 | Trang VNPay Sandbox không mở được ở mạng phòng demo | Chiếu ảnh chụp lần thanh toán thành công và chỉ code VnPaySandbox, VnPayController; nói rõ trạng thái chỉ đổi khi có IPN |
 | PayPal | Luôn dùng trang mô phỏng có ghi rõ; nói lý do không có key sandbox |
 | Dữ liệu đã bị thay đổi khi tập | Chạy lại lệnh xoá DB ở mục 1 rồi `dotnet run` |

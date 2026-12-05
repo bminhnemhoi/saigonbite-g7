@@ -1,7 +1,7 @@
 @model HubUtilizationReport
 @{
     ViewData["Title"] = L["Báo cáo hiệu suất bếp", "Hub utilization report"];
-    ViewData["Subtitle"] = L["Số đơn đã xử lý, thời gian chuẩn bị TB (Confirmed → Ready), tải hiện tại và số lần giảm bếp vắng của từng bếp.", "Orders handled, average preparation time (Confirmed → Ready), current load and Quiet Kitchen discounts per hub."];
+    ViewData["Subtitle"] = L["So sánh số đơn, thời gian chuẩn bị và tải hiện tại của các bếp.", "Orders handled, average preparation time (Confirmed → Ready), current load and Quiet Kitchen discounts per hub."];
     ViewData["Action"] = "/admin/reports/utilization";
 }
 <partial name="~/Views/Admin/Reports/_Filter.cshtml" model="Model.Filter" view-data="ViewData" />
@@ -13,9 +13,9 @@
 <div class="row g-4">
     <div class="col-xl-7">
         <div class="cardx overflow-auto">
-            <table class="sb" data-testid="r2-table">
-                <thead><tr><th>Hub</th><th>@L["Đơn đã xử lý", "Orders handled"]</th><th>@L["Chuẩn bị TB", "Avg prep"]</th><th>@L["Tải hiện tại", "Current load"]</th><th>@L["Giảm bếp vắng", "Quiet discounts"]</th><th>@L["Nhận xét", "Reading"]</th></tr></thead>
-                <tbody>
+            <table class="sb sb-stacked" role="table" data-testid="r2-table">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Hub</th><th scope="col" role="columnheader">@L["Đơn đã xử lý", "Orders handled"]</th><th scope="col" role="columnheader">@L["Chuẩn bị TB", "Avg prep"]</th><th scope="col" role="columnheader">@L["Tải hiện tại", "Current load"]</th><th scope="col" role="columnheader">@L["Giảm bếp vắng", "Quiet discounts"]</th><th scope="col" role="columnheader">@L["Nhận xét", "Reading"]</th></tr></thead>
+                <tbody role="rowgroup">
                 @foreach (var r in Model.Rows)
                 {
                     var b = r.CurrentLoad.Band;
@@ -23,13 +23,13 @@
                         : b == LoadBand.Full ? L["Quá tải – nên tăng sức chứa", "Overloaded – add capacity"]
                         : b == LoadBand.Quiet ? L["Vắng – giảm giá kéo đơn", "Quiet – discounts pull demand"]
                         : L["Ổn định", "Healthy"];
-                    <tr data-hub="@r.Hub.Code">
-                        <td><b>@L.DisplayName(r.Hub.Name)</b>@if (!r.Hub.IsActive) { <span class="pill pill-gray ms-1">@L["Ngưng", "Inactive"]</span> }</td>
-                        <td>@r.OrdersHandled.ToString("N0", L.Culture)</td>
-                        <td>@(r.AvgPrepMinutes?.ToString("0.0", L.Culture) ?? "–") @L["phút", "min"]</td>
-                        <td>@(r.Hub.IsActive ? L.Percent(Math.Round(r.CurrentLoad.Load, 4)) : "–")</td>
-                        <td>@r.QuietKitchenDiscounts</td>
-                        <td class="small">@reading</td>
+                    <tr role="row" data-hub="@r.Hub.Code">
+                        <td role="cell"><b>@L.DisplayName(r.Hub.Name)</b>@if (!r.Hub.IsActive) { <span class="pill pill-gray ms-1">@L["Ngưng", "Inactive"]</span> }</td>
+                        <td role="cell" data-label="@L["Đơn đã xử lý", "Orders handled"]">@r.OrdersHandled.ToString("N0", L.Culture)</td>
+                        <td role="cell" data-label="@L["Chuẩn bị TB", "Avg prep"]">@(r.AvgPrepMinutes?.ToString("0.0", L.Culture) ?? "–") @L["phút", "min"]</td>
+                        <td role="cell" data-label="@L["Tải hiện tại", "Current load"]">@(r.Hub.IsActive ? L.Percent(Math.Round(r.CurrentLoad.Load, 4)) : "–")</td>
+                        <td role="cell" data-label="@L["Giảm bếp vắng", "Quiet discounts"]">@r.QuietKitchenDiscounts</td>
+                        <td role="cell" data-label="@L["Nhận xét", "Reading"]" data-wide class="small">@reading</td>
                     </tr>
                 }
                 </tbody>
@@ -39,13 +39,14 @@
     <div class="col-xl-5">
         <div class="cardx p-4">
             <h2 class="section-title" style="font-size:16px">@L["Thời gian chuẩn bị TB (phút)", "Average preparation time (min)"]</h2>
-            <div class="chart-box" style="height:240px"><canvas id="prep"></canvas></div>
+            <div class="chart-box" style="height:240px"><canvas id="prep" role="img" aria-label="@L["Thời gian chuẩn bị trung bình theo bếp", "Average preparation time by kitchen"]"></canvas></div>
         </div>
     </div>
 </div>
 @section Scripts {
+<script src="~/lib/chart/chart.umd.min.js" asp-append-version="true"></script>
 <script>
-const themeColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+const themeColor = (token) => getComputedStyle(document.body).getPropertyValue(token).trim();
 new Chart(document.getElementById('prep'), {
   type: 'bar',
   data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rows.Select(r => r.Hub.Code))),

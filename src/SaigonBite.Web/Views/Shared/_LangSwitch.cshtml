@@ -1,7 +1,7 @@
 @{
     var back = Context.Request.Path + Context.Request.QueryString;
 }
-<div class="sb-lang" aria-label="Language">
-    <a class="@(L.IsVi ? "on" : "")" href="/lang/vi?back=@Uri.EscapeDataString(back)">VI</a>
-    <a class="@(L.IsVi ? "" : "on")" href="/lang/en?back=@Uri.EscapeDataString(back)">EN</a>
+<div class="sb-lang" role="group" aria-label="@L["Ngôn ngữ", "Language"]">
+    <a class="@(L.IsVi ? "on" : "")" lang="vi" hreflang="vi" aria-label="Tiếng Việt" aria-current="@(L.IsVi ? "true" : null)" href="/lang/vi?back=@Uri.EscapeDataString(back)">VI</a>
+    <a class="@(L.IsVi ? "" : "on")" lang="en" hreflang="en" aria-label="English" aria-current="@(L.IsVi ? null : "true")" href="/lang/en?back=@Uri.EscapeDataString(back)">EN</a>
 </div>

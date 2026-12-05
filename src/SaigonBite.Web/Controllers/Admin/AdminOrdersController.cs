@@ -4,6 +4,7 @@ using SaigonBite.Business.Common;
 using SaigonBite.Business.Hubs;
 using SaigonBite.Business.Orders;
 using SaigonBite.Data.Entities;
+using SaigonBite.Web.Infrastructure;
 
 namespace SaigonBite.Web.Controllers.Admin;
 
@@ -47,6 +48,8 @@ public class AdminOrdersController : AppController
         {
             Fail(ex);
         }
+        if (User.HasClaim(claim => claim.Type == GradingDemo.Claim) && HttpContext.Session.GetInt32(GradingDemo.FocusKey) == id)
+            return Redirect($"/admin/orders?status=Ready#order-{id}");
         return BackOr("/admin/orders?status=Ready");
     }
 

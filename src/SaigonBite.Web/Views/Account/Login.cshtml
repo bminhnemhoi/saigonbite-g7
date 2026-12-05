@@ -3,7 +3,9 @@
 @inject IConfiguration Configuration
 @inject IHostEnvironment Environment
 @inject DemoCustomerAccounts DemoCustomers
+@inject GradingDemo Grading
 @{
+    Layout = "_Layout";
     ViewData["Title"] = L["Đăng nhập", "Sign in"];
     ViewData["Wide"] = true;
     ViewData["NoFlash"] = true;
@@ -38,6 +40,10 @@
                 <a class="@(tourist ? "" : "on")" aria-current="@(tourist ? null : "page")" href="@LoginUrl("local")">@L["Khách nội địa", "Local customer"]</a>
                 <a class="@(tourist ? "on" : "")" aria-current="@(tourist ? "page" : null)" href="@LoginUrl("tourist")">@L["Khách du lịch", "Tourist"]</a>
             </nav>
+            @if (Grading.Enabled)
+            {
+                <a class="btn btn-soft w-100 mb-3" href="/demo">@L["Dùng thử chấm bài", "Open grading demo"]</a>
+            }
             <form method="post" action="@loginAction" class="login-fields">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="@Model">

@@ -14,13 +14,13 @@
         <form class="cardx p-4" method="post" action="@(editing ? $"/admin/hubs/{hubId}" : "/admin/hubs/new")" data-testid="hub-form">
             @Html.AntiForgeryToken()
             <div class="row g-3">
-                <div class="col-sm-3"><label class="form-label">@L["Mã", "Code"]</label><input class="form-control" name="Code" value="@Model.Code" maxlength="10" required></div>
-                <div class="col-sm-9"><label class="form-label">@L["Tên bếp", "Hub name"]</label><input class="form-control" name="Name" value="@L.DisplayName(Model.Name)" required></div>
-                <div class="col-sm-4"><label class="form-label">@L["Quận", "District"]</label><input class="form-control" name="District" value="@Model.District"></div>
-                <div class="col-sm-8"><label class="form-label">@L["Địa chỉ", "Address"]</label><input class="form-control" name="Address" value="@Model.Address" required></div>
+                <div class="col-sm-3"><label class="form-label" for="field-Code">@L["Mã", "Code"]</label><input class="form-control" id="field-Code" name="Code" value="@Model.Code" maxlength="10" required></div>
+                <div class="col-sm-9"><label class="form-label" for="field-Name">@L["Tên bếp", "Hub name"]</label><input class="form-control" id="field-Name" name="Name" value="@L.DisplayName(Model.Name)" required></div>
+                <div class="col-sm-4"><label class="form-label" for="field-District">@L["Quận", "District"]</label><input class="form-control" id="field-District" name="District" value="@Model.District"></div>
+                <div class="col-sm-8"><label class="form-label" for="field-Address">@L["Địa chỉ", "Address"]</label><input class="form-control" id="field-Address" name="Address" value="@Model.Address" required></div>
                 <div class="col-sm-4">
-                    <label class="form-label">@L["Sức chứa", "Kitchen capacity"] <span class="text-slate">(@L["đơn cùng lúc", "concurrent orders"])</span></label>
-                    <input class="form-control" name="Capacity" type="number" step="1" value="@Model.Capacity" data-testid="capacity">
+                    <label class="form-label" for="field-Capacity">@L["Sức chứa", "Kitchen capacity"] <span class="text-slate">(@L["đơn cùng lúc", "concurrent orders"])</span></label>
+                    <input class="form-control" id="field-Capacity" name="Capacity" type="number" step="1" value="@Model.Capacity" data-testid="capacity">
                     <div class="form-text">@L["Số nguyên dương.", "A positive whole number."]</div>
                 </div>
                 <div class="col-sm-8">
@@ -39,7 +39,7 @@
                 {
                     <div class="col-sm-6 d-flex align-items-center gap-2">
                         <span class="small flex-grow-1">@L.DisplayName(a.Name)</span>
-                        <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
+                        <input class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="0" aria-label="@L[$"Khoảng cách đến {L.DisplayName(a.Name)}", $"Distance to {L.DisplayName(a.Name)}"]" name="DistancesKm[@a.Id]" value="@(Model.DistancesKm.GetValueOrDefault(a.Id)?.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture))">
                     </div>
                 }
             </div>

@@ -1,10 +1,11 @@
 @{
+    Layout = "_Layout";
     var code = Context.Response.StatusCode;
     ViewData["Title"] = code == 403 ? L["Không có quyền", "Access denied"] : code == 404 ? L["Không tìm thấy", "Not found"] : L["Có lỗi xảy ra", "Something went wrong"];
 }
 <div class="cardx p-5 text-center mx-auto my-4" style="max-width:560px">
     <div class="display-5 fw-800 text-chili">@code</div>
-    <h2 class="section-title mt-2">@ViewData["Title"]</h2>
+    <h1 class="section-title mt-2">@ViewData["Title"]</h1>
     <p class="text-slate mb-4">
         @if (code == 403)
         {
@@ -16,7 +17,7 @@
         }
         else
         {
-            @L["Hệ thống gặp lỗi khi xử lý yêu cầu. Dữ liệu của bạn không bị thay đổi.", "The request failed. Nothing was changed."]
+            @L["Hệ thống gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại.", "The request encountered an error. Please try again."]
         }
     </p>
     <a class="btn btn-primary" href="/">@L["Về trang chủ", "Back to home"]</a>

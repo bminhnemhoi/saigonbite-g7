@@ -1,0 +1,136 @@
+/* Restore the Part 2 prototype palette on the operational screens. */
+.report-ui {
+  --sb-display: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  --sb-ink: #1f2933;
+  --sb-navy: #12263a;
+  --sb-slate: #5b6b7a;
+  --sb-mute: #657587;
+  --sb-bg: #f5f7fa;
+  --sb-surface: #fff;
+  --sb-cream: #eef1f5;
+  --sb-line: #e3e8ee;
+  --sb-chili: #e4572e;
+  --sb-chili-d: #ad391d;
+  --sb-chili-50: #fff1ec;
+  --sb-forest: var(--sb-navy);
+  --sb-green: #1e8a5f;
+  --sb-green-50: #e8f5ee;
+  --sb-amber: #e9a23b;
+  --sb-amber-50: #fff8e6;
+  --sb-staff-muted: #9bb0c4;
+  --sb-shadow: 0 1px 2px #12263a0a, 0 8px 24px #12263a0d;
+}
+
+.report-ui .grading-bar {
+  --sb-ink: #10242b;
+  --sb-bg: #faf7ef;
+  --sb-surface: #fffdf7;
+  --sb-cream: #fff5e6;
+  --sb-line: #eee2d2;
+  --sb-forest: #17482e;
+  --sb-chili-50: #fff0df;
+  --sb-chili-d: #9e2f03;
+}
+
+.report-ui :is(.section-title, .topbar h1) {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.report-ui .topbar h1 {
+  font-size: 21px;
+}
+
+.report-ui .sb-icon-btn {
+  border-radius: 12px;
+}
+
+.report-ui .sb-lang a.on,
+.report-ui .sb-lang a.on:hover {
+  background: var(--sb-navy);
+  color: #fff;
+}
+
+.report-ui .sb-user .sb-avatar {
+  background: linear-gradient(135deg, #2e7daf, var(--sb-navy));
+}
+
+.report-ui .btn-primary {
+  --bs-btn-bg: #c8431e;
+  --bs-btn-border-color: #c8431e;
+  --bs-btn-focus-shadow-rgb: 200, 67, 30;
+  background-color: var(--bs-btn-bg);
+  border-color: var(--bs-btn-border-color);
+}
+
+.report-ui .btn-primary:hover {
+  background-color: var(--bs-btn-hover-bg);
+  border-color: var(--bs-btn-hover-border-color);
+}
+
+.report-ui .btn-navy:hover,
+.report-ui .btn-navy:focus-visible {
+  background: #0b1a29;
+}
+
+.report-ui :is(.form-control, .form-select) {
+  border-color: #d5dce3;
+}
+
+.report-ui :is(.form-control, .form-select):focus {
+  border-color: #2e7daf;
+  box-shadow: 0 0 0 .2rem #2e7daf29;
+}
+
+.report-ui table.sb th { background: #fafbfc; }
+.report-ui .pill-gray { background: #eef1f5; }
+
+.report-ui .brand-hub-hero::before {
+  background:
+    linear-gradient(90deg, #12263af2, #12263abf 54%, #12263a40),
+    url("../img/scene/ctx-skyline-night.jpg") right 52% / cover;
+}
+
+.report-ui .brand-hub-hero h1 { font-size: clamp(1.55rem, 3vw, 1.875rem); }
+.report-ui .brand-hub-hero p { color: #edf1f5; }
+
+.report-ui .auth-side::after {
+  background: linear-gradient(180deg, #12263ad9, #12263a80 35%, transparent 65%);
+}
+
+.report-ui .side a:not(.sb-logo) { color: #c9d4df; }
+.report-ui .side a.on,
+.report-ui .side a:not(.sb-logo):hover {
+  background: #ffffff1f;
+  color: #fff;
+}
+.report-ui .side .sb-logo span { color: #fff; font-weight: 800; }
+.report-ui .side .sb-logo strong { color: #ff7957; }
+
+.report-periods,
+.report-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.report-shortcuts { margin-inline-start: auto; }
+
+@media (min-width: 992px) {
+  .report-ui.staff .topbar { padding-block: .65rem; }
+  .report-ui .staff-content { max-width: none; padding: 1.5rem; }
+  .report-ui.staff .kpi .val { font-size: clamp(1.25rem, 1.8vw, 1.7rem); }
+}
+
+@media (max-width: 575.98px) {
+  .report-ui .topbar h1 { font-size: 18px; }
+  .report-ui .brand-hub-hero::before {
+    background:
+      linear-gradient(90deg, #12263af5, #12263abf),
+      url("../img/scene/ctx-skyline-night.jpg") center / cover;
+  }
+  .report-filter > :is(.report-periods, .report-shortcuts) {
+    grid-column: 1 / -1;
+    margin-inline-start: 0;
+  }
+}

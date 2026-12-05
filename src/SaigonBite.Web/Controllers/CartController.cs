@@ -40,7 +40,7 @@ public class CartController : AppController
             line.Quantity = Math.Min(line.Quantity + Math.Max(quantity, 1), PricingService.MaxQuantityPerLine);
         }
         _cart.Save(cart);
-        return Redirect($"/hubs/{hubId}/menu#cart");
+        return Redirect($"/hubs/{hubId}/menu#dish-{menuItemId}");
     }
 
     [HttpPost("set")]

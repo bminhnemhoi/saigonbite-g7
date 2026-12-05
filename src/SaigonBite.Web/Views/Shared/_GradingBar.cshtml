@@ -1,0 +1,31 @@
+@inject GradingDemo Demo
+@{
+    var role = User.FindFirst(GradingDemo.Claim)?.Value;
+}
+@if (Demo.Enabled && role is not null)
+{
+    <div class="grading-bar" aria-label="@L["Vai trò demo", "Demo role"]">
+        <span class="grading-role"><i class="bi bi-person-badge" aria-hidden="true"></i>
+            <span class="visually-hidden">@L["Vai trò demo:", "Demo role:"]</span>
+            <strong>@GradingDemo.Label(role, L)</strong>
+        </span>
+        <div class="dropdown">
+            <button class="btn btn-soft dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false" data-testid="grading-switch">@L["Đổi vai trò", "Switch role"]</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                @foreach (var profile in GradingDemo.Profiles.Where(profile => profile.Key != role))
+                {
+                    <li>
+                        <form method="post" asp-controller="Demo" asp-action="Switch">
+                            <button class="dropdown-item" name="role" value="@profile.Key" data-testid="switch-@profile.Key">
+                                @GradingDemo.Label(profile.Key, L)
+                            </button>
+                        </form>
+                    </li>
+                }
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item d-flex align-items-center" href="/demo">@L["Trang dùng thử", "Demo home"]</a></li>
+            </ul>
+        </div>
+    </div>
+}

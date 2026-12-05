@@ -2,9 +2,10 @@
 @{
     ViewData["Title"] = L["Bảng đơn của bếp", "Kitchen board"];
     ViewData["Subtitle"] = L["Xác nhận, nấu, báo sẵn sàng. Từ chối đơn mới phải ghi lý do.", "Confirm, cook, mark ready. Rejecting a new order needs a reason."];
+    var focus = User.HasClaim(claim => claim.Type == GradingDemo.Claim) ? Context.Session.GetInt32(GradingDemo.FocusKey) : null;
     var cols = new[] { OrderStatus.Placed, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready };
 }
-@section Actions { <a class="btn btn-soft btn-sm" href="/kitchen"><i class="bi bi-arrow-clockwise"></i></a> }
+@section Actions { <a class="btn btn-soft btn-sm" href="/kitchen"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>@L["Làm mới", "Refresh"]</a> }
 <div class="row g-3">
 @foreach (var col in cols)
 {
@@ -15,7 +16,7 @@
             @foreach (var o in list)
             {
                 var mins = (int)(DateTime.UtcNow - o.PlacedAtUtc).TotalMinutes;
-                <div class="ticket" data-order="@o.Code">
+                <div id="order-@o.Id" class="ticket" data-order="@o.Code">
                     <div class="d-flex justify-content-between"><span class="id mono">@o.Code</span><span class="tm">@mins @L["phút", "min"]</span></div>
                     <ul>
                         @foreach (var l in o.Lines) { <li><b>@l.Quantity×</b>@l.ItemName</li> }
@@ -29,7 +30,7 @@
                         </form>
                         <form method="post" action="/kitchen/@o.Id/move" class="d-flex gap-2 mt-2">
                             @Html.AntiForgeryToken()<input type="hidden" name="to" value="Cancelled">
-                            <input class="form-control form-control-sm" name="reason" placeholder="@L["Lý do từ chối", "Reason"]">
+                            <input class="form-control form-control-sm" name="reason" required aria-label="@L["Lý do từ chối", "Rejection reason"]" placeholder="@L["Lý do từ chối", "Reason"]">
                             <button class="btn btn-ghost btn-sm text-danger">@L["Từ chối", "Reject"]</button>
                         </form>
                     }
@@ -46,10 +47,16 @@
                     else
                     {
                         <div class="small"><i class="bi bi-bicycle me-1"></i>@(o.ShipperId is null ? L["Chờ Admin phân công shipper", "Waiting for the admin to assign a rider"] : L["Đã có shipper", "Rider assigned"])</div>
+                        @if (o.Id == focus && o.ShipperId is null)
+                        {
+                            <form method="post" asp-controller="Demo" asp-action="Switch" class="mt-2">
+                                <button class="btn btn-soft btn-sm text-wrap w-100" name="role" value="admin" data-testid="grade-next-assignment">@L["Mở phân công shipper", "Open rider assignment"]</button>
+                            </form>
+                        }
                     }
                 </div>
             }
-            @if (list.Count == 0) { <div class="empty small">—</div> }
+            @if (list.Count == 0) { <div class="empty small">@L["Chưa có đơn", "No orders"]</div> }
         </div>
     </div>
 }

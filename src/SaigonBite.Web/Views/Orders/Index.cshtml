@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = L["Đơn của tôi", "My orders"];
 }
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="section-title mb-0" style="font-size:24px">@ViewData["Title"]</h1>
     <a class="btn btn-primary btn-sm" href="/hubs"><i class="bi bi-plus-lg me-1"></i>@L["Đặt đơn mới", "New order"]</a>
 </div>
@@ -13,18 +13,18 @@
 else
 {
     <div class="cardx overflow-hidden">
-        <table class="sb">
-            <thead><tr><th>@L["Mã đơn", "Order"]</th><th class="d-none d-md-table-cell">Hub</th><th>@L["Đặt lúc", "Placed"]</th><th>@L["Tổng", "Total"]</th><th>@L["Trạng thái", "Status"]</th><th></th></tr></thead>
-            <tbody>
+        <table class="sb sb-stacked" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Mã đơn", "Order"]</th><th scope="col" role="columnheader" class="d-none d-md-table-cell">Hub</th><th scope="col" role="columnheader">@L["Đặt lúc", "Placed"]</th><th scope="col" role="columnheader">@L["Tổng", "Total"]</th><th scope="col" role="columnheader">@L["Trạng thái", "Status"]</th><th scope="col" role="columnheader"></th></tr></thead>
+            <tbody role="rowgroup">
             @foreach (var o in Model)
             {
-                <tr>
-                    <td><b class="mono">@o.Code</b><div class="small text-slate d-md-none">@L.DisplayName(o.Hub.Name)</div></td>
-                    <td class="d-none d-md-table-cell">@L.DisplayName(o.Hub.Name)</td>
-                    <td>@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
-                    <td>@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
-                    <td><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>
-                    <td class="text-end"><a class="btn btn-soft btn-sm" href="/orders/@o.Id">@L["Xem", "Open"]</a></td>
+                <tr role="row">
+                    <td role="cell"><b class="mono">@o.Code</b><div class="small text-slate d-md-none">@L.DisplayName(o.Hub.Name)</div></td>
+                    <td role="cell" data-label="@L["Bếp", "Hub"]" class="d-none d-md-table-cell">@L.DisplayName(o.Hub.Name)</td>
+                    <td role="cell" data-label="@L["Đặt lúc", "Placed"]">@L.DateTimeShort(o.Snapshot.PlacedAtLocal)</td>
+                    <td role="cell" data-label="@L["Tổng", "Total"]">@L.Money(o.Price.Total)<div class="small text-slate">@L.Method(o.PaymentMethod)</div></td>
+                    <td role="cell" data-label="@L["Trạng thái", "Status"]"><span class="pill @L.StatusPill(o.Status)">@L.Status(o.Status)</span></td>
+                    <td role="cell" class="text-end"><a class="btn btn-soft btn-sm" href="/orders/@o.Id">@L["Xem", "Open"]</a></td>
                 </tr>
             }
             </tbody>

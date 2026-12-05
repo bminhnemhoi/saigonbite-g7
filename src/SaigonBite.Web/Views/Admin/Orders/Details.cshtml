@@ -9,13 +9,13 @@
     <div class="col-lg-6">
         <div class="cardx p-4 mb-4">
             <div class="d-flex justify-content-between mb-3"><div class="eyebrow">@L["Lịch sử trạng thái", "Status history"]</div><span class="pill @L.StatusPill(Model.Status)">@L.Status(Model.Status)</span></div>
-            <table class="sb">
-                <thead><tr><th>@L["Lúc", "At"]</th><th>@L["Từ", "From"]</th><th>@L["Sang", "To"]</th><th>@L["Người thực hiện", "By"]</th></tr></thead>
-                <tbody>
+            <table class="sb sb-stacked" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">@L["Lúc", "At"]</th><th scope="col" role="columnheader">@L["Từ", "From"]</th><th scope="col" role="columnheader">@L["Sang", "To"]</th><th scope="col" role="columnheader">@L["Người thực hiện", "By"]</th></tr></thead>
+                <tbody role="rowgroup">
                 @foreach (var h in Model.History)
                 {
-                    <tr><td class="small">@L.DateTimeShort(h.AtLocal)</td><td class="small">@(h.FromStatus is null ? "–" : L.Status(h.FromStatus.Value))</td><td class="small fw-semibold">@L.Status(h.ToStatus)</td>
-                        <td class="small">@h.ActorName@(h.ActorRole is null ? "" : $" – {L.Role(h.ActorRole.Value)}")@(h.Note is null ? "" : $" – {h.Note}")</td></tr>
+                    <tr role="row"><td role="cell" class="small">@L.DateTimeShort(h.AtLocal)</td><td role="cell" data-label="@L["Từ", "From"]" class="small">@(h.FromStatus is null ? "–" : L.Status(h.FromStatus.Value))</td><td role="cell" data-label="@L["Sang", "To"]" class="small fw-semibold">@L.Status(h.ToStatus)</td>
+                        <td role="cell" data-label="@L["Người thực hiện", "By"]" data-wide class="small">@h.ActorName@(h.ActorRole is null ? "" : $" – {L.Role(h.ActorRole.Value)}")@(h.Note is null ? "" : $" – {h.Note}")</td></tr>
                 }
                 </tbody>
             </table>
@@ -25,7 +25,7 @@
             <form class="cardx p-4" method="post" action="/admin/orders/@Model.Id/cancel">
                 @Html.AntiForgeryToken()
                 <div class="eyebrow mb-2">@L["Hủy đơn đã xác nhận", "Cancel a confirmed order"]</div>
-                <div class="d-flex gap-2"><input class="form-control" name="reason" placeholder="@L["Lý do", "Reason"]"><button class="btn btn-ghost text-danger">@L["Hủy đơn", "Cancel"]</button></div>
+                <div class="d-flex gap-2"><input class="form-control" aria-label="@L["Lý do hủy đơn", "Cancellation reason"]" name="reason" placeholder="@L["Lý do", "Reason"]"><button class="btn btn-ghost text-danger">@L["Hủy đơn", "Cancel"]</button></div>
             </form>
         }
     </div>

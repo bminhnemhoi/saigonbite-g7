@@ -11,7 +11,7 @@ public sealed class VnPayCheckoutStrategy(VnPaySandbox sandbox) : IPaymentStrate
     public bool IsSandboxEnabled => sandbox.IsConfigured;
 
     public Task<PaymentResult> PayAsync(Order order, PaymentContext context, CancellationToken ct = default) =>
-        IsSandboxEnabled
+        IsSandboxEnabled && !context.SimulateVnPay
             ? Task.FromResult(sandbox.Start(order, context.ClientIp))
             : _simulation.PayAsync(order, context, ct);
 

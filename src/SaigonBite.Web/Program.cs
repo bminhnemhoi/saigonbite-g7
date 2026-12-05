@@ -6,6 +6,17 @@ using SaigonBite.Web.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Shared IIS hosting can keep grading settings in a separate private file.
+var gradingFile = new ConfigurationBuilder()
+    .SetBasePath(builder.Environment.ContentRootPath)
+    .AddJsonFile("grading.settings.json", optional: true)
+    .Build();
+foreach (var key in new[] { "Grading:Enabled", "Grading:PublicRoles", "Grading:EndsUtc" })
+{
+    if (builder.Configuration[key] is null && gradingFile[key] is { } value)
+        builder.Configuration[key] = value;
+}
+
 builder.Services.AddDbContext<SaigonBiteDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("SaigonBite")));
 // Real Vietnam time, unless the end-to-end tests start the clock at a fixed moment (Clock:StartVietnamTime).
@@ -25,11 +36,23 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.AccessDeniedPath = "/account/denied";
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
+        o.Events.OnValidatePrincipal = context =>
+        {
+            var role = context.Principal?.FindFirst(GradingDemo.Claim)?.Value;
+            if (role is not null)
+            {
+                var demo = context.HttpContext.RequestServices.GetRequiredService<GradingDemo>();
+                if (!demo.Enabled)
+                    context.RejectPrincipal();
+            }
+            return Task.CompletedTask;
+        };
         o.Cookie.Name = "sb_auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options => options.AddPolicy(GradingDemo.FullAdminPolicy,
+    policy => policy.RequireRole("Admin").RequireAssertion(context => !context.User.HasClaim(claim => claim.Type == GradingDemo.Claim))));
 builder.Services.AddSession(o =>
 {
     o.Cookie.Name = "sb_session";
@@ -39,6 +62,12 @@ builder.Services.AddSession(o =>
 });
 builder.Services.AddControllersWithViews(o => o.Filters.Add<ErrorFilter>());
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = new[] { "text/css", "text/javascript", "application/javascript", "image/svg+xml" };
+});
+
 var app = builder.Build();
 
 await app.Services.PrepareDatabaseAsync(app.Configuration);
@@ -46,7 +75,15 @@ await app.Services.PrepareDatabaseAsync(app.Configuration);
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/error/500");
 app.UseStatusCodePagesWithReExecute("/error/{0}");
-app.UseStaticFiles();
+// Compress public assets only. Dynamic HTML can contain antiforgery tokens.
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/css")
+    || context.Request.Path.StartsWithSegments("/lib")
+    || context.Request.Path.StartsWithSegments("/img"),
+    assets => assets.UseResponseCompression());
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=3600"
+});
 app.UseRouting();
 app.UseSession();
 app.UseAuthentication();

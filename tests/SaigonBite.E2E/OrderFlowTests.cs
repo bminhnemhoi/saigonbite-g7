@@ -40,10 +40,13 @@ public class OrderFlowTests
         {
             await using var s = await Session.StartAsync(_fx, "E2E-02", Accounts.TouristEmail, Accounts.CustomerPassword);
             await Flows.AddItemsAsync(s.Page, "TD", ("Poke cá hồi", 2), ("Salad gà nướng", 1), ("Nước cam tươi", 1));
+            const string deliveryNote = "Lobby desk";
+            await s.Page.FillAsync("input[name=addressNote]", deliveryNote);
             await s.Page.FillAsync("[data-testid=voucher-input]", "WELCOME10");
             await s.Page.ClickAsync("[data-testid=voucher-apply]");
             await s.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
+            await Expect(s.Page.Locator("input[name=addressNote]")).ToHaveValueAsync(deliveryNote);
             await Expect(s.Page.Locator(".pay[data-method=MoMo] input")).ToBeDisabledAsync();   // BR13
             Assert.Equal(28_800m, Money.Parse(await s.Page.TextContentAsync("[data-testid=V]") ?? ""));
             Assert.Equal(0m, Money.Parse(await s.Page.TextContentAsync("[data-testid=D]") ?? ""));       // BR6
