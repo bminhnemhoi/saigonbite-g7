@@ -1,121 +1,39 @@
-﻿SaigonBite – Team G7 – Part 3: Implementation, Testing & Product Demo
-Introduction to Software Engineering – Sem01_2627 – Instructor: Pham Thai Ky Trung
-Technology tier: Tier 4 – ASP.NET Core MVC (.NET 8) + Entity Framework Core 8 Code First + SQL Server + Bootstrap 5
-  (a) live payment gateway: VNPay Sandbox (the PayPal Orders v2 client is kept with a simulated approval page)
-  (b) interactive admin dashboard   (c) Playwright end-to-end tests
+SAIGONBITE | TEAM G7 | FINAL
+Lê Xuân Khánh · 524H0055 · UC1 Đặt và quản lý đơn, R1 Doanh thu
+Ngô Bình Minh · 524H0169 · UC2 Quản lý bếp và sức chứa, R2 Hiệu suất bếp
 
-------------------------------------------------------------------------
-SOURCE CODE (official submission)
-------------------------------------------------------------------------
-GitHub repository:  https://github.com/bminhnemhoi/saigonbite-g7
-Release tag:        v1.0.0 (commit 85c0348) – https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0
-                    The Azure grading site includes later updates. Use the tag to reproduce this submission.
-Backup:             G7_PART3_SOURCE_v1.0.0.zip in this folder – the source of the tag (src, tests, tools, docs/part3, CI)
-Collaborators:      bminhnemhoi (524H0169), khanhle1406 (524H0055)
-
-------------------------------------------------------------------------
-DEPLOYED APP
-------------------------------------------------------------------------
+DÙNG THỬ
 https://saigonbite-g7.azurewebsites.net/demo
-Azure App Service (Linux, ASP.NET Core 8) and Azure SQL Database. The demo page
-opens the sample customer, kitchen, admin and rider roles directly.
-The tagged source and SaigonBite_Part3_Demo.mp4 record the original submission.
+Chọn khách nội địa, đặt đơn COD tại Bếp Thủ Đức, rồi dùng các nút trên đơn
+để vào Bếp, phân công shipper và giao hàng. Thử lại với khách du lịch.
+Trang dùng thử cũng mở trực tiếp Bếp & sức chứa, Tổng quan, R1 và R2.
+Azure dùng thanh toán mô phỏng. Bằng chứng Sandbox và IPN đã ký ở lần
+triển khai trước nằm trong mục 3.4.5. Hoàn tiền qua cổng chưa xác nhận.
 
-Payments on the grading app:
-  VNPay mô phỏng – simulated checkout and refund within SaigonBite.
-  VNPay Sandbox – opens the provider's test gateway when configured on Azure.
-  A Sandbox payment becomes Paid when VNPay's signed IPN arrives. See
-  docs/part3/VNPAY_SANDBOX.md for the current Azure configuration and test steps.
-  PayPal – simulated approval, labelled in the app.
+MÃ NGUỒN CHÍNH THỨC
+https://github.com/bminhnemhoi/saigonbite-g7
+Tag v1.1.0 · https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.1.0
 
-------------------------------------------------------------------------
-CLONE, DATABASE SETUP AND RUNNING LOCALLY
-------------------------------------------------------------------------
-The full guide, with macOS/Linux notes and a troubleshooting table, is README.md in the repository.
+CHẠY LOCAL TRÊN WINDOWS
+Cài Git, .NET 8 SDK và SQL Server Express LocalDB. Mở PowerShell mới.
+Chạy từng dòng trong cùng cửa sổ, giữ cửa sổ mở khi sử dụng.
+git clone --branch v1.1.0 https://github.com/bminhnemhoi/saigonbite-g7.git
+cd saigonbite-g7
+sqllocaldb start MSSQLLocalDB
+$env:ConnectionStrings__SaigonBite = 'Server=(localdb)\MSSQLLocalDB;Database=SaigonBite_Final;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True'
+$env:Grading__Enabled = 'true'
+$env:Grading__PublicRoles = 'true'
+$env:Grading__EndsUtc = [DateTimeOffset]::UtcNow.AddDays(1).ToString('o')
+dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5080
 
-1. Install
-     .NET 8 SDK                 check: dotnet --list-sdks          (a line starting with 8.0)
-     SQL Server 2019 or 2022    Express, Developer or LocalDB; Windows sign-in is the default
-     Git                        check: git --version
-     Microsoft Edge             only for the end-to-end tests
-   No SQL script and no "dotnet ef" command are needed.
+Nếu chưa có instance, chạy sqllocaldb create MSSQLLocalDB rồi chạy lại.
+Lần đầu EF Core tự tạo bảng và nạp dữ liệu mẫu. Khi thấy “Now listening on”,
+mở http://localhost:5080/demo. Dùng Ctrl+C để dừng. Với macOS/Linux,
+xem phần kết nối SQL Server qua TCP trong README tiếng Việt ở tag:
+https://github.com/bminhnemhoi/saigonbite-g7/blob/v1.1.0/README.md
 
-2. Clone
-     git clone https://github.com/bminhnemhoi/saigonbite-g7.git
-     cd saigonbite-g7
-     git checkout v1.0.0                       (to reproduce the original submission)
-
-3. Connection string
-   The default in src/SaigonBite.Web/appsettings.json is
-     Server=localhost;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true
-   Keep it for a default SQL Server instance. Otherwise set ConnectionStrings__SaigonBite in the same window
-   before running, changing only the Server part:
-     SQL Server Express   $env:ConnectionStrings__SaigonBite = "Server=localhost\SQLEXPRESS;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
-     LocalDB              $env:ConnectionStrings__SaigonBite = "Server=(localdb)\MSSQLLocalDB;Database=SaigonBite;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
-     SQL login            ...;User Id=<login>;Password=<password>;...   instead of Trusted_Connection=True
-   (PowerShell syntax; in cmd use: set ConnectionStrings__SaigonBite=Server=...)
-   The account must be allowed to create the database SaigonBite.
-
-4. Build and run
-     dotnet build SaigonBite.sln
-     dotnet run --project src/SaigonBite.Web
-   Open http://localhost:5080 (Visual Studio: open SaigonBite.sln, start SaigonBite.Web with F5).
-   On the first start the app applies the EF Core migration (16 tables) and loads the demo data: 5 hubs
-   (Hub GV inactive), 3 brands with their menus, 6 delivery areas with stored distances, vouchers, one account
-   per role and 30 days of priced orders for the reports. Later starts keep the data.
-   To start again with fresh data, drop the database and run again:
-     sqlcmd -S localhost -E -C -Q "ALTER DATABASE [SaigonBite] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [SaigonBite];"
-
-5. Local demo accounts (also listed on the sign-in page under "Xem tài khoản demo / View demo accounts")
-     Admin              admin@saigonbite.vn          Admin@2026      /admin
-     Kitchen staff TD   kitchen.td@saigonbite.vn     Staff@2026      /kitchen   (also kitchen.d1, kitchen.bt, kitchen.q7)
-     Shippers           shipper.an@saigonbite.vn     Staff@2026      /shipper   (also shipper.binh, shipper.cuong)
-     Local customer     0912345678                   Customer@2026   /
-     Foreign tourist    emma.wilson@example.com      Customer@2026   /          (tab "Tourist" on the sign-in page)
-   Use a separate browser profile or a private window for each role.
-   Prices have a 20% rush-hour surcharge on the delivery fee from 11:00 to 13:00 and 17:30 to 19:30 (BR4).
-   For the totals of the report's worked examples, start the clock at 15:00 before running:
-     $env:Clock__StartVietnamTime = (Get-Date).ToString("yyyy-MM-dd") + "T15:00:00"
-
-6. Payment gateways (optional; without keys both use a clearly labelled simulation). Keys are never stored in Git.
-     VNPay Sandbox: VnPay__TmnCode, VnPay__HashSecret, VnPay__ReturnUrl (HTTPS) and VnPay__RefundIpAddress, all four
-                    or none. VNPay must reach the app over public HTTPS, so the live sandbox runs on the hosted app
-                    (docs/part3/VNPAY_SANDBOX.md).
-     PayPal:        dotnet user-secrets set "PayPal:ClientId" "<Client ID>" --project src/SaigonBite.Web
-                    dotnet user-secrets set "PayPal:Secret"   "<Secret>"    --project src/SaigonBite.Web
-
-7. Tests
-     dotnet test tests/SaigonBite.Tests                                  160 unit tests (xUnit, in-memory SQLite;
-                                                                         SQL Server not needed)
-     powershell -ExecutionPolicy Bypass -File tests/run-e2e.ps1          8 Playwright tests: resets the database
-                                                                         SaigonBite_E2E on localhost, starts the app
-                                                                         on port 5090 at 15:00 and runs headless Edge;
-                                                                         results in tests/e2e-results/
-   GitHub Actions runs both on every push: https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml
-
-------------------------------------------------------------------------
-USE CASE OWNERSHIP
-------------------------------------------------------------------------
-UC1  Place and Manage Orders (full CRUD)       Owner: Le Xuan Khanh – 524H0055
-     also: pricing and payment module BR1–BR14, Manage Deliveries (F), Revenue report R1,
-           Tier 4 (a) VNPay Sandbox gateway, Change Request (ZaloPay), GitHub Actions, deployment
-UC2  Manage Hubs & Capacity (full CRUD)        Owner: Ngo Binh Minh – 524H0169
-     also: accounts (E), menu & brands (A), vouchers (C), heavy-rain flag, Hub Utilization report R2,
-           Tier 4 (b) admin dashboard, Playwright harness
-Tier 4 (c) Playwright end-to-end tests: both members
-How Git records the UC1 commits (author and committer) is explained in report section 3.1.
-
-------------------------------------------------------------------------
-FILES IN THIS SUBMISSION
-------------------------------------------------------------------------
-TeamG7_Part3_Report.pdf                   Report with bookmarks: implementation overview and Git evidence,
-                                          design vs Part 2, Change Request Impact Note (one page), QA report
-                                          (test plan, EP/BVA, invalid transitions, evidence, Playwright code
-                                          and logs), RTM, deployment, Contribution Statement, AI usage log
-TeamG7_Part3_Contribution_Statement.pdf   One page, signed by both members
-TeamG7_Part3_Presentation.pptx            Slides for the live demo (speaker notes in Vietnamese)
-TeamG7_Part3_Appendix.pdf                 Generative AI usage log (Section 7 of the specification)
-G7_SE_Sem01_2627_Team_Workbook.xlsx       Team Workbook, Part 3 state (test cases, state tests, RTM, Change Request)
-SaigonBite_Part3_Demo.mp4                 Screen recording of the full demo with captions
-G7_PART3_SOURCE_v1.0.0.zip                Backup copy of the source at tag v1.0.0
-readme.txt                                This file
+HỒ SƠ
+TeamG7_Final_Report.pdf – báo cáo gộp Parts 1–3, bookmark, phản hồi và Lessons Learnt.
+SaigonBite_Part3_Demo.mp4 – video tiếng Việt, hai loại khách và hai báo cáo, 03:00.
+Appendix.pdf – nhật ký AI, gồm cả giai đoạn dựng video cuối.
+Part3/ – bản trích Part 3, slide, bản xác nhận đóng góp, mã test và log SQL Server.
