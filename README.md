@@ -3,11 +3,11 @@
 # SaigonBite – đặt món từ hệ thống bếp giao hàng
 
 [![Kiểm thử Part 3](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml/badge.svg)](https://github.com/bminhnemhoi/saigonbite-g7/actions/workflows/part3.yml)
-[![Bản nộp Part 3](https://img.shields.io/badge/Part%203-v1.0.0-blue)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0)
+[![Bản nộp Part 3](https://img.shields.io/badge/Part%203-v1.1.0-blue)](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.1.0)
 
 Nhóm G7 · Nhập môn Công nghệ phần mềm · Học kỳ 1 năm học 2026–2027 · Trường Đại học Tôn Đức Thắng
 
-Giảng viên Phạm Thái Kỳ Trung · **Mức công nghệ Tier 4**
+Giảng viên Phạm Thái Kỳ Trung · **Mục tiêu Tier 4**
 
 SaigonBite là hệ thống đặt món từ các bếp chuyên giao hàng tại TP.HCM. Khách nội địa đăng nhập bằng số điện thoại
 Việt Nam và có thể chọn COD, MoMo, VNPay hoặc ZaloPay. Khách du lịch đăng ký bằng hộ chiếu và email, đăng nhập
@@ -15,8 +15,29 @@ bằng email và có thể chọn Apple Pay, PayPal hoặc COD. Bếp ít đơn 
 đơn mới và hệ thống tính giá theo thứ tự quy định ở BR10. Nhân viên bếp, shipper và quản trị có trang riêng.
 
 - **Chạy trực tiếp trên máy:** [Hướng dẫn Windows](#quick-start) · [macOS và Linux](#step-by-step-setup)
-- **Demo online:** [SaigonBite trên Somee](https://saigonbite-g7.somee.com/demo)
-- **Bản nộp Part 3:** [Release v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) có báo cáo, slide, video demo và Team Workbook.
+- **Demo online:** [SaigonBite trên Azure](https://saigonbite-g7.azurewebsites.net/demo)
+- **Bản nộp Part 3:** [Release v1.1.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.1.0) là mốc mã nguồn của bộ nộp Final.
+
+[![Trang chủ SaigonBite](docs/final/media/landing.jpg)](https://saigonbite-g7.azurewebsites.net/demo)
+
+### Chấm thử trong một đơn hàng
+
+1. Mở **Dùng thử → Khách nội địa**, chọn **Bếp Thủ Đức** và đặt một đơn COD.
+2. Ngay trên đơn, lần lượt mở **Bếp → Phân công shipper → Shipper**. Trở lại màn hình khách để xem trạng thái **Đã giao**.
+3. Trở lại **Dùng thử** để đặt đơn khách du lịch, mở **Bếp & sức chứa** hoặc lọc hai báo cáo quản trị.
+
+<details>
+<summary>Xem thao tác đặt đơn và giao diện hai báo cáo</summary>
+
+![Thao tác đặt món](docs/final/media/commande.gif)
+
+| R1 · Doanh thu | R2 · Hiệu suất bếp |
+|---|---|
+| ![Doanh thu](docs/final/media/r1.jpg) | ![Số đơn và thời gian xử lý](docs/final/media/r2.jpg) |
+
+</details>
+
+**Thanh toán khi chấm.** Azure dùng VNPay mô phỏng. Mục 3.4.5 trong báo cáo ghi giao dịch Sandbox thực và IPN có chữ ký ở lần triển khai trước. Nhóm chưa xác minh hoàn tiền đầu cuối qua nhà cung cấp.
 
 ## Mục lục
 
@@ -39,7 +60,7 @@ bằng email và có thể chọn Apple Pay, PayPal hoặc COD. Bếp ít đơn 
 
 | Ca sử dụng | Phụ trách | Phạm vi |
 |---|---|---|
-| **UC1 Đặt và quản lý đơn hàng** | Lê Xuân Khánh (524H0055) | Đặt, theo dõi, sửa và hủy đơn. Tính giá và thanh toán (BR1–BR14), quản lý giao hàng, báo cáo doanh thu R1, VNPay Sandbox (Tier 4a), yêu cầu thay đổi tích hợp ZaloPay, GitHub Actions và triển khai Somee. |
+| **UC1 Đặt và quản lý đơn hàng** | Lê Xuân Khánh (524H0055) | Đặt, theo dõi, sửa và hủy đơn. Tính giá và thanh toán (BR1–BR14), quản lý giao hàng, báo cáo doanh thu R1, VNPay Sandbox (Tier 4a), yêu cầu thay đổi tích hợp ZaloPay, GitHub Actions và triển khai Azure. |
 | **UC2 Quản lý bếp và công suất** | Ngô Bình Minh (524H0169) | Thêm, xem, sửa và ngừng hoạt động bếp, theo dõi tải, báo cáo hiệu suất bếp R2, quản lý tài khoản, thực đơn, mã giảm giá, cài đặt mưa lớn và bảng điều khiển quản trị (Tier 4b). |
 | **Kiểm thử đầu cuối với Playwright (Tier 4c)** | Cả hai thành viên | Đơn của khách nội địa và khách du lịch, chuyển trạng thái ở bếp và khi giao, chặn chuyển trạng thái sai, báo cáo R1 và R2. |
 
@@ -53,8 +74,8 @@ bằng email và có thể chọn Apple Pay, PayPal hoặc COD. Bếp ít đơn 
 | Nghiệp vụ | `SaigonBite.Business` chứa `PricingService` (BR1–BR12), `OrderStateMachine`, các phương thức thanh toán và `PaymentStrategyResolver` (BR13, BR14) |
 | Dữ liệu | Entity Framework Core 8 Code First, SQL Server (2019, 2022, Express hoặc LocalDB) |
 | Thanh toán | Tích hợp VNPay Sandbox và PayPal Orders v2, có chế độ mô phỏng để demo |
-| Kiểm thử | xUnit (160 kiểm thử đơn vị), Playwright cho .NET (8 kiểm thử đầu cuối), GitHub Actions |
-| Triển khai | Somee (Windows, IIS, ASP.NET Core 8, SQL Server 2022 Express) |
+| Kiểm thử | xUnit (160 kiểm thử đơn vị), Playwright cho .NET (11 kiểm thử đầu cuối), GitHub Actions |
+| Triển khai | Azure App Service và Azure SQL Database |
 
 Mã nguồn chia thành ba dự án tương ứng với ba tầng. Controller tiếp nhận yêu cầu và gọi dịch vụ. Logic nghiệp vụ
 nằm trong `SaigonBite.Business`. Xem sơ đồ và mô tả từng tầng trong [src/README.md](src/README.md).
@@ -80,8 +101,11 @@ Khi chạy tay, chỉ cần ba công cụ trong bảng và trình duyệt.
 Mở **PowerShell**, đứng ở thư mục muốn lưu repo, rồi chạy các lệnh sau trong cùng cửa sổ.
 
 ```powershell
-git clone https://github.com/bminhnemhoi/saigonbite-g7.git
+git clone --branch v1.1.0 https://github.com/bminhnemhoi/saigonbite-g7.git
 cd saigonbite-g7
+$env:Grading__Enabled = 'true'
+$env:Grading__PublicRoles = 'true'
+$env:Grading__EndsUtc = [DateTimeOffset]::UtcNow.AddDays(1).ToString('o')
 sqllocaldb start MSSQLLocalDB
 $env:ConnectionStrings__SaigonBite = 'Server=(localdb)\MSSQLLocalDB;Database=SaigonBite_Local;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True'
 dotnet run --project src/SaigonBite.Web
@@ -89,11 +113,11 @@ dotnet run --project src/SaigonBite.Web
 
 - Nếu LocalDB báo chưa có instance `MSSQLLocalDB`, chạy `sqllocaldb create MSSQLLocalDB`, rồi chạy lại từ dòng `sqllocaldb start MSSQLLocalDB`.
 - Lần đầu, `dotnet run` tải các gói NuGet, build dự án, tạo database `SaigonBite_Local` và nạp dữ liệu mẫu. Ứng dụng tự áp dụng migration, seed bếp, menu, tài khoản và đơn mẫu cho hai báo cáo.
-- Khi PowerShell hiện **Now listening on: http://localhost:5080**, mở [trang chủ local](http://localhost:5080/) hoặc [trang đăng nhập local](http://localhost:5080/account/login). Giữ cửa sổ PowerShell mở trong lúc sử dụng.
+- Khi PowerShell hiện **Now listening on: http://localhost:5080**, mở [trang đổi vai local](http://localhost:5080/demo) hoặc [trang đăng nhập local](http://localhost:5080/account/login). Giữ cửa sổ PowerShell mở trong lúc sử dụng.
 - Nếu cổng 5080 đang bận, chạy `dotnet run --project src/SaigonBite.Web -- --urls http://localhost:5081` và truy cập [cổng 5081](http://localhost:5081/).
 - **Dừng server** bằng **Ctrl+C**. Lần chạy tiếp theo, dùng lại cùng chuỗi kết nối để giữ đơn đã tạo. Muốn thử với dữ liệu mẫu mới, đổi `Database=SaigonBite_Local` thành tên mới, chẳng hạn `Database=SaigonBite_Local_2`, rồi chạy lại.
 
-Lệnh clone mở nhánh mặc định `main`. Nếu cần chạy đúng mã nguồn bản nộp, dùng `git checkout v1.0.0` sau khi clone và trước khi chạy website.
+Lệnh clone mở đúng tag của bộ nộp. Ba biến Grading bật đổi vai trên database mẫu trong 24 giờ. Khi mở PowerShell mới, đặt lại các biến rồi chạy ứng dụng.
 
 <a name="step-by-step-setup"></a>
 
@@ -108,6 +132,8 @@ khoản SQL. Tài khoản cần có quyền tạo database hoặc quyền `db_ow
 thư mục gốc của repo, thay địa chỉ, tên đăng nhập và mật khẩu bằng thông tin SQL Server của mình.
 
 ```bash
+export Grading__Enabled=true Grading__PublicRoles=true
+export Grading__EndsUtc="$(date -u -v+1d '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date -u -d tomorrow '+%Y-%m-%dT%H:%M:%SZ')"
 export ConnectionStrings__SaigonBite='Server=SQL_HOST,1433;Database=SaigonBite_Local;User Id=SQL_USER;Password=SQL_PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=True'
 dotnet run --project src/SaigonBite.Web
 ```
@@ -158,7 +184,7 @@ tài khoản tiếp theo, hoặc dùng hồ sơ trình duyệt riêng cho từng
    dữ liệu mới, còn Hub TD có thể nhận đơn.
 
 Luồng COD và thanh toán mô phỏng chạy được với dữ liệu mẫu. Tài khoản VNPay và PayPal chỉ cần khi thử cổng
-Sandbox thật. Môi trường demo online có màn hình đổi vai trò riêng tại [Somee](https://saigonbite-g7.somee.com/demo).
+Sandbox thật. Môi trường demo online có màn hình đổi vai trò riêng tại [Azure](https://saigonbite-g7.azurewebsites.net/demo).
 
 <a name="configuration"></a>
 
@@ -237,11 +263,11 @@ dotnet test tests/SaigonBite.Tests --logger "html;LogFileName=unit.html" --resul
 
 <a name="end-to-end-tests--8-playwright-tests-windows"></a>
 
-### Kiểm thử đầu cuối với Playwright trên Windows (8 ca)
+### Kiểm thử đầu cuối với Playwright trên Windows (11 ca)
 
 Script cần SQL Server có xác thực Windows, `sqlcmd` và Microsoft Edge. Script xóa và tạo lại cơ sở dữ liệu kiểm
 thử `SaigonBite_E2E`, chạy ứng dụng ở [cổng 5090](http://localhost:5090) với đồng hồ khởi động lúc 15:00 giờ Việt
-Nam, rồi chạy các ca E2E-01…E2E-08 trên Edge. Khi kết thúc, script dừng ứng dụng và lưu báo cáo TRX, HTML, ảnh
+Nam, rồi chạy các ca E2E-01…E2E-11 trên Edge. Khi kết thúc, script dừng ứng dụng và lưu báo cáo TRX, HTML, ảnh
 và bản ghi thao tác vào `tests/e2e-results/`. Dùng cơ sở dữ liệu riêng cho kiểm thử.
 
 ```powershell
@@ -275,26 +301,7 @@ với SQL Server LocalDB và chạy Playwright trên Chrome. Kết quả TRX và
 
 ## Triển khai
 
-Bản demo online chạy trên Somee với Windows, IIS, ASP.NET Core 8 và SQL Server 2022 Express. Để triển khai lên
-máy chủ có cấu hình tương tự, thực hiện các bước sau.
-
-1. Tạo một cơ sở dữ liệu SQL Server trống trên máy chủ và lấy chuỗi kết nối.
-2. Tạo gói triển khai từ thư mục gốc của repo.
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools/deploy/publish.ps1 -ConnectionString "<chuỗi kết nối SQL Server>"
-   ```
-
-   Script tạo `publish/app/` và `publish/SaigonBite-publish.zip`. Chuỗi kết nối và khóa PayPal nếu được truyền qua
-   `-PayPalClientId`, `-PayPalSecret` sẽ nằm trong các biến môi trường của `publish/app/web.config`.
-   Git bỏ qua thư mục `publish/`.
-3. Thêm cấu hình còn lại vào mục `environmentVariables` của `web.config` hoặc trang quản trị hosting. Đặt mật
-   khẩu `Seed:*Password` trước lần chạy đầu tiên. Thêm `Demo:PublicCustomerPassword` nếu dùng tài khoản khách
-   công khai và bốn khóa `VnPay` nếu dùng VNPay Sandbox.
-4. Tải nội dung của `publish/app/` lên thư mục `wwwroot` trên máy chủ. Lần truy cập đầu tiên sẽ áp dụng migration
-   và nạp dữ liệu mẫu.
-
-Giữ `web.config` có thông tin kết nối bên ngoài Git và đổi mật khẩu hosting sau khi kết thúc môn học.
+Bản chấm chạy ASP.NET Core 8 trên Azure App Service và lưu dữ liệu ở Azure SQL Database. [Cấu hình website chấm](docs/part3/GRADING_DEMO.md).
 
 <a name="troubleshooting"></a>
 
@@ -326,7 +333,7 @@ src/
   SaigonBite.Data/       Mô hình EF Core, SaigonBiteDbContext và migration
 tests/
   SaigonBite.Tests/      Kiểm thử đơn vị bằng xUnit
-  SaigonBite.E2E/        Kiểm thử đầu cuối E2E-01…E2E-08 bằng Playwright cho .NET
+  SaigonBite.E2E/        Kiểm thử đầu cuối E2E-01…E2E-11 bằng Playwright cho .NET
   run-e2e.ps1            Script chạy kiểm thử đầu cuối với cơ sở dữ liệu kiểm thử riêng
 .github/workflows/       Cấu hình GitHub Actions (part3.yml)
 docs/part1/              Báo cáo yêu cầu Part 1 v1.0 và bản cập nhật Tier 4 v1.1
@@ -342,7 +349,7 @@ tools/                   Script tạo báo cáo, slide, sơ đồ, ảnh, video 
 
 | Tài liệu | Vị trí |
 |---|---|
-| Báo cáo Part 3, slide, video demo, Team Workbook và bản xác nhận đóng góp | [Bản nộp v1.0.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.0.0) |
+| Mã nguồn và hồ sơ Final | [Bản nộp v1.1.0](https://github.com/bminhnemhoi/saigonbite-g7/releases/tag/v1.1.0) |
 | Minh chứng kiểm thử Part 3, gồm kết quả kiểm thử đơn vị và đầu cuối, ảnh chụp và kiểm thử thủ công | [docs/part3/evidence/](docs/part3/evidence/) |
 | Kịch bản demo và thuyết trình | [Kịch bản demo](docs/part3/KICH_BAN_DEMO_PART3.md), [Kịch bản thuyết trình](docs/part3/KICH_BAN_THUYET_TRINH_PART3.md) |
 | Đăng ký và cấu hình VNPay Sandbox | [docs/part3/VNPAY_SANDBOX.md](docs/part3/VNPAY_SANDBOX.md) |

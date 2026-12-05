@@ -119,7 +119,7 @@ COMMIT_ROWS = [
     ("Lê Xuân Khánh (524H0055)", "{K_COMMITS}", "UC1 Place and Manage Orders; pricing and payment module (BR1–BR14); Manage Deliveries (F); R1",
      "Review, test run and commit of the UC1 increments (PricingService, OrderStateMachine, payment strategies, OrderService, checkout, "
      "tracking, edit, cancel, kitchen and shipper, R1, E2E-01…05, Change Request); then R1 rounding fix (R1-01), VNPay Sandbox gateway "
-     "(Tier 4a), the UI pass of both customer journeys, GitHub Actions, Somee deployment, release v1.0.0"),
+     "(Tier 4a), the UI pass of both customer journeys, GitHub Actions, Azure deployment, release v1.0.0"),
     ("Ngô Bình Minh (524H0169)", "{M_COMMITS}", "UC2 Manage Hubs & Capacity; accounts (E), menu & brands (A), vouchers (C), heavy-rain flag; R2",
      "Solution and data model, migrations, design system and layouts, AccountService (BR18, A-03), HubLoadService and HubService, admin hubs, "
      "catalogue and users, R2, DashboardService (Tier 4b), catalogue seeder, Playwright harness and E2E-06…08"),
@@ -353,7 +353,7 @@ CONTRIB_ROWS = [
      "Tier 4 (a) payment gateway (VNPay Sandbox, PayPal client); Change Request",
      "PricingService, OrderStateMachine, payment strategies and resolver, VnPaySandbox and VnPayController, PayPalClient, OrderService, "
      "Cart/Checkout/Orders/Kitchen/Shipper controllers and views, RevenueReportService; tests T-01…T-60, S-01…S-15, R1-01, VP-01…VP-04, "
-     "E2E-01…05; GitHub Actions, Somee deployment, release v1.0.0; report sections 3.3, 3.4.1–3.4.3"),
+     "E2E-01…05; GitHub Actions, Azure deployment, release v1.0.0; report sections 3.3, 3.4.1–3.4.3"),
     ("Ngô Bình Minh (524H0169)", "UC2 Manage Hubs & Capacity; accounts (E), menu & brands (A), vouchers (C), heavy-rain flag; report R2; Tier 4 (b) dashboard",
      "Solution and data model, migrations, layouts and design system, AccountService, HubLoadService, HubService, CatalogService, SettingsService, "
      "HubUtilizationReportService, DashboardService, admin controllers and views; Playwright harness, E2E-06…08; report sections 3.1, 3.2, 3.4.4–3.6"),
@@ -476,7 +476,7 @@ CONTRIB_TEXT = ("We, the members of Team G7, agree on the ownership below. Each 
                 "524H0055, who owns UC1 (report section 3.1, Roles in Git). The Playwright harness, the Part 3 report and the slides "
                 "are shared and were reviewed by both members.")
 
-HOSTING_TEXT = ("Somee Free (Windows, IIS with the ASP.NET Core Module, .NET 8, SQL Server 2022 Express), set up by 524H0055. The "
+HOSTING_TEXT = ("Azure App Service (.NET 8) and Azure SQL Database, set up by 524H0055. The "
                 "connection string and the VNPay keys are host settings, not files in Git; the first start applies the migrations and "
                 "seeds the demo data. The demo accounts on the hosted copy have their own passwords, given in readme.txt; the sign-in "
                 "page also lists two public customer accounts for visitors. A free host "

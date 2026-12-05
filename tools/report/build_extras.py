@@ -91,7 +91,7 @@ for i, (who, ucs, comps) in enumerate(C.CONTRIB_ROWS):
 para(d, "", after=4)
 para(d, "Shared work", bold=True, size=11, after=2)
 para(d, "Tier 4 (c) Playwright end-to-end tests: harness and E2E-06 to E2E-08 by 524H0169, E2E-01 to E2E-05 by 524H0055. "
-        "GitHub Actions workflow and the Somee deployment by 524H0055. Report, slides and video reviewed by both members.", size=10.5)
+        "GitHub Actions workflow and the Azure deployment by 524H0055. Report, slides and video reviewed by both members.", size=10.5)
 para(d, "Evidence", bold=True, size=11, after=2)
 para(d, f"Commit history of {C.REPO} (main and tag {C.RELEASE}); test results in docs/part3/evidence; sections of "
         "TeamG7_Part3_Report.pdf as listed above.", size=10.5)

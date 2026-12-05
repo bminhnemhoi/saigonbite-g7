@@ -191,7 +191,7 @@ def deployment():
     # ortho splines place edge labels badly when edges cross; plain splines keep each label on its edge
     dot = "digraph G {\n" + GRAPH.replace("splines=ortho", "splines=spline").replace("ranksep=0.55", "ranksep=1.1") + "rankdir=LR;\n"
     dot += 'node [shape=box3d];\n'
-    web = '"Web server: Somee (IIS, ASP.NET Core Module)\\nor Kestrel on a dev machine\\nSaigonBite.Web .NET 8"'
+    web = '"Web server: Azure App Service (.NET 8)\\nor Kestrel on a dev machine\\nSaigonBite.Web .NET 8"'
     dot += (f'"Browser\\n(Edge / Chrome, desktop and 390 px)" -> {web} [label="  HTTPS"];\n'
             f'{web} -> "SQL Server\\ndatabase SaigonBite" [label="  EF Core (TDS)"];\n'
             f'"Browser\\n(Edge / Chrome, desktop and 390 px)" -> "VNPay Sandbox\\nsandbox.vnpayment.vn" [label="  redirect to the pay page"];\n'

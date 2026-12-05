@@ -14,7 +14,7 @@ param(
   [string]$Clone = "D:\saigonbite-g7",
   [string]$Ref = "origin/main",
   [string]$Tag = "",
-  [string]$Deploy = "https://saigonbite-g7.somee.com/",
+  [string]$Deploy = "https://saigonbite-g7.azurewebsites.net/",
   [ValidateSet("simulated", "sandbox")][string]$PayPal = "simulated",
   [string]$PptxSkill = "$env:USERPROFILE\.claude\skills\synced\8970aa71-7356-41c7-8ab9-a47bd6676d1b_95e5a8cc-809a-4ef6-be97-2ea8dc6b6f10\pptx"
 )

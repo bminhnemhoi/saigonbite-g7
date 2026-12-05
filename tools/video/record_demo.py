@@ -159,7 +159,7 @@ with sync_playwright() as p:
     segments.append(("video", a.close()))
 
     # ---------------- Foreign Tourist with PayPal
-    segments.append(("card", ("Tier 4 (a) · payment gateway", "Foreign Tourist with PayPal (simulated approval) · the live VNPay Sandbox runs on the hosted app · owner 524H0055")))
+    segments.append(("card", ("Tier 4 (a) · payment gateway", "Foreign Tourist with PayPal (simulated approval) · the live VNPay Sandbox runs historical test · owner 524H0055")))
     t = Actor(b, "3-tourist")
     t.cap("<b>Foreign Tourist</b> signs in with an e-mail address (registered with passport and nationality, BR18)")
     t.login("emma.wilson@example.com", "Customer@2026")
@@ -175,7 +175,7 @@ with sync_playwright() as p:
     t.click(".pay[data-method=PayPal] label", 500)
     t.click("[data-testid=place-order]", 1800)
     if "simulate" in t.pg.url:
-        t.cap("PayPal buyer approval – <b>simulated page</b>: we have no PayPal sandbox keys; the live gateway is VNPay Sandbox on the hosted app", 3800)
+        t.cap("PayPal buyer approval – <b>simulated page</b>: we have no PayPal sandbox keys; the live gateway is VNPay Sandbox evidence", 3800)
         t.click("[data-testid=paypal-approve]", 1800)
     else:
         t.cap("PayPal sandbox – the buyer approves the payment", 3500)
@@ -296,7 +296,7 @@ parts = []
 intro = [("card", ("SaigonBite · Final Product Demo", "Cloud-kitchen food delivery for Ho Chi Minh City · Part 3 · Tier 4: VNPay Sandbox, "
                    "admin dashboard, Playwright tests"))]
 outro = [("card", (f"{FACTS['unit_pass']} of {FACTS['unit_total']} unit tests · {FACTS['e2e_pass']} of {FACTS['e2e_total']} Playwright tests passed",
-                   "Source: github.com/bminhnemhoi/saigonbite-g7 (tag v1.0.0) · Live: saigonbite-g7.somee.com"))]
+                   "Source: github.com/bminhnemhoi/saigonbite-g7 (tag v1.1.0) · Live: saigonbite-g7.azurewebsites.net"))]
 for i, (kind, val) in enumerate(intro + segments + outro):
     out = OUT / f"part{i:02d}.mp4"
     if kind == "card":

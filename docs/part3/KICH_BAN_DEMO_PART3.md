@@ -15,7 +15,7 @@ Slide: `TeamG7_Part3_Presentation.pptx` (13 slide, lời nói đầy đủ nằm
 1. **Mở bản Azure để chấm.** Dùng bản local làm dự phòng khi mạng gặp sự cố.
    ```powershell
    cd saigonbite-g7
-   git pull; git checkout v1.0.0
+   git pull; git checkout v1.1.0
    # làm mới dữ liệu demo (xoá DB cũ, app tự tạo lại khi khởi động)
    sqlcmd -S localhost -E -C -Q "IF DB_ID('SaigonBite') IS NOT NULL BEGIN ALTER DATABASE SaigonBite SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE SaigonBite; END"
    dotnet run --project src/SaigonBite.Web     # http://localhost:5080

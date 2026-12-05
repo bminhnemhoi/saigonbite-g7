@@ -64,7 +64,7 @@ Cả nhóm thống nhất: sơ đồ vẽ đúng ký hiệu UML chuẩn, đen tr
 ## B. Lời nói theo từng slide (khoảng 12 phút)
 
 ### Slide 1 – Mở đầu · KHÁNH · 0:00 → 0:30
-> Dạ em chào thầy. Nhóm G7 xin trình bày sản phẩm cuối của SaigonBite – hệ thống đặt món cho chuỗi bếp chỉ giao hàng ở TP.HCM. Em là Lê Xuân Khánh, phụ trách UC1 Place and Manage Orders, module tính giá và thanh toán, báo cáo R1 và cổng thanh toán VNPay Sandbox. Bạn Ngô Bình Minh phụ trách UC2 Manage Hubs and Capacity, báo cáo R2 và dashboard của Admin. Phần Playwright hai bạn làm chung. Ứng dụng đang chạy online ở địa chỉ trên slide, mã nguồn nộp là tag v1.0.0 trên GitHub.
+> Dạ em chào thầy. Nhóm G7 xin trình bày sản phẩm cuối của SaigonBite – hệ thống đặt món cho chuỗi bếp chỉ giao hàng ở TP.HCM. Em là Lê Xuân Khánh, phụ trách UC1 Place and Manage Orders, module tính giá và thanh toán, báo cáo R1 và cổng thanh toán VNPay Sandbox. Bạn Ngô Bình Minh phụ trách UC2 Manage Hubs and Capacity, báo cáo R2 và dashboard của Admin. Phần Playwright hai bạn làm chung. Ứng dụng đang chạy online ở địa chỉ trên slide, mã nguồn nộp là tag v1.1.0 trên GitHub.
 
 ### Slide 2 – Kiến trúc và kết quả · MINH · 0:30 → 1:40
 > Dạ em là Minh. Em xin nói nhanh cách nhóm xây hệ thống.
@@ -198,7 +198,7 @@ Cả nhóm thống nhất: sơ đồ vẽ đúng ký hiệu UML chuẩn, đen tr
 > Cột Pass/Fail trong báo cáo được sinh từ file kết quả TRX, không gõ tay.
 
 ### Slide 12 – Bàn giao · MINH · 11:35 → 12:10
-> Mã nguồn nộp là **tag v1.0.0** trên GitHub và có ZIP dự phòng. Bản Azure có các cập nhật cho buổi chấm.
+> Mã nguồn nộp là **tag v1.1.0** trên GitHub và có ZIP dự phòng. Tag gồm luồng đổi vai và giao diện chấm trên Azure.
 >
 > Số commit trên slide đếm theo tác giả trong Git. Các commit UC1 do em chuẩn bị thành bản vá; Khánh chạy test rồi đưa lên main, nên Git ghi em là tác giả và Khánh là người commit. Phần sau đó – VNPay, sửa R1, giao diện, CI, deploy – Khánh tự viết và commit. Mục 3.1 của báo cáo ghi rõ điều này.
 >
@@ -218,7 +218,7 @@ Cả nhóm thống nhất: sơ đồ vẽ đúng ký hiệu UML chuẩn, đen tr
 **Bản local là chính.** Chạy nhanh, không phụ thuộc mạng, và dữ liệu sạch để ra đúng 205.000:
 ```powershell
 cd saigonbite-g7
-git checkout v1.0.0
+git checkout v1.1.0
 sqlcmd -S localhost -E -C -Q "IF DB_ID('SaigonBite') IS NOT NULL BEGIN ALTER DATABASE SaigonBite SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE SaigonBite; END"
 dotnet run --project src/SaigonBite.Web        # http://localhost:5080
 ```

@@ -1,4 +1,4 @@
-# Builds a deployable package of SaigonBite for Windows/IIS hosting (MonsterASP.NET, Somee, Azure App Service ...).
+# Builds a deployable package of SaigonBite for Windows/IIS hosting (Windows Server with IIS).
 #
 #   powershell -ExecutionPolicy Bypass -File tools\deploy\publish.ps1 `
 #       -ConnectionString "Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=True;MultipleActiveResultSets=True" `

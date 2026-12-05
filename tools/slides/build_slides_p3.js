@@ -120,7 +120,7 @@ pres.addSection({ title: "Opening" });
   s.addText("Final Product Demo", { x: 0.7, y: 1.95, w: 7, h: 1.0, fontSize: 48, bold: true, color: C.background1, isTextBox: true });
   s.addText("SaigonBite, built and tested at Tier 4", { x: 0.7, y: 2.95, w: 6.6, h: 0.6, fontSize: 21, color: "D5DEE7", isTextBox: true });
   chip(s, 0.7, 3.75, 3.2, "Live: " + host, C.accent1, C.background1);
-  chip(s, 4.0, 3.75, 3.1, "GitHub tag v1.0.0", "24384C", "D5DEE7");
+  chip(s, 4.0, 3.75, 3.1, "GitHub tag v1.1.0", "24384C", "D5DEE7");
   const ppl = [["Lê Xuân Khánh", "524H0055", "UC1 Place and Manage Orders · R1 · Tier 4 (a) VNPay Sandbox"], ["Ngô Bình Minh", "524H0169", "UC2 Manage Hubs & Capacity · R2 · Tier 4 (b) dashboard"]];
   ppl.forEach((p, i) => {
     const y = 4.55 + i * 0.98;
@@ -151,7 +151,7 @@ pres.addSection({ title: "Overview" });
   table(s, [
     ["Time", "Presenter", "What we show", "Accounts"],
     ["1:25", "Khánh", "UC1 Create, Read, Update, Delete – Local Customer, 205,000 ₫ with COD", "0912345678"],
-    ["3:30", "Khánh", "Tier 4 (a) VNPay Sandbox on the hosted app; PayPal (simulated) for the Foreign Tourist, 269,000 ₫; kitchen and shipper finish an order", "hosted demo account · emma.wilson@example.com · kitchen.td · shipper.an"],
+    ["3:30", "Khánh", "Tier 4 (a) VNPay Sandbox evidence; PayPal (simulated) for the Foreign Tourist, 269,000 ₫; kitchen and shipper finish an order", "hosted demo account · emma.wilson@example.com · kitchen.td · shipper.an"],
     ["4:50", "Khánh", "Order state machine: a forbidden move is rejected by the server", "–"],
     ["5:30", "Minh", "UC2 Create, Read, Update, Delete hubs; busy Hub D1 cannot be deactivated (A-07)", "admin@saigonbite.vn"],
     ["7:30", "Minh", "Tier 4 (b) dashboard: KPIs, live hub load, filters, heavy-rain switch", "admin"],
@@ -178,8 +178,8 @@ pres.addSection({ title: "UC1" });
 
 // ---------------------------------------------------------------- 5 Tier 4 (a) payment gateway
 {
-  const s = content("UC1", "TIER 4 (a) PAYMENT GATEWAY · FR36 · OWNER 524H0055", "VNPay Sandbox live on the host; PayPal kept", "Khánh");
-  s.addText("VNPay Sandbox · Local Customer · on the hosted app", { x: 0.5, y: 1.42, w: 12.35, h: 0.35, fontSize: 13, bold: true, color: C.text2, margin: 0, isTextBox: true });
+  const s = content("UC1", "TIER 4 (a) PAYMENT GATEWAY · FR36 · OWNER 524H0055", "VNPay Sandbox evidence and demo checkout", "Khánh");
+  s.addText("VNPay Sandbox · Local Customer · historical test", { x: 0.5, y: 1.42, w: 12.35, h: 0.35, fontSize: 13, bold: true, color: C.text2, margin: 0, isTextBox: true });
   const flow = [["SaigonBite", "builds the pay URL and signs it with HMAC-SHA512"], ["VNPay test page", "the customer pays with the sandbox test card"],
                 ["Signed IPN", "VnPayController checks signature, amount and order"], ["Payment Paid", "only now can the kitchen confirm the order (SM-05)"]];
   flow.forEach((f, i) => {
@@ -286,9 +286,9 @@ pres.addSection({ title: "QA" });
 pres.addSection({ title: "Delivery" });
 {
   const s = content("Delivery", "VERSION CONTROL · DEPLOYMENT · REPORT", "What we hand in", "Minh");
-  card(s, 0.5, 1.5, 6.05, 1.7, "Source code: GitHub tag v1.0.0", GITHUB.replace("https://", "") + "\nThe .zip of the tag is attached as a backup.", { bs: 12.5 });
+  card(s, 0.5, 1.5, 6.05, 1.7, "Source code: GitHub tag v1.1.0", GITHUB.replace("https://", "") + "\nThe .zip of the tag is attached as a backup.", { bs: 12.5 });
   card(s, 6.8, 1.5, 6.05, 1.7, "Commits on main, counted by Git author", `Lê Xuân Khánh: ${F.commits_k} – VNPay Sandbox, R1 fix, UI pass, CI, deployment; applied the UC1 patches\nNgô Bình Minh: ${F.commits_m} – solution, UC2, catalogue, R2, dashboard, E2E harness; wrote the UC1 patches`, { bs: 12 });
-  card(s, 0.5, 3.4, 6.05, 1.7, "Deployed app", host + " (Somee Free, ASP.NET Core 8, SQL Server 2022 Express).\nVideo demo in case the free host sleeps.", { bs: 12.5 });
+  card(s, 0.5, 3.4, 6.05, 1.7, "Deployed app", host + " (Azure App Service, ASP.NET Core 8, Azure SQL Database).\nVideo demo in case the free host sleeps.", { bs: 12.5 });
   card(s, 6.8, 3.4, 6.05, 1.7, "TeamG7_Part3_Report.pdf", "Design vs Part 2 · Change Request note · test plan · EP/BVA · invalid transitions · evidence · RTM · deployment.", { bs: 12.5 });
   card(s, 0.5, 5.3, 12.35, 1.6, "Also in the submission", "readme.txt (repository, tag, deployed link, database setup, demo accounts) · signed Contribution Statement · these slides · Appendix.pdf (AI usage log).", { bs: 12.5 });
 }
@@ -313,7 +313,7 @@ pres.addSection({ title: "Close" });
   s.addText([
     { text: "Live app", options: { bold: true, hyperlink: { url: F.deploy, tooltip: "Deployed SaigonBite" } } },
     { text: "    ·    ", options: { color: "8A97A5" } },
-    { text: "GitHub repository", options: { bold: true, hyperlink: { url: GITHUB, tooltip: "Source code, tag v1.0.0" }, breakLine: true } },
+    { text: "GitHub repository", options: { bold: true, hyperlink: { url: GITHUB, tooltip: "Source code, tag v1.1.0" }, breakLine: true } },
     { text: host + "  ·  " + GITHUB.replace("https://", ""), options: { fontSize: 10, color: "5B6B7A" } },
   ], { x: 6.72, y: 6.17, w: 6.25, h: 0.85, fontSize: 14, align: "center", valign: "middle", margin: 0, isTextBox: true, objectName: "Project links" });
   s.addNotes(NOTES[n++]);

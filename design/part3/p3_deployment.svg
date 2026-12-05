@@ -19,20 +19,20 @@
 <text xml:space="preserve" text-anchor="middle" x="98.38" y="-211.05" font-family="Arial" font-size="11.00">Browser</text>
 <text xml:space="preserve" text-anchor="middle" x="98.38" y="-197.55" font-family="Arial" font-size="11.00">(Edge / Chrome, desktop and 390 px)</text>
 </g>
-<!-- Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
+<!-- Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
 <g id="node2" class="node">
-<title>Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
+<title>Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
 <polygon fill="none" stroke="black" points="584.5,-154.25 335.5,-154.25 331.5,-150.25 331.5,-105.75 580.5,-105.75 584.5,-109.75 584.5,-154.25"/>
 <polyline fill="none" stroke="black" points="580.5,-150.25 331.5,-150.25"/>
 <polyline fill="none" stroke="black" points="580.5,-150.25 580.5,-105.75"/>
 <polyline fill="none" stroke="black" points="580.5,-150.25 584.5,-154.25"/>
-<text xml:space="preserve" text-anchor="middle" x="458" y="-139.8" font-family="Arial" font-size="11.00">Web server: Somee (IIS, ASP.NET Core Module)</text>
+<text xml:space="preserve" text-anchor="middle" x="458" y="-139.8" font-family="Arial" font-size="11.00">Web server: Azure App Service (.NET 8)</text>
 <text xml:space="preserve" text-anchor="middle" x="458" y="-126.3" font-family="Arial" font-size="11.00">or Kestrel on a dev machine</text>
 <text xml:space="preserve" text-anchor="middle" x="458" y="-112.8" font-family="Arial" font-size="11.00">SaigonBite.Web .NET 8</text>
 </g>
-<!-- Browser\n(Edge / Chrome, desktop and 390 px)&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
+<!-- Browser\n(Edge / Chrome, desktop and 390 px)&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
 <g id="edge1" class="edge">
-<title>Browser\n(Edge / Chrome, desktop and 390 px)&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
+<title>Browser\n(Edge / Chrome, desktop and 390 px)&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
 <path fill="none" stroke="black" d="M184.13,-189.52C229.04,-179.72 285.03,-167.51 334.58,-156.7"/>
 <polygon fill="black" stroke="black" points="335.06,-159.46 342.28,-155.02 333.87,-153.99 335.06,-159.46"/>
 <text xml:space="preserve" text-anchor="middle" x="264.12" y="-178.49" font-family="Arial" font-size="10.00"> &#160;HTTPS</text>
@@ -64,16 +64,16 @@
 <text xml:space="preserve" text-anchor="middle" x="886.62" y="-21.05" font-family="Arial" font-size="11.00">SQL Server</text>
 <text xml:space="preserve" text-anchor="middle" x="886.62" y="-7.55" font-family="Arial" font-size="11.00">database SaigonBite</text>
 </g>
-<!-- Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;SQL Server\ndatabase SaigonBite -->
+<!-- Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;SQL Server\ndatabase SaigonBite -->
 <g id="edge2" class="edge">
-<title>Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;SQL Server\ndatabase SaigonBite</title>
+<title>Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;SQL Server\ndatabase SaigonBite</title>
 <path fill="none" stroke="black" d="M508.56,-105.33C540.86,-90.18 584.32,-71.55 624.5,-60 689.34,-41.37 765.77,-30.29 819.12,-24.23"/>
 <polygon fill="black" stroke="black" points="819.33,-27.02 826.97,-23.36 818.71,-21.46 819.33,-27.02"/>
 <text xml:space="preserve" text-anchor="middle" x="699.5" y="-62.5" font-family="Arial" font-size="10.00"> &#160;EF Core (TDS)</text>
 </g>
-<!-- Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;VNPay Sandbox\nsandbox.vnpayment.vn -->
+<!-- Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;VNPay Sandbox\nsandbox.vnpayment.vn -->
 <g id="edge5" class="edge">
-<title>Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;VNPay Sandbox\nsandbox.vnpayment.vn</title>
+<title>Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;VNPay Sandbox\nsandbox.vnpayment.vn</title>
 <path fill="none" stroke="black" d="M584.75,-119.22C643.11,-117.26 713.02,-119.26 774.5,-133 799.63,-138.62 825.89,-150.36 846.57,-161.16"/>
 <polygon fill="black" stroke="black" points="845.07,-163.54 853.45,-164.84 847.71,-158.6 845.07,-163.54"/>
 <text xml:space="preserve" text-anchor="middle" x="699.5" y="-135.5" font-family="Arial" font-size="10.00"> &#160;refund API</text>
@@ -88,16 +88,16 @@
 <text xml:space="preserve" text-anchor="middle" x="886.62" y="-89.05" font-family="Arial" font-size="11.00">PayPal sandbox</text>
 <text xml:space="preserve" text-anchor="middle" x="886.62" y="-75.55" font-family="Arial" font-size="11.00">api&#45;m.sandbox.paypal.com</text>
 </g>
-<!-- Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;PayPal sandbox\napi&#45;m.sandbox.paypal.com -->
+<!-- Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;PayPal sandbox\napi&#45;m.sandbox.paypal.com -->
 <g id="edge6" class="edge">
-<title>Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;PayPal sandbox\napi&#45;m.sandbox.paypal.com</title>
+<title>Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8&#45;&gt;PayPal sandbox\napi&#45;m.sandbox.paypal.com</title>
 <path fill="none" stroke="black" stroke-dasharray="5,2" d="M531.43,-105.28C560.06,-96.73 593.47,-88.23 624.5,-84 690.56,-74.99 707.84,-83.4 774.5,-84 784.32,-84.09 794.64,-84.22 804.85,-84.38"/>
 <polygon fill="black" stroke="black" points="804.64,-87.17 812.68,-84.5 804.72,-81.57 804.64,-87.17"/>
 <text xml:space="preserve" text-anchor="middle" x="699.5" y="-86.5" font-family="Arial" font-size="10.00"> &#160;HTTPS, OAuth2 (only with keys)</text>
 </g>
-<!-- VNPay Sandbox\nsandbox.vnpayment.vn&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
+<!-- VNPay Sandbox\nsandbox.vnpayment.vn&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
 <g id="edge4" class="edge">
-<title>VNPay Sandbox\nsandbox.vnpayment.vn&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
+<title>VNPay Sandbox\nsandbox.vnpayment.vn&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
 <path fill="none" stroke="black" d="M823.09,-176.08C763.22,-168.51 670.93,-156.83 594.25,-147.12"/>
 <polygon fill="black" stroke="black" points="594.77,-144.36 586.48,-146.14 594.07,-149.92 594.77,-144.36"/>
 <text xml:space="preserve" text-anchor="middle" x="699.5" y="-172.02" font-family="Arial" font-size="10.00"> &#160;IPN, signed (HMAC&#45;SHA512)</text>
@@ -112,9 +112,9 @@
 <text xml:space="preserve" text-anchor="middle" x="98.38" y="-133.05" font-family="Arial" font-size="11.00">Playwright test runner</text>
 <text xml:space="preserve" text-anchor="middle" x="98.38" y="-119.55" font-family="Arial" font-size="11.00">(Microsoft Edge, headless)</text>
 </g>
-<!-- Playwright test runner\n(Microsoft Edge, headless)&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
+<!-- Playwright test runner\n(Microsoft Edge, headless)&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8 -->
 <g id="edge7" class="edge">
-<title>Playwright test runner\n(Microsoft Edge, headless)&#45;&gt;Web server: Somee (IIS, ASP.NET Core Module)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
+<title>Playwright test runner\n(Microsoft Edge, headless)&#45;&gt;Web server: Azure App Service (.NET 8)\nor Kestrel on a dev machine\nSaigonBite.Web .NET 8</title>
 <path fill="none" stroke="black" stroke-dasharray="5,2" d="M170.89,-130C214.15,-130 270.72,-130 322.12,-130"/>
 <polygon fill="black" stroke="black" points="321.8,-132.8 329.8,-130 321.8,-127.2 321.8,-132.8"/>
 <text xml:space="preserve" text-anchor="middle" x="264.12" y="-132.5" font-family="Arial" font-size="10.00"> &#160;E2E&#45;01..08</text>
