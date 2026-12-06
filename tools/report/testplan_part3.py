@@ -199,6 +199,15 @@ E2E = [
      "UC2 R; FR26, FR37 / A-07"),
     ("E2E-08", "UC2 CRUD in the browser", "admin; new hub T####", "Capacity 0 refused; create, edit, deactivate; D1 cannot be deactivated",
      "As expected", "UC2 CRUD; FR5, FR24 / A-07"),
+    ("E2E-09", "One order through every role from the demo page", "/demo at 360 px; local customer, 2 × Phở bò tái + bánh mì, COD; "
+     "then kitchen, assignment, shipper, customer; tourist order", "Same order code Delivered on the customer page; /admin refused "
+     "without a role; a tourist cannot open the local customer's order (403)", "Delivered; 403 for the other customer",
+     "UC1 C/R, F, UC2 R; FR20, FR27, FR35 / BR15"),
+    ("E2E-10", "Simulated VNPay payment refunded on cancel", "/demo local customer; VNPay; cancel while Placed",
+     "Payment Paid, then Refunded after the cancel", "Paid → Refunded", "UC1 D; FR22, FR23 / BR16"),
+    ("E2E-11", "Role screens in Vietnamese and English", "/demo; checkout, kitchen, admin, shipper and tourist screens; keyboard choice of "
+     "a payment method; admin orders at 360 px", "Controls reachable and labelled in both languages; no horizontal scroll",
+     "As expected in VI and EN", "NFR3"),
 ]
 
 MANUAL = [

@@ -1,9 +1,9 @@
 """Text and tables of the Part 3 report (Implementation, Testing & Product Demo). Used by build_part3.py."""
 
 REPO = "https://github.com/bminhnemhoi/saigonbite-g7"
-RELEASE = "v1.0.0"
+RELEASE = "v1.1.0"
 
-COVER_PART = "Part 3: Implementation, Testing & Product Demo"
+COVER_PART = "Final Report – Parts 1, 2 and 3"
 
 ABSTRACT = (
     "Part 3 delivers SaigonBite as a working ASP.NET Core MVC application at Tier 4: EF Core Code First on SQL Server, a Bootstrap 5 "
@@ -88,15 +88,15 @@ TIER4_ROWS = [
      "Payments/VnPay/VnPaySandbox.cs (HMAC-SHA512 signed payment URL, signed IPN, refund API) and VnPayCheckoutStrategy.cs; "
      "VnPayController (return URL, IPN); keys only in the host's settings. The PayPal Orders v2 client (PayPalClient, "
      "PayPalSandboxStrategy) is kept; without PayPal keys its approval page is simulated and labelled as such",
-     "VP-01…VP-04, PS-04, OS-03, SM-05, E2E-02; checked on the hosted app by 524H0055 (3.6)"),
+     "VP-01…VP-04, PS-04, OS-03, SM-05, E2E-02, E2E-10; VNPay Sandbox payment with signed IPN on the first hosted copy (3.4.5)"),
     ("(b) Interactive admin dashboard (FR37)", "524H0169",
      "Reports/DashboardService.cs reusing the R1 and R2 services; AdminDashboardController with a live endpoint refreshed every 15 s; "
      "Chart.js; date and hub filters; heavy-rain switch",
      "E2E-06, E2E-07 (dashboard equals R1 and R2)"),
     ("(c) Playwright end-to-end tests (NFR7)", "shared",
-     "tests/SaigonBite.E2E (8 tests, Microsoft Edge headless); tests/run-e2e.ps1; GitHub Actions workflow part3.yml runs them on "
+     "tests/SaigonBite.E2E ({E2E} tests, Microsoft Edge headless); tests/run-e2e.ps1; GitHub Actions workflow part3.yml runs them on "
      "every push to main",
-     "E2E-01…E2E-08: TRX, HTML log, traces and screenshots (3.4.5)"),
+     "E2E-01…E2E-11: TRX, HTML log, traces and screenshots (3.4.5)"),
 ]
 
 OVERVIEW_ROWS = [
@@ -105,7 +105,8 @@ OVERVIEW_ROWS = [
                               "PayPal Orders v2 client with simulated approval (FR36), interactive admin dashboard (FR37), Playwright "
                               "end-to-end tests (NFR7)."),
     ("GitHub repository link", REPO),
-    ("Tagged release (name and date)", f"{RELEASE} – 29 November 2026 (GitHub Releases); the same commit runs on the hosted app. The source .zip of the tag is attached as a backup."),
+    ("Tagged release (name and date)", f"{RELEASE} – 5 December 2026 (GitHub Releases, commit 9f8696e); the same commit runs on the Azure app. v1.0.0 (29 November 2026) "
+    "was the Part 3 release shown at the live demo. The source .zip of the tag is attached as a backup."),
     ("Deployed app link or executable path", "{DEPLOY}"),
     ("Where the 3-Tier or MVC layers are in the code",
      "src/SaigonBite.Web – Presentation: controllers, Razor views, view models, authentication and the EN/VI switch.\n"
@@ -119,10 +120,13 @@ COMMIT_ROWS = [
     ("Lê Xuân Khánh (524H0055)", "{K_COMMITS}", "UC1 Place and Manage Orders; pricing and payment module (BR1–BR14); Manage Deliveries (F); R1",
      "Review, test run and commit of the UC1 increments (PricingService, OrderStateMachine, payment strategies, OrderService, checkout, "
      "tracking, edit, cancel, kitchen and shipper, R1, E2E-01…05, Change Request); then R1 rounding fix (R1-01), VNPay Sandbox gateway "
-     "(Tier 4a), the UI pass of both customer journeys, GitHub Actions, Azure deployment, release v1.0.0"),
+     "(Tier 4a), the UI pass of both customer journeys, GitHub Actions, Somee deployment, release v1.0.0; after the live demo the grading "
+     "page with role switching (E2E-09…11), the interface audit of customer and staff screens, the Azure deployment, release v1.1.0 "
+     "and the narrated demo video"),
     ("Ngô Bình Minh (524H0169)", "{M_COMMITS}", "UC2 Manage Hubs & Capacity; accounts (E), menu & brands (A), vouchers (C), heavy-rain flag; R2",
      "Solution and data model, migrations, design system and layouts, AccountService (BR18, A-03), HubLoadService and HubService, admin hubs, "
-     "catalogue and users, R2, DashboardService (Tier 4b), catalogue seeder, Playwright harness and E2E-06…08"),
+     "catalogue and users, R2, DashboardService (Tier 4b), catalogue seeder, Playwright harness and E2E-06…08; the report and "
+     "test-evidence builders, the Part 3 report and the consolidated Final report"),
 ]
 
 PROCESS = [
@@ -131,7 +135,9 @@ PROCESS = [
      "(2) the Part 2 design system and layouts; (3) accounts and the demo catalogue; (4) UC2 – hub load, the hub list and hub CRUD; "
      "(5) the admin catalogue, R2 and the Tier 4 dashboard; (6) PricingService, the state machine and the payment strategies, each followed "
      "by its tests; (7) UC1 – checkout, tracking, edit, cancel, kitchen and shipper; (8) R1 and the end-to-end tests; (9) the Change Request; "
-     "(10) after the first release candidate: the R1 rounding fix, the UI pass of both customer journeys and the VNPay Sandbox gateway. "
+     "(10) after the first release candidate: the R1 rounding fix, the UI pass of both customer journeys and the VNPay Sandbox gateway "
+     "(release v1.0.0, live demo on 30 November); (11) after the live demo: a grading page that lets a visitor follow one order through "
+     "every role, an audit of the customer and staff screens in both languages and at phone width, and the move to Azure (release v1.1.0). "
      "Each increment was built, tested with `dotnet test` and checked in the browser before the next one."),
     ("Roles in Git. ",
      "Git records who wrote a change (author) and who put it on main (committer), and Table 3.2 counts authors. The UC1 increments "
@@ -206,6 +212,13 @@ DESIGN_ROWS = [
      "EN/VI toggle on every screen.",
      "A Lang helper with both texts in the view (L[\"Chọn bếp\", \"Choose a hub\"]) and bilingual messages in BusinessRuleException.",
      "Two languages, every screen, a small team: the text stays next to the markup and no resource key can go missing."),
+    ("Grading page and hosting (after Part 3)",
+     "Not in the Part 2 design: each role signed in with its own account.",
+     "/demo lists one button per role (local customer, tourist, kitchen, admin, shipper). With Grading:PublicRoles on, a button signs the "
+     "visitor in as a seeded demo account and each order page links to the next role. Admin-only pages stay closed without a role "
+     "(E2E-09). The app moved from Somee to Azure App Service with Azure SQL Database.",
+     "Following one order through five roles needed five sign-ins in separate browser profiles. The grading page shows one order "
+     "moving through the state machine in a few clicks. The settings are off by default and end at Grading:EndsUtc."),
     ("Testability",
      "IClock injected so tests can fix the time.",
      "FixedClock in unit tests and ShiftedClock for the end-to-end run (the day starts at 15:00).",
@@ -300,14 +313,14 @@ RTM = [
     ("FR17", "BR10 order, rounded once (BR11)", "UC1", "Pricing pipeline (Figure 2.16)", "PricingService.Quote, RoundTotal", "T-38…T-40, T-53, PR-06, E2E-01"),
     ("FR18", "Payment methods by customer group", "UC1", "Strategy pattern (Figure 3.3)", "IPaymentStrategy, strategies, PaymentStrategyResolver", "T-59, T-60, PS-01, PS-02"),
     ("FR19", "COD up to 1,000,000; cash confirmed before Delivered", "UC1, F", "Resolver; state guard", "PaymentStrategyResolver; OrderStateMachine; ConfirmCashAsync", "T-49…T-51, T-58, PS-03, SM-02, E2E-04"),
-    ("FR20", "Order lifecycle of Section C in the business layer", "UC1, F", "State diagram 2.7", "OrderStateMachine (transition table)", "SM-01…SM-07, S-01…S-15, T-57, E2E-03, E2E-05"),
+    ("FR20", "Order lifecycle of Section C in the business layer", "UC1, F", "State diagram 2.7", "OrderStateMachine (transition table)", "SM-01…SM-07, S-01…S-15, T-57, E2E-03, E2E-05, E2E-09"),
     ("FR21", "Edit while Placed, re-priced from the snapshot", "UC1", "Sequence 2.3; BR17", "OrderService.EditAsync; OrdersController.Edit", "T-52, OS-04"),
     ("FR22", "Cancel while Placed or Confirmed; kitchen rejects with a reason", "UC1, F", "State diagram 2.7", "OrderService.CancelAsync; OrderStateMachine", "OS-05, OS-06, S-03, S-13, S-15, E2E-05"),
-    ("FR23", "Full refund of a cancelled online payment", "UC1", "Strategy RefundAsync", "OrderService.SettleAfterStopAsync; strategies", "OS-05, PS-05"),
+    ("FR23", "Full refund of a cancelled online payment", "UC1", "Strategy RefundAsync", "OrderService.SettleAfterStopAsync; strategies", "OS-05, PS-05, E2E-10"),
     ("FR24", "Soft-delete of data referenced by orders", "UC2, A, C, E", "Database notes 2.4.3", "IsActive flags; HubService.DeactivateAsync", "H-08, H-09, E2E-08, M-03"),
     ("FR25", "Report R1 Revenue", "UC1", "ReportService (CRC)", "RevenueReportService; RevenueReportController", "R1-01, E2E-06"),
     ("FR26", "Report R2 Hub Utilization", "UC2", "ReportService (CRC)", "HubUtilizationReportService; UtilizationReportController", "E2E-07"),
-    ("FR27", "Customer lists and tracks own orders", "UC1", "Tracking screen 2.23", "OrdersController.Index, Details", "T-56, E2E-01, E2E-03, E2E-04"),
+    ("FR27", "Customer lists and tracks own orders", "UC1", "Tracking screen 2.23", "OrdersController.Index, Details", "T-56, E2E-01, E2E-03, E2E-04, E2E-09"),
     ("FR28", "Brands and their assignment to hubs", "A, UC2", "CatalogService; HubService", "CatalogService.SetBrandActiveAsync; HubInput.BrandIds", "H-06, PR-05"),
     ("FR29", "Menu items with price and availability", "A", "CatalogService", "CatalogService.UpdateMenuItemAsync; AdminCatalogController", "PR-04, M-01"),
     ("FR30", "Vouchers: create, edit, deactivate", "C", "CatalogService", "CatalogService.SaveVoucherAsync", "T-55, M-02"),
@@ -315,16 +328,16 @@ RTM = [
     ("FR32", "Heavy-rain flag for new orders", "System", "SettingsService", "SettingsService; AdminDashboardController.Rain", "T-52, E2E-02"),
     ("FR33", "Admin assigns an available shipper (A-01)", "F", "State guard (assigned shipper)", "OrderService.AssignShipperAsync", "T-57, OS-07, E2E-04"),
     ("FR34", "Delivery address with a stored distance", "UC1", "ERD: DeliveryAreas, HubDistances", "HubDistance; Order.DeliveryAddress, DistanceKm", "T-53, E2E-01"),
-    ("FR35", "Each actor sees and changes only what they may", "UC1, F", "Architecture 2.14 (security)", "OrderService.EnsureCanSee; [Authorize(Roles)]", "T-56, SM-04"),
-    ("FR36", "PayPal Orders v2 sandbox (Tier 4 a)", "UC1", "Sequence 2.4; Figure 3.3", "VnPaySandbox; VnPayCheckoutStrategy; VnPayController; PayPalClient; PayPalSandboxStrategy; CheckoutController", "VP-01…VP-04, PS-04, OS-03, SM-05, E2E-02"),
+    ("FR35", "Each actor sees and changes only what they may", "UC1, F", "Architecture 2.14 (security)", "OrderService.EnsureCanSee; [Authorize(Roles)]", "T-56, SM-04, E2E-09"),
+    ("FR36", "Live sandbox payment gateway (Tier 4 a)", "UC1", "Sequence 2.4; Figure 3.3", "VnPaySandbox; VnPayCheckoutStrategy; VnPayController; PayPalClient; PayPalSandboxStrategy; CheckoutController", "VP-01…VP-04, PS-04, OS-03, SM-05, E2E-02"),
     ("FR37", "Interactive admin dashboard (Tier 4 b)", "UC2", "Dashboard screen 2.26", "DashboardService; AdminDashboardController", "E2E-06, E2E-07"),
     ("NFR1", "30-line price in under 1.5 s", "UC1", "PricingService in memory", "PricingService", "PR-07"),
     ("NFR2", "MVC layers; pricing in one service; Strategy", "All", "Architecture 2.14; Figure 3.1", "Three projects; PricingService; strategies", "PS-06, CR-01…CR-04"),
-    ("NFR3", "Responsive Bootstrap; EN / VI on every screen", "All", "UI 2.6", "Lang; layouts; site.css", "M-04, M-02"),
+    ("NFR3", "Responsive Bootstrap; EN / VI on every screen", "All", "UI 2.6", "Lang; layouts; site.css", "M-04, M-02, E2E-11"),
     ("NFR4", "Hashed passwords; access by role", "All", "Architecture 2.14", "PasswordHasher; cookie roles; EnsureCanSee", "AC-04, T-56"),
     ("NFR5", "Atomic operations; no partial order", "UC1, F", "Sequence 2.3 (transaction)", "OrderService transactions; Order.RowVersion", "OS-01, OS-02"),
     ("NFR6", "History row for every status change", "UC1, F", "State machine", "OrderStateMachine.Append; OrderStatusHistory", "SM-01, SM-03, OS-07"),
-    ("NFR7", "Playwright end-to-end tests (Tier 4 c)", "All", "Test design 3.4.5", "tests/SaigonBite.E2E; tests/run-e2e.ps1; part3.yml", "E2E-01…E2E-08"),
+    ("NFR7", "Playwright end-to-end tests (Tier 4 c)", "All", "Test design 3.4.5", "tests/SaigonBite.E2E; tests/run-e2e.ps1; part3.yml", "E2E-01…E2E-11"),
 ]
 
 REFERENCES = [
@@ -338,6 +351,7 @@ REFERENCES = [
     "8. E. Gamma, R. Helm, R. Johnson and J. Vlissides, Design Patterns: Elements of Reusable Object-Oriented Software, Addison-Wesley, 1994 (Strategy).",
     "9. G. J. Myers, C. Sandler and T. Badgett, The Art of Software Testing, 3rd ed., Wiley, 2011 (equivalence partitioning, boundary value analysis).",
     "10. VNPAY, Sandbox API documentation – payment (pay), return URL and IPN, query and refund, sandbox.vnpayment.vn/apis/docs, accessed November 2026.",
+    "11. Microsoft, Azure App Service and Azure SQL Database documentation, learn.microsoft.com/azure, accessed December 2026.",
 ]
 
 # Tests written without an ID in their name; the report and the workbook trace them through these IDs.
@@ -353,10 +367,12 @@ CONTRIB_ROWS = [
      "Tier 4 (a) payment gateway (VNPay Sandbox, PayPal client); Change Request",
      "PricingService, OrderStateMachine, payment strategies and resolver, VnPaySandbox and VnPayController, PayPalClient, OrderService, "
      "Cart/Checkout/Orders/Kitchen/Shipper controllers and views, RevenueReportService; tests T-01…T-60, S-01…S-15, R1-01, VP-01…VP-04, "
-     "E2E-01…05; GitHub Actions, Azure deployment, release v1.0.0; report sections 3.3, 3.4.1–3.4.3"),
+     "E2E-01…05, E2E-09…11; GitHub Actions, Somee and Azure deployments, grading page, releases v1.0.0 and v1.1.0, demo video; "
+     "report sections 3.3, 3.4.1–3.4.3"),
     ("Ngô Bình Minh (524H0169)", "UC2 Manage Hubs & Capacity; accounts (E), menu & brands (A), vouchers (C), heavy-rain flag; report R2; Tier 4 (b) dashboard",
      "Solution and data model, migrations, layouts and design system, AccountService, HubLoadService, HubService, CatalogService, SettingsService, "
-     "HubUtilizationReportService, DashboardService, admin controllers and views; Playwright harness, E2E-06…08; report sections 3.1, 3.2, 3.4.4–3.6"),
+     "HubUtilizationReportService, DashboardService, admin controllers and views; Playwright harness, E2E-06…08; report sections 3.1, 3.2, "
+     "3.4.4–3.6, the consolidated Final report and the Final demo video"),
 ]
 
 AI_ROWS = [
@@ -382,7 +398,7 @@ AI_ROWS = [
      "Checked against the rubric, the Part 3 instructions and the code; verdicts generated from the test result files"],
 ]
 
-RUN_DATE = "30 November 2026"
+RUN_DATE = "7 December 2026"
 
 CR_TEXT = ("Add one new payment method for Local Customers – the ZaloPay e-wallet – next to MoMo, VNPay and COD, without changing how "
            "the existing methods work. The team set this Change Request in Week 5 from the example the specification gives "
@@ -400,8 +416,9 @@ QA_TEXT = [
      "CR for the Change Request. The four VNPay Sandbox tests were written without an ID and are traced as VP-01 to VP-04 by their "
      "method names. E2E- are the Playwright tests and M- the browser checks."),
     ("Environment. ",
-     "Windows 11, .NET SDK 8.0.421, SQL Server 2022 on localhost, Microsoft Edge headless for Playwright 1.49. The end-to-end run "
-     "starts the application clock at 15:00 Vietnam time, so the worked examples do not depend on the hour of the run."),
+     "Windows 11, .NET SDK 8.0.421, SQL Server 2022 on localhost, Microsoft Edge headless for Playwright 1.49, on the code of tag "
+     "v1.1.0 (commit 9f8696e). The end-to-end run starts the application clock at 15:00 Vietnam time, so the worked examples do not "
+     "depend on the hour of the run, and switches the grading page on for E2E-09…11."),
     ("Results. ",
      "{nu} unit tests, {ne} end-to-end tests and 4 browser checks were run on {d}; all passed. A failing case would show Fail and no "
      "actual result in the table below."),
@@ -447,7 +464,7 @@ E2E_TEXT = [
     ("Continuous integration. ",
      "The GitHub Actions workflow .github/workflows/part3.yml (added by 524H0055) builds the solution with warnings treated as "
      "errors, runs the unit tests and then the Playwright suite against SQL Server LocalDB on every push to main, and keeps the TRX "
-     "files, the HTML log and the traces as an artifact."),
+     "files, the HTML log and the traces as an artifact. The run of the release commit 9f8696e passed 160 unit and 11 end-to-end tests."),
     ("Result. ",
      "{p} of {n} end-to-end tests passed. The run keeps e2e.trx, e2e.html, the application log and one trace per browser session "
      "(open with npx playwright show-trace)."),
@@ -456,29 +473,30 @@ E2E_TEXT = [
 RTM_TEXT = ("The matrix is the final state of the table started in Part 1. A verdict is computed from the tests in the Test IDs "
             "column: Pass when every listed test passed in the runs of " + RUN_DATE + ".")
 
-PAYPAL_NOTE = ("FR36: the live gateway is VNPay Sandbox. On the hosted app 524H0055 paid an order on the VNPay test page and the "
-               "signed IPN marked it Paid; the refund call is covered by the unit tests VP-02 and VP-04 only, because the hosted demo "
-               "records a cancelled VNPay payment as Refund pending. The PayPal client and strategy were tested with the buyer approval "
-               "simulated, since no PayPal sandbox keys could be issued (section 3.2).")
+PAYPAL_NOTE = ("FR36: the live gateway is VNPay Sandbox. On the first hosted copy (Somee, 29 November 2026) 524H0055 paid order "
+               "SB-26-01194 (205,000 ₫) on the VNPay test page; the signed IPN marked it Paid with VNPay transaction 15752947 "
+               "(section 3.4.5). The Azure copy used for grading runs the labelled VNPay simulation, because the merchant settings "
+               "were not moved to the new address. A refund through the VNPay refund API was not confirmed by the gateway; it is "
+               "covered by VP-02 and VP-04, and the simulated refund by E2E-10. The PayPal client and strategy were tested with the "
+               "buyer approval simulated, since no PayPal sandbox keys could be issued (section 3.2).")
 
-RUN_TEXT = ("clone the repository at tag v1.0.0 and run `dotnet run --project src/SaigonBite.Web` with SQL Server on localhost. The "
+RUN_TEXT = ("clone the repository at tag v1.1.0 and run `dotnet run --project src/SaigonBite.Web` with SQL Server on localhost. The "
             "database is created and filled on the first start. Demo accounts and the database setup are in readme.txt.")
 
-DEMO_TEXT = ("524H0055 runs UC1: a Local Customer places the specification example (205,000 ₫, COD), edits it while Placed and "
+DEMO_TEXT = ("At the live demo on 30 November 2026 (release v1.0.0) 524H0055 ran UC1: a Local Customer places the specification example (205,000 ₫, COD), edits it while Placed and "
              "cancels another order; a Foreign Tourist pays 269,000 ₫ through PayPal (simulated approval); on the hosted app an order "
              "is paid through the VNPay Sandbox test page; the kitchen and the shipper finish the COD order; "
-             "R1 is opened. 524H0169 runs UC2: creates a hub, lowers a capacity and watches the load band change, tries to deactivate "
-             "the busy Hub D1 (refused, A-07) and deactivates an idle hub; the dashboard and R2 are opened. The Playwright suite closes "
-             "the demo.")
+             "R1 is opened. 524H0169 ran UC2: creates a hub, lowers a capacity and watches the load band change, tries to deactivate "
+             "the busy Hub D1 (refused, A-07) and deactivates an idle hub; the dashboard and R2 are opened. The Playwright suite closed "
+             "the demo. The video and the grading page follow the same order of steps.")
 
 CONTRIB_TEXT = ("We, the members of Team G7, agree on the ownership below. Each member is responsible for the work listed for them "
                 "and can explain it. The UC1 increments were prepared as patches by 524H0169 and tested and applied to main by "
                 "524H0055, who owns UC1 (report section 3.1, Roles in Git). The Playwright harness, the Part 3 report and the slides "
                 "are shared and were reviewed by both members.")
 
-HOSTING_TEXT = ("Azure App Service (.NET 8) and Azure SQL Database, set up by 524H0055. The "
-                "connection string and the VNPay keys are host settings, not files in Git; the first start applies the migrations and "
-                "seeds the demo data. The demo accounts on the hosted copy have their own passwords, given in readme.txt; the sign-in "
-                "page also lists two public customer accounts for visitors. A free host "
-                "can sleep or expire, so the video and the tagged repository are the permanent evidence.")
-
+HOSTING_TEXT = ("Azure App Service (Linux) with an Azure SQL Database, set up by 524H0055 for release v1.1.0. The connection string "
+                "and the seed passwords are App Service settings, not files in Git; the first start applies the migration and seeds the "
+                "demo data. /demo opens each role without a password while Grading:PublicRoles is on. The Part 3 copy on Somee Free "
+                "(IIS, SQL Server 2022 Express) ran release v1.0.0 with the VNPay Sandbox keys. A student subscription or a free host "
+                "can expire, so the video and the tagged repository are the permanent evidence.")
